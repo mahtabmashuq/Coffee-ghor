@@ -1,15 +1,24 @@
 // Hostile and broken data: a crafted progress code, corrupt saves, absurd numbers, timer drift, Back button.
 // Run: node tests/security-check.js index.html   (needs Playwright, Chromium)
 const { chromium, devices } = require(process.env.PW || "playwright");
-const path = require("path"), file = "file://" + path.resolve(process.argv[2] || "index.html");
+const path = require("path"), fs = require("fs"), http = require("http");
+// Served over http, not file://: current Chromium keeps no localStorage across a reload on file://, and these checks reload.
+const ROOT = path.dirname(path.resolve(process.argv[2] || "index.html"));
+const TYPES = { ".html":"text/html", ".js":"text/javascript", ".json":"application/json", ".svg":"image/svg+xml", ".png":"image/png", ".woff2":"font/woff2", ".jpg":"image/jpeg" };
+const server = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0]).replace(/^\/$/, "/index.html"));
+  if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()){ r.writeHead(404); return r.end(); }
+  r.writeHead(200, { "content-type": TYPES[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r); });
+let file;
 const results = []; const check = (name, ok, info = "") => { results.push([name, ok]); console.log(`${ok ? "pass" : "FAIL"}  ${name}${info ? "   " + info : ""}`); };
 const XSS = '<img src=x onerror="window.__pwned=1">';
 (async () => {
+  await new Promise(r => server.listen(0, "127.0.0.1", r)); file = `http://127.0.0.1:${server.address().port}/`;
   const b = await chromium.launch();
   const open = async (seed, opts = {}) => {
     const ctx = await b.newContext({ ...devices["iPhone 13"] }); const p = await ctx.newPage(); const errs = [];
     p.on("pageerror", e => errs.push(e.message));
-    await p.addInitScript(s => { if (!sessionStorage.getItem("seeded")){ sessionStorage.setItem("seeded", 1); localStorage.setItem("coffee-ghor-v1", s); } }, typeof seed === "string" ? seed : JSON.stringify(seed));
+    // Seed once per page. The flag lives in localStorage because sessionStorage does not survive a reload on file:// in current Chromium.
+    await p.addInitScript(s => { if (!localStorage.getItem("__seeded")){ localStorage.setItem("__seeded", 1); localStorage.setItem("coffee-ghor-v1", s); } }, typeof seed === "string" ? seed : JSON.stringify(seed));
     await p.goto(file); await p.waitForTimeout(opts.wait || 400); return { p, errs, ctx };
   };
   // 1. A crafted progress code
@@ -66,7 +75,7 @@ const XSS = '<img src=x onerror="window.__pwned=1">';
     check("Back: steps to setup, keeping the step", v1[0] === "setup" && v1[1] === 1, JSON.stringify(v1));
     check("Back: setup to the drink list", v2 === "pick", v2);
     await ctx.close(); }
-  await b.close();
+  await b.close(); server.close();
   const bad = results.filter(r => !r[1]).length;
   console.log(`\n${results.length - bad}/${results.length} security and robustness checks pass`);
   process.exit(bad ? 1 : 0);

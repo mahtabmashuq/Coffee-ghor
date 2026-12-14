@@ -6,11 +6,12 @@
   <a href="https://coffee-ghor.vercel.app"><b>Open the app</b></a> &nbsp;·&nbsp;
   <a href="#-put-it-on-your-phone">Install on your phone</a> &nbsp;·&nbsp;
   <a href="CHANGELOG.md">Changelog</a> &nbsp;·&nbsp;
-  <b>Version 1.3.0</b>
+  <a href="DESIGN.md">Design system</a> &nbsp;·&nbsp;
+  <b>Version 1.4.0</b>
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.3.0-6b3f26">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.4.0-6b3f26">
   <img alt="Works offline" src="https://img.shields.io/badge/works-offline-8a5a3c">
   <img alt="No build step" src="https://img.shields.io/badge/build_step-none-a87b5a">
   <img alt="Recipe checks" src="https://img.shields.io/badge/recipe_checks-12%2C096_passing-2f7d4f">
@@ -258,6 +259,7 @@ Coffee Ghor is deliberately simple. **One page and one script.** No framework, n
 | **Screen** | Screen Wake Lock API | Keeps the screen on while you're cooking |
 | **Design** | OKLCH colour tokens with light and dark mode | Warm coffee tones that stay readable in both modes |
 | **Type** | Young Serif for headings, Atkinson Hyperlegible for text, served from this site (SIL Open Font License) | Friendly headings, body text built for easy reading, and no font requests to Google |
+| **Motion details** | Screen slide via View Transitions, sliding option pill, changed-digit cross-fade and error shake, adapted from [Transitions.dev](https://transitions.dev)'s free transitions | Re-drawn in our own tokens and credited in [DESIGN.md](DESIGN.md), which is the design system's source of truth |
 | **Animation** | Inline SVG scenes on one shared kitchen counter, CSS keyframes, a timer-driven `--t` variable | 20-plus scenes that follow the timer, plus confetti and reward moments, with no images or libraries. Still, but informative, under reduced motion |
 | **Sizing** | iOS type scale (17 px body), 44 px touch targets | Feels at home on an iPhone and is easy to tap |
 | **Icons** | Hand drawn inline SVG set | Sharp at any size, no icon library to load |
@@ -336,7 +338,8 @@ npx serve .        # or just open index.html in a browser
 
 | Version | What shipped |
 |---|---|
-| **1.3.0** | Scenes redrawn on one kitchen counter, bigger and anchored; scenes follow the running timer; finish pours the drink and draws latte art; new README visuals and animated demo |
+| **1.4.0** | Screens slide into each other, sliding option pills, rolling people count, error shake (adapted from Transitions.dev's free transitions); DESIGN.md |
+| 1.3.0 | Scenes redrawn on one kitchen counter, bigger and anchored; scenes follow the running timer; finish pours the drink and draws latte art; new README visuals and animated demo |
 | 1.2.0 | Animated scene for every step, finish celebration with XP count-up, level-up and badge moments, Today's Special, streak flame; works offline; security fixes (progress codes are checked, strict CSP, self-hosted fonts); timer, wake lock, Back button and accessibility fixes |
 | 1.1.0 | Italian Moka with cremina; Butterscotch, Dark Chocolate and Cookies & Creme Frappes; blender in Pantry |
 | 1.0.0 | First full release: spacing fixes across the app, version shown in Pantry, new README |

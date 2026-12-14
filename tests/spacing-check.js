@@ -51,7 +51,7 @@ const SCAN = () => {
     await p.tap("[data-go=pick]"); await p.tap("[data-drink=moka]"); await scan(p, "setup-espresso");
     await p.tap("[data-start]"); for (let i = 0; i < 10; i++){ if (await p.$("#tbox")) break; await p.tap("[data-nav='1']"); } await p.tap("#tbox button"); await scan(p, "cook-timer");
     await p.tap("[data-nav='1']"); await scan(p, "cook-float-timer");
-    for (let i = 0; i < 20; i++){ if (!(await p.$("[data-nav='1']"))) break; await p.tap("[data-nav='1']"); } await p.waitForTimeout(2500); await scan(p, "done");
+    for (let i = 0; i < 20; i++){ if (!(await p.$("[data-nav='1']"))) break; await p.tap("[data-nav='1']"); await p.waitForTimeout(350); } // Finish slides to a new screen: let it land await p.waitForTimeout(2500); await scan(p, "done");
     await p.tap("[data-star='3']"); await p.tap("[data-issue=bitter]"); await scan(p, "done-rating"); await p.tap("[data-rate]"); await scan(p, "done-saved");
     await p.tap("[data-go=pick]"); await p.tap(".nudge"); await scan(p, "rate-sheet-p1"); await p.tap(".sheet [data-star='4']"); await p.tap(".sheet [data-rate]"); await scan(p, "rate-sheet-p2");
     await p.tap(".sheet [data-rate-finish]"); await scan(p, "rate-sheet-saved"); await p.tap(".sheet .sclose"); await p.waitForTimeout(450);

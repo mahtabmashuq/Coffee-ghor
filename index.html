@@ -125,7 +125,7 @@ h2.sm{font-size:18px;margin:24px 0 8px}
 .seg.five button{grid-column:span 2;font-size:14px}
 .seg[style*="--n:4"] button{font-size:14px}
 @media (max-width:390px){.seg[style*="--n:4"] button,.seg.five button{font-size:13px}}
-.seg.five button:nth-child(n+4){grid-column:span 3}
+.seg.five button:nth-of-type(n+4){grid-column:span 3}
 label.lbl{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin-bottom:6px;font-weight:700}
 label.lbl .ic{width:16px;height:16px}
 .need{list-style:none;margin:0;padding:0}
@@ -647,7 +647,6 @@ body.has-cta .timer{bottom:calc(var(--nav-h) + 96px)}
 .cupsrow .ic{width:22px;height:22px;color:var(--brand)}
 .cupsrow .ic.new{animation:pop .4s var(--ease)}
 .cupsrow b{font-size:13px;color:var(--muted);align-self:center}
-.stepper output.bump{animation:pop .35s var(--ease)}
 /* Cooking: progress, timer bar, finish button */
 .prog i.j{animation:segj .5s var(--ease)}
 @keyframes segj{0%{transform:scaleY(1);background:var(--gold)}40%{transform:scaleY(2.4);background:var(--gold)}100%{transform:scaleY(1)}}
@@ -664,6 +663,45 @@ body.has-cta .timer{bottom:calc(var(--nav-h) + 96px)}
   .done h3,.win,.win li,.win .lvup,.win .lvup .ic,.win::after,.win .xpbar i,.wincard,.wincard .medal,.wincard .medal::after,.toast.show .ic,.stars button.pop .ic,.quiz .opts button,.lesson.just .chk,.grid.enter .drink,.special-card::after,.chiprow.fire .ic,.cupsrow .ic.new,.stepper output.bump,.prog i.j,.prog i.c,.tbox.ding,.cook-nav .next.fin::after,.level .xpbar i,.bdg.fresh .bi{animation:none!important}
 }
 .muted{color:var(--muted)}
+/* ---------- Motion details, adapted from transitions.dev free transitions (Transitions.dev License).
+   Values follow its live tuning; colours, radii and easing are our own tokens. ---------- */
+/* Option groups: the selected pill slides ("Tabs sliding") */
+.seg{position:relative}
+.seg .pill{position:absolute;left:0;top:0;border-radius:9px;background:var(--brand);pointer-events:none;
+  transition:transform .25s var(--ease),width .25s var(--ease),height .25s var(--ease)}
+.seg button{position:relative;z-index:1;transition:color .25s var(--ease)}
+.seg.has-pill button.on{background:none}
+/* People count: changed digits cross-fade up or down ("Number subtle change") */
+.t-num{display:inline-flex;align-items:baseline;font-variant-numeric:tabular-nums}
+.t-slot{position:relative;display:inline-block}
+.t-new{display:inline-block;animation:t-num-in .455s var(--ease) both}
+.t-old{position:absolute;inset:0;text-align:center;pointer-events:none;animation:t-num-out .455s var(--ease) both}
+@keyframes t-num-in{from{transform:translateY(calc(.14em * var(--dir,1)));opacity:0;filter:blur(.042em)}}
+@keyframes t-num-out{to{transform:translateY(calc(.14em * var(--dir,1) * -1));opacity:0;filter:blur(.042em)}}
+/* Wrong progress code: the box shakes once, then stays red ("Error state shake") */
+.sheet textarea.is-error{border-color:var(--bad)}
+.t-shake{animation:t-shake .42s var(--ease)}
+@keyframes t-shake{0%{transform:translateX(0)}19%{transform:translateX(-6px)}38%{transform:translateX(10px)}57%{transform:translateX(-8px)}76%{transform:translateX(4px)}100%{transform:translateX(0)}}
+.sheet .err{animation:fadein .28s var(--ease)}
+/* Screen to screen: a short slide with a soft blur ("Page side-by-side"), via View Transitions.
+   The tab bar and status bar are named so they hold still while the screen changes. */
+nav.tabs{view-transition-name:tabs} .statusbar{view-transition-name:statusbar}
+::view-transition-old(tabs):only-child{animation:none;opacity:0} /* the bar leaves for cooking mode: gone at once, no ghosting */
+::view-transition-new(tabs):only-child{animation:fadein .25s var(--ease) both}
+::view-transition-old(root){animation:vt-out .25s var(--ease) both}
+::view-transition-new(root){animation:vt-in .25s var(--ease) both}
+html[data-vt=back]::view-transition-old(root){animation-name:vt-out-back}
+html[data-vt=back]::view-transition-new(root){animation-name:vt-in-back}
+@keyframes vt-out{to{opacity:0;transform:translateX(-8px);filter:blur(3px)}}
+@keyframes vt-in{from{opacity:0;transform:translateX(8px);filter:blur(3px)}}
+@keyframes vt-out-back{to{opacity:0;transform:translateX(8px);filter:blur(3px)}}
+@keyframes vt-in-back{from{opacity:0;transform:translateX(-8px);filter:blur(3px)}}
+@media (prefers-reduced-motion:reduce){
+  .seg .pill{transition:none}
+  .t-new,.t-old{animation:none!important}.t-old{display:none}
+  .t-shake,.sheet .err{animation:none}
+  ::view-transition-old(root),::view-transition-new(root){animation:none!important}
+}
 .small{font-size:15px}
 .hide{display:none}
 footer{text-align:center;margin:32px 0;color:var(--muted);font-size:15px}

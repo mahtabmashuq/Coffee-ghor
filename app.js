@@ -83,7 +83,7 @@ const DEFAULTS = {
   badges: [],                     // badges earned, kept for good
   seenBadges: null                // badges already shown in Learn, so new ones can glow
 };
-const APP_VERSION = "1.3.0"; // keep in step with README.md and CHANGELOG.md
+const APP_VERSION = "1.4.0"; // keep in step with README.md and CHANGELOG.md
 const KEY = "coffee-ghor-v1";
 // Standard stovetop moka pots: cups -> [water to just below the valve (ml), coffee in a level basket (g)]
 const MOKA = { 1:[60,7], 2:[100,12], 3:[150,16], 4:[200,20], 6:[300,28], 9:[450,40], 12:[600,55] };
@@ -899,7 +899,29 @@ const recipe = () => RECIPES.find(x => x.id === S.drink) || RECIPES[0];
 const tabVisible = id => !$("#tab-"+id).classList.contains("hide");
 function seg(name, opts, cur){
   const n = Object.keys(opts).length;
-  return `<div class="seg ${n === 5 ? "five" : ""}" style="--n:${n}" data-seg="${name}">${Object.entries(opts).map(([k,v]) => `<button data-v="${k}" class="${k===cur?"on":""}" aria-pressed="${k===cur}">${v}</button>`).join("")}</div>`;
+  return `<div class="seg ${n === 5 ? "five" : ""}" style="--n:${n}" data-seg="${name}" data-pill="${name}">${Object.entries(opts).map(([k,v]) => `<button data-v="${k}" class="${k===cur?"on":""}" aria-pressed="${k===cur}">${v}</button>`).join("")}</div>`;
+}
+/* ---------- Motion details, adapted from transitions.dev free transitions (Transitions.dev License:
+   use and modify in products; the library itself is not redistributed). Tuned to our own tokens. ---------- */
+// Option groups: the selected pill slides to the new choice ("Tabs sliding")
+const pillGeom = s => { const b = s.querySelector("button.on"); return b && b.offsetWidth ? { x:b.offsetLeft, y:b.offsetTop, w:b.offsetWidth, h:b.offsetHeight } : null; };
+let pillPrev = null; // where each pill was before a tap redrew its group
+const pillMemo = () => { pillPrev = Object.fromEntries([...document.querySelectorAll(".seg[data-pill]")].map(s => [s.dataset.pill, pillGeom(s)])); queueMicrotask(() => { pillPrev = null; }); };
+function placePills(){
+  document.querySelectorAll(".seg[data-pill]").forEach(s => {
+    const g = pillGeom(s); if (!g) return; // hidden tab: placed when it is shown
+    let p = s.querySelector(".pill"); if (!p){ p = document.createElement("i"); p.className = "pill"; p.setAttribute("aria-hidden", "true"); s.prepend(p); }
+    const at = v => { p.style.transform = `translate(${v.x}px,${v.y}px)`; p.style.width = v.w + "px"; p.style.height = v.h + "px"; };
+    const from = pillPrev && pillPrev[s.dataset.pill];
+    p.style.transition = "none"; at(from && !calm() ? from : g); s.classList.add("has-pill"); void p.offsetWidth; p.style.transition = "";
+    if (from) at(g);
+  });
+}
+addEventListener("resize", () => placePills());
+// A changed number: only the digits that changed cross-fade, moving up or down with it ("Number subtle change")
+function numSwap(a, b){
+  const A = String(a), B = String(b), slot = (o, n) => `<span class="t-slot"><span class="t-old" aria-hidden="true">${o}</span><span class="t-new">${n}</span></span>`;
+  return `<span class="t-num" style="--dir:${b > a ? 1 : -1}">${A.length !== B.length ? slot(A, B) : [...B].map((d, i) => d === A[i] ? d : slot(A[i], d)).join("")}</span>`;
 }
 let animDir = "", segJump = false; // slide direction, and pop the segment you just finished
 function renderMake(){
@@ -909,6 +931,7 @@ function renderMake(){
   document.body.classList.toggle("has-cta", S.view === "setup");
   document.body.classList.remove("sub");
   if (S.view === "cook") wakeOn(); else wakeOff();
+  placePills();
 }
 let pickEnter = true; // animate the drink list when you arrive at it, not on every redraw
 function renderPick(){
@@ -935,7 +958,7 @@ function renderSetup(){
   }
   h += `<div class="card">
     <div class="field row"><label class="lbl" style="margin:0">${ic("users")}People</label>
-      <div class="stepper"><button data-ppl="-1" aria-label="Fewer people">${ic("minus")}</button><output class="${pplPop ? "bump" : ""}" aria-live="polite">${S.people}</output><button data-ppl="1" aria-label="More people">${ic("plus")}</button></div></div>
+      <div class="stepper"><button data-ppl="-1" aria-label="Fewer people">${ic("minus")}</button><output aria-live="polite">${pplPop && !calm() ? numSwap(S.people - pplPop, S.people) : S.people}</output><button data-ppl="1" aria-label="More people">${ic("plus")}</button></div></div>
     <div class="cupsrow" aria-hidden="true">${Array.from({ length:Math.min(S.people, 12) }, (_, k) => ic("cup", pplPop > 0 && k === Math.min(S.people, 12) - 1 ? "new" : "")).join("")}${S.people > 12 ? `<b>+${S.people - 12}</b>` : ""}</div>
     ${r.instant || r.fixed ? "" : `<div class="field"><label class="lbl">${ic("bolt")}Strength</label>${seg("strength", STRENGTH_LBL, S.strength)}</div>`}
     ${r.coffee ? `<div class="field"><label class="lbl">${ic("bean")}Bean roast</label>${seg("roast", Object.fromEntries(Object.entries(ROASTS).map(([k,v]) => [k,v.lbl])), S.roast)}</div>` : ""}
@@ -1070,7 +1093,9 @@ function paintRateSheet(sh){
 const repaintRate = () => { if (!rateDraft) return; if (rateDraft.where === "sheet") return sheetRepaint();
   const box = $("#ratebox"); if (box && S.view === "done") box.innerHTML = rateBlock(recipe(), rateDraft); else renderDone(); };
 let win = null; // what the drink just finished earned, shown once on the finish screen
+const SCREENS = { pick:0, setup:1, cook:2, done:3 };
 function go(view){
+  const from = S.view;
   if (view === "pick" && S.view !== "pick") pickEnter = true;
   if (view === "done" && S.view === "cook"){
     stopTimer(); // a finished drink needs no timer, and it would cover the finish screen
@@ -1082,7 +1107,12 @@ function go(view){
   if (view !== "done"){ rateDraft = null; win = null; }
   // Leaving the steps for the drink's setup keeps your place, so Exit never throws away progress
   const keepStep = view === "setup" && S.view === "cook";
-  S.view = view; if (view !== "cook" && view !== "done" && !keepStep) S.step = 0; save(); renderMake(); window.scrollTo(0,0);
+  S.view = view; if (view !== "cook" && view !== "done" && !keepStep) S.step = 0; save();
+  const paint = () => { renderMake(); window.scrollTo(0, 0); };
+  if (from !== view && document.startViewTransition && !calm() && tabVisible("make")){
+    document.documentElement.dataset.vt = SCREENS[view] < SCREENS[from] ? "back" : "fwd";
+    document.startViewTransition(paint);
+  } else paint();
 }
 function nav(d){
   const steps = buildSteps(recipe(), plan(recipe()), S.lang);
@@ -1127,7 +1157,7 @@ function renderInv(){
     <div class="toggle"><div>${ic("moka")}<div><b>Moka pot</b><small>${S.mokaWater} ml water · ${S.mokaCoffee} g coffee per brew</small></div></div>
       <select data-moka aria-label="Moka pot size">${Object.keys(MOKA).map(k => `<option value="${k}" ${+k === S.mokaSize ? "selected" : ""}>${k}-cup</option>`).join("")}</select></div>
     <div class="toggle eq"><div>${ic(GRINDERS[S.grinderType][0])}<div><b>Grinder</b><small>${GRINDERS[S.grinderType][2]}</small></div></div></div>
-    <div class="seg pad" style="--n:3" role="group" aria-label="Grinder type">${Object.entries(GRINDERS).map(([k, [, l]]) => `<button data-gtype="${k}" class="${S.grinderType === k ? "on" : ""}" aria-pressed="${S.grinderType === k}">${{ electric:"Electric", manual:"Manual", none:"None" }[k]}</button>`).join("")}</div>
+    <div class="seg pad" style="--n:3" role="group" aria-label="Grinder type" data-pill="gtype">${Object.entries(GRINDERS).map(([k, [, l]]) => `<button data-gtype="${k}" class="${S.grinderType === k ? "on" : ""}" aria-pressed="${S.grinderType === k}">${{ electric:"Electric", manual:"Manual", none:"None" }[k]}</button>`).join("")}</div>
     ${S.grinderType !== "none" ? `<div class="toggle"><div><div><b>Grinder status</b><small>${S.grinderType === "electric" ? "If it got wet or anything seems wrong, set it to Needs checking" : "Set it to Needs checking if it's stiff or slipping"}</small></div></div>
       <select id="grinder" aria-label="Grinder status">${Object.entries(g).map(([k,v]) => `<option value="${k}" ${S.grinder===k?"selected":""}>${v}</option>`).join("")}</select></div>` : ""}
     <div class="toggle"><div>${ic("pitcher")}<div><b>Milk pitcher</b><small>Foam marks: thick up to ${mk(S.pitcher * 0.43)} ml, silky up to ${mk(S.pitcher * 0.71)} ml</small></div></div>
@@ -1153,7 +1183,7 @@ function renderInv(){
   <button class="btn" id="reset">${ic("refresh")}Reset settings to defaults</button>
   <p class="small muted" style="text-align:center">Your progress and ratings are kept.</p>
   <footer>Coffee Ghor · version ${APP_VERSION}</footer>`;
-  $("#tab-inv").innerHTML = h;
+  $("#tab-inv").innerHTML = h; if (tabVisible("inv")) placePills();
 }
 
 /* ---------- Render: Learn ---------- */
@@ -1387,7 +1417,7 @@ function paintRestore(sh, err=""){
     <div class="art">${ic(welcome ? "cup" : "paste")}</div>
     <h2 id="sh-h">${welcome ? "Welcome to the app" : "Paste your progress"}</h2>
     <p>${welcome ? "Moved over from Safari? Paste the progress code you copied, and your level, badges, ratings and settings come with you." : "Paste a progress code you copied from another browser or phone. Your drinks, lessons and badges are added to what's here. The pantry and pot settings come from the code."}</p>
-    <textarea aria-label="Progress code" placeholder="CG1.…" autocomplete="off" autocapitalize="off" spellcheck="false">${val}</textarea>
+    <textarea class="${err ? "is-error t-shake" : ""}" aria-label="Progress code" aria-invalid="${!!err}" placeholder="CG1.…" autocomplete="off" autocapitalize="off" spellcheck="false">${val}</textarea>
     ${err ? `<p class="err" role="alert">${err}</p>` : ""}
     ${navigator.clipboard && navigator.clipboard.readText ? `<button class="btn" data-pasteclip>${ic("paste")}Paste from clipboard</button>` : ""}
     <div class="acts"><button class="btn" data-sheet-close>${welcome ? "Start fresh" : "Cancel"}</button><button class="btn primary" data-restore>${ic("check")}Restore</button></div>`;
@@ -1522,7 +1552,7 @@ function showTab(tab){
   document.body.classList.remove("cooking","has-cta","sub");
   if (tab === "make") renderMake();
   else { wakeOff(); if (tab === "tips"){ renderLearn(); if (!S.seenLearn) setTimeout(openIntro, 250); } }
-  updateFloat(); window.scrollTo(0,0);
+  updateFloat(); window.scrollTo(0,0); placePills();
 }
 // Each tap redraws part of the page. Put focus back on the same control, so keyboards and screen readers keep their place.
 const kebab = k => k.replace(/[A-Z]/g, c => "-" + c.toLowerCase());
@@ -1548,7 +1578,7 @@ function onTap(e, t){
   if ("restore" in D){ const ta = sheet.el.querySelector("textarea"), n = importCode(ta.value);
     if (n === null){ sheetRepaint("That code doesn't look right. Copy it again and paste the whole thing."); return; }
     S.appWelcomed = true; sheetClose(); renderAll(); if (tabVisible("tips")) renderLearn(); toast("check", `Progress restored · ${plural(n, "drink", "drinks")}`); return; }
-  if (D.gtype){ S.grinderType = D.gtype; if (D.gtype === "none"){ S.inv.ground = true; } save(); renderInv(); renderMake(); return; }
+  if (D.gtype){ pillMemo(); S.grinderType = D.gtype; if (D.gtype === "none"){ S.inv.ground = true; } save(); renderInv(); renderMake(); return; }
   if ("onboard" in D){ openOnboard(); return; }
   if (D.onb !== undefined){ onbAct(D.onb, D.v); return; }
   if (D.gotoDrink){ S.drink = D.gotoDrink; showTab("make"); go("setup"); return; }
@@ -1571,7 +1601,7 @@ function onTap(e, t){
   if (D.lang){ S.lang = D.lang; save(); if (sheet && sheet.kind === "rate") sheetRepaint(); else if (S.view === "done" && tabVisible("make")) repaintRate(); else renderMake(); return; }
   if (D.ppl){ const n = Math.min(20, Math.max(1, S.people + +D.ppl)); pplPop = n > S.people ? 1 : n < S.people ? -1 : 0; S.people = n; S.step = 0; save(); renderMake(); return; }
   const sg = t.closest("[data-seg]");
-  if (sg && D.v){ S[sg.dataset.seg] = D.v; S.step = 0; save(); renderMake(); return; }
+  if (sg && D.v){ pillMemo(); S[sg.dataset.seg] = D.v; S.step = 0; save(); renderMake(); return; }
   if (D.timer){ if (onTimerStep() && tInt !== null) stopTimer(); else startTimer(+D.timer); return; }
   // Rating
   if (D.rateLog){ openRate(+D.rateLog); return; }

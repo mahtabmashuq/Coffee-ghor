@@ -2,6 +2,18 @@
 
 All notable changes to Coffee Ghor. Versions follow [semantic versioning](https://semver.org). The 0.x releases built the app up to its first full release, 1.0.0. From here on, a major version changes how the app works for existing users, a minor version adds features, and a patch fixes things.
 
+## 1.4.0 · 2026-12-14
+### Added
+- **Screens slide into each other**: moving between the drink list, the recipe, the steps and the finish is a short slide with a soft blur (forward goes left, back goes right), using the browser's built-in View Transitions. The tab bar holds still and steps aside cleanly in cooking mode. Browsers without View Transitions simply switch screens as before
+- **Option groups have a sliding pill**: strength, roast, sugar, which coffee and grinder type now slide the selection to your new choice
+- **The people count rolls**: only the digits that change cross-fade, moving up or down with the number
+- **A wrong progress code shakes** once, the box turns red and is marked invalid for screen readers
+- `DESIGN.md`: the design system written down (colour, type, shape, motion, writing) as the source of truth, with a record of every outside resource and its licence
+### Credits
+- The four motion details above adapt the free transitions from Transitions.dev (Transitions.dev License: free to use and modify in products, the collection is not redistributed), re-drawn in Coffee Ghor's own tokens. Every one has a reduced-motion path
+### Fixed
+- The five-option roast picker keeps its 3 + 2 layout with the new pill
+
 ## 1.3.0 · 2026-11-04
 ### Changed
 - **Every step scene redrawn** (following the Impeccable design guide). They're now tableaux on one full-width kitchen counter instead of small drawings in an empty box: subjects are bigger and fill the frame, and nothing floats. The pot sits on a burner with pan supports, the tap comes out of the wall, the kettle pours in from the edge of the frame, and soft contact shadows ground every object
