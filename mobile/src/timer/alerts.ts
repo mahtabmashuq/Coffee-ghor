@@ -46,6 +46,12 @@ export async function scheduleAlert(a: { endAt: number; title: string; body: str
   }
 }
 
+/** Android 14 and later start without permission for exact alarms, and then an alert can come minutes late. */
+export async function mayBeLate(): Promise<boolean> {
+  if (Platform.OS !== "android") return false;
+  try { return !(await Notifications.getExactAlarmPermissionsAsync()).granted; } catch { return false; }
+}
+
 /** Also takes away an alert that has rung: once the timer is dealt with, tapping an old one would open the recipe again. */
 export async function cancelAlert(id: string | null | undefined): Promise<void> {
   if (!native || !id) return;

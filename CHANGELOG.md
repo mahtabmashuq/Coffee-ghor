@@ -2,6 +2,10 @@
 
 All notable changes to Coffee Ghor. Versions follow [semantic versioning](https://semver.org). The 0.x releases built the app up to its first full release, 1.0.0. From here on, a major version changes how the app works for existing users, a minor version adds features, and a patch fixes things.
 
+## Unreleased
+### Added
+- **Native iPhone and Android app** in `mobile/`, not in the stores yet. Same recipes, amounts, steps and XP as the web app, checked against it by a test. New there: timers that ring while the phone is locked, a kitchen scene at the top of every step, cups on a shelf whose rims show what you've made, and a new mark, a moka pot that is also a house. The web app is unchanged
+
 ## 1.4.0 · 2026-12-14
 ### Added
 - **Screens slide into each other**: moving between the drink list, the recipe, the steps and the finish is a short slide with a soft blur (forward goes left, back goes right), using the browser's built-in View Transitions. The tab bar holds still and steps aside cleanly in cooking mode. Browsers without View Transitions simply switch screens as before

@@ -4,6 +4,7 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { AppState, Linking, Platform } from "react-native";
 
+import { useTimer } from "@/timer/TimerProvider";
 import { Group, Row, toast } from "@/ui";
 
 /** What stops a timer from ringing on time. "off" comes first: with alerts off, exact alarms change nothing. */
@@ -35,6 +36,7 @@ async function openAlertSettings(): Promise<void> {
 /** Shown only when the phone would keep a timer quiet. Looks again whenever you come back from the settings. */
 export function TimerAlerts() {
   const [trouble, setTrouble] = useState<Trouble>(null);
+  const { timer, done, rearm } = useTimer();
   useFocusEffect(useCallback(() => {
     let live = true;
     const look = () => { void findTrouble().then((t) => { if (live) setTrouble(t); }); };
@@ -47,7 +49,9 @@ export function TimerAlerts() {
     try {
       if (!(await Notifications.requestExactAlarmPermissionsAsync()).granted) return;
       setTrouble(null);
-      toast("Timers will ring on time", { icon: "check" });
+      // An alarm keeps the kind it was set with, so a timer that is already running has to be set again.
+      const all = !timer || done || (await rearm());
+      toast(all ? "Timers will ring on time" : "Your next timer will ring on time", { icon: "check" });
     } catch {
       await Linking.openSettings().catch(() => {});
     }
