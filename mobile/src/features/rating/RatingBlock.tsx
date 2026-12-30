@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { View } from "react-native";
 
 import { issuesFor, parseBold, plural, ratingSummary, setLang, type Recipe } from "@/core/index.ts";
-import { Slide } from "@/features/cook/Slide";
+import { Slide } from "@/ui/Slide";
 import { moveOnce } from "@/lib/nav";
 import { act, useAppState } from "@/store/store";
 import { size, space } from "@/theme";

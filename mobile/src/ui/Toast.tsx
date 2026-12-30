@@ -61,7 +61,7 @@ function ToastBody({ t }: { t: Shown | null }) {
       {t && (
         <Animated.View
           key={t.id}
-          entering={still ? undefined : FadeInUp.duration(motion.change).easing(out).withInitialValues({ opacity: 0, transform: [{ translateY: -28 }] })}
+          entering={still ? undefined : FadeInUp.duration(motion.change).easing(out)}
           exiting={still ? undefined : FadeOutUp.duration(200)}
           style={{ maxWidth: size.maxWidth, minHeight: size.touch, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.xl, paddingVertical: space.md, ...corner(radius.touch), backgroundColor: t.reward ? p.accent : p.ink, boxShadow: `0 6px 20px ${p.lift}` }}
         >

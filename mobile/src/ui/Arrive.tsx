@@ -1,9 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import type { StyleProp, ViewStyle } from "react-native";
-import Animated, { FadeInDown, FadeInRight } from "react-native-reanimated";
 
-import { useStill } from "@/lib/access";
-import { motion, out } from "@/theme";
+import { Slide } from "./Slide";
 
 export type ArriveProps = {
   children: ReactNode;
@@ -18,11 +16,8 @@ export type ArriveProps = {
 
 /** Changes what is on a page without changing the page. With Reduce Motion it is simply there. */
 export function Arrive({ children, id, way = 1, first = false, style }: ArriveProps) {
-  const still = useStill();
   const shown = useRef(first);
   useEffect(() => { shown.current = true; }, []);
-  const entering = still || !shown.current ? undefined
-    : way ? FadeInRight.duration(motion.change).easing(out).withInitialValues({ opacity: 0, transform: [{ translateX: way * 28 }] })
-      : FadeInDown.duration(motion.change).easing(out).withInitialValues({ opacity: 0, transform: [{ translateY: 12 }] });
-  return <Animated.View key={id} entering={entering} style={style}>{children}</Animated.View>;
+  const moves = shown.current;
+  return <Slide key={id} x={moves ? way * 28 : 0} y={moves && !way ? 12 : 0} style={style}>{children}</Slide>;
 }

@@ -17,7 +17,7 @@ const at = args.indexOf("--shots"), SHOTS = at < 0 ? null : args.splice(at, 2)[1
 const [folder, only] = args;
 if (!folder || !fs.existsSync(path.join(folder, "index.html"))) { console.error("Usage: node tests/e2e/flows.js <web export folder> [flow] [--shots <folder>]"); process.exit(2); }
 const REPO = path.resolve(__dirname, "../../..");
-const AT_ONCE = 6;
+const AT_ONCE = Number(process.env.AT_ONCE ?? 6);
 
 /* ---------- The app on /, the web app on /web/ ---------- */
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".ttf": "font/ttf", ".woff2": "font/woff2", ".png": "image/png", ".svg": "image/svg+xml", ".wav": "audio/wav", ".json": "application/json" };
@@ -155,14 +155,14 @@ const flows = {
     const a = await open(null);
     await a.arrives("/welcome");
     await a.twice("Set up my kitchen");
-    for (const question of ["Which moka pot do you have?", "How do you grind your coffee?", "What size is your milk pitcher?"]) {
+    for (const question of ["Which moka pot do you have?", "How do you grind your coffee?", "How should it look?"]) {
       await a.wait(500);
       await a.sees(question);
       await a.twice("Next");
     }
-    await a.sees("Your kitchen is ready");
+    await a.sees("What shall we make first?");
     await a.wait(500);
-    await a.tap("Start with a Cappuccino");
+    await a.tap(/^Cappuccino/);
     await a.arrives("/drink/cappuccino");
     await a.wait(500);
     await a.tap(/^Start making/);
@@ -174,7 +174,7 @@ const flows = {
     await a.arrives(/^\/done\//);
     await a.wait(300);
     same((await a.saved()).log.length, 1, "drinks after a double tap on Finish");
-    await a.sees("Enjoy your Cappuccino!");
+    await a.sees("Enjoy your Cappuccino");
     await a.tap("5 stars", "radio");
     await a.twice("Next person");
     await a.sees("Person 2 of 2: how was your cup?");
@@ -196,7 +196,7 @@ const flows = {
     await a.wait(700);
     await a.tap("Done");
     await a.arrives("/");
-    await a.sees("Your Cappuccino has a gold rim");
+    await a.button(/^Cappuccino\..*4 stars/i).waitFor();
     await a.clean("home");
     await a.close();
   },
@@ -252,7 +252,7 @@ const flows = {
     await a.page.clock.fastForward(150_000);
     await a.sees(/^2:(30|29)$/);
     await a.page.clock.fastForward(151_000);
-    await a.sees("Time is up");
+    await a.page.getByRole("timer", { name: /^Time is up/ }).waitFor();
     await a.button("Start the timer again").waitFor();
     await a.clean("timer done");
     await a.shot("timer-done");

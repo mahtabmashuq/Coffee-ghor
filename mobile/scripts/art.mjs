@@ -25,7 +25,7 @@ const KINDS = {
   finish: [["foam", "crema", "iced", "frappe"].map((f) => `finish-${f}`), [390, 500], 170],
   scene: [SCENES.map((s) => `scene-${s}`), [390, 430], 170],
   end: [ENDS.map((s) => `scene-${s}-end`), [390, 430], 170],
-  level24: [LEVELS, null, 25],
+  level24: [LEVELS, null, 50],
   ing: [things.map((t) => `ing-${t}`), [56, 56], 25],
   page: [["pantry", "learn"], [390, 300], 170],
   card: [["level"], [390, 300], 170],

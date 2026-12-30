@@ -1,4 +1,4 @@
-import { missing, stats, type DrinkId, type LogEntry, type Recipe, type SetupView, type State } from "@/core/index.ts";
+import { missing, stats, type DrinkId, type LogEntry, type Recipe, type SetupView, type State } from "../../core/index.ts";
 import { capital, inWords } from "@/lib/words";
 
 /** The days in a row as a relative would say it. A gap is never called a loss. `short` stands next to the app's name, `full` is what a screen reader says. */
@@ -48,14 +48,14 @@ export function drinkStatus(S: State, r: Recipe): Status {
   const mark = mine.some(hasFive) ? "five" : mine.length > 0 || S.past.drinks.includes(r.id) ? "made" : "new";
   const lacks = missing(S, r).map((m) => m.replace(/ \(.*\)$/, "").replace(/ or .*$/, "").replace(/^chocolate sandwich /, ""));
   if (lacks.length) return { mark, ready: false, words: lacks.length < 3 ? `Needs ${lacks.join(" and ")}` : `Needs ${lacks.length} things` };
-  if (mark === "five") return { mark, ready: true, words: "5 stars" };
   if (mark === "new") return { mark, ready: true, words: "New" };
+  // The average, as in Learn: one person's 5 is not what everybody thought. The bright line under the cup remembers the 5.
   const avg = rated.length ? Math.round((rated.reduce((a, x) => a + x.rating, 0) / rated.length) * 10) / 10 : 0;
-  return { mark, ready: true, words: avg ? `Made, ${avg} ${avg === 1 ? "star" : "stars"}` : "Made" };
+  return { mark, ready: true, words: avg === 5 ? "5 stars" : avg ? `Made, ${avg} ${avg === 1 ? "star" : "stars"}` : "Made" };
 }
 
 /** Said by a screen reader for a drink on the shelf. */
-export const statusText = ({ mark, words, ready }: Status): string => (ready || mark === "new" ? words : `${words}. You have made it before`);
+export const statusText = ({ mark, words, ready }: Status): string => !ready && mark !== "new" ? `${words}. You have made it before` : mark === "five" && words !== "5 stars" ? `${words}. It got 5 stars once` : words;
 
 /** "10 steps, about 13 min" */
 export const effort = (v: SetupView): string => `${v.stepCount} steps, about ${v.plan.minutes} min`;

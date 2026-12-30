@@ -137,7 +137,28 @@ const studio = {
   "badge-scholar": require("../../assets/art/studio/badge-scholar.webp") as number,
   "badge-streak": require("../../assets/art/studio/badge-streak.webp") as number,
   "brew-00": require("../../assets/art/studio/brew-00.webp") as number,
+  "brew-01": require("../../assets/art/studio/brew-01.webp") as number,
+  "brew-02": require("../../assets/art/studio/brew-02.webp") as number,
   "brew-03": require("../../assets/art/studio/brew-03.webp") as number,
+  "brew-04": require("../../assets/art/studio/brew-04.webp") as number,
+  "brew-05": require("../../assets/art/studio/brew-05.webp") as number,
+  "brew-06": require("../../assets/art/studio/brew-06.webp") as number,
+  "brew-07": require("../../assets/art/studio/brew-07.webp") as number,
+  "brew-08": require("../../assets/art/studio/brew-08.webp") as number,
+  "brew-09": require("../../assets/art/studio/brew-09.webp") as number,
+  "brew-10": require("../../assets/art/studio/brew-10.webp") as number,
+  "brew-11": require("../../assets/art/studio/brew-11.webp") as number,
+  "brew-12": require("../../assets/art/studio/brew-12.webp") as number,
+  "brew-13": require("../../assets/art/studio/brew-13.webp") as number,
+  "brew-14": require("../../assets/art/studio/brew-14.webp") as number,
+  "brew-15": require("../../assets/art/studio/brew-15.webp") as number,
+  "brew-16": require("../../assets/art/studio/brew-16.webp") as number,
+  "brew-17": require("../../assets/art/studio/brew-17.webp") as number,
+  "brew-18": require("../../assets/art/studio/brew-18.webp") as number,
+  "brew-19": require("../../assets/art/studio/brew-19.webp") as number,
+  "brew-20": require("../../assets/art/studio/brew-20.webp") as number,
+  "brew-21": require("../../assets/art/studio/brew-21.webp") as number,
+  "brew-22": require("../../assets/art/studio/brew-22.webp") as number,
   "brew-23": require("../../assets/art/studio/brew-23.webp") as number,
   "cup-americano": require("../../assets/art/studio/cup-americano.webp") as number,
   "cup-cappuccino": require("../../assets/art/studio/cup-cappuccino.webp") as number,
@@ -157,8 +178,11 @@ const studio = {
   "home-americano": require("../../assets/art/studio/home-americano.webp") as number,
   "home-cappuccino": require("../../assets/art/studio/home-cappuccino.webp") as number,
   "home-dalgona": require("../../assets/art/studio/home-dalgona.webp") as number,
+  "home-doodh": require("../../assets/art/studio/home-doodh.webp") as number,
   "home-fbutterscotch": require("../../assets/art/studio/home-fbutterscotch.webp") as number,
+  "home-flatwhite": require("../../assets/art/studio/home-flatwhite.webp") as number,
   "home-icedlatte": require("../../assets/art/studio/home-icedlatte.webp") as number,
+  "home-italian": require("../../assets/art/studio/home-italian.webp") as number,
   "home-latte": require("../../assets/art/studio/home-latte.webp") as number,
   "home-mocha": require("../../assets/art/studio/home-mocha.webp") as number,
   "home-moka": require("../../assets/art/studio/home-moka.webp") as number,
@@ -199,13 +223,13 @@ const studio = {
 const studioArt: LookArt = {
   pictures: {
     "home-moka": studio["home-moka"],
-    "home-italian": studio["home-moka"], // borrowed
+    "home-italian": studio["home-italian"],
     "home-americano": studio["home-americano"],
     "home-cappuccino": studio["home-cappuccino"],
     "home-latte": studio["home-latte"],
-    "home-flatwhite": studio["home-cappuccino"], // borrowed
+    "home-flatwhite": studio["home-flatwhite"],
     "home-mocha": studio["home-mocha"],
-    "home-doodh": studio["home-cappuccino"], // borrowed
+    "home-doodh": studio["home-doodh"],
     "home-icedlatte": studio["home-icedlatte"],
     "home-icedmocha": studio["home-icedlatte"], // borrowed
     "home-dalgona": studio["home-dalgona"],
@@ -305,8 +329,8 @@ const studioArt: LookArt = {
   },
   sizes: {"scene-cremina":[390,400],"scene-chill":[390,400],"scene-blend":[390,400],"scene-froth":[390,400],"scene-whip":[390,400],"scene-glass":[390,400],"scene-creamtop":[390,400],"pantry":[390,230],"learn":[390,230],"level":[390,430]},
   focus: {},
-  brew: null,
-  levels: [],
+  brew: {"x":43,"y":157,"w":238,"h":180},
+  levels: [studio["brew-00"], studio["brew-01"], studio["brew-02"], studio["brew-03"], studio["brew-04"], studio["brew-05"], studio["brew-06"], studio["brew-07"], studio["brew-08"], studio["brew-09"], studio["brew-10"], studio["brew-11"], studio["brew-12"], studio["brew-13"], studio["brew-14"], studio["brew-15"], studio["brew-16"], studio["brew-17"], studio["brew-18"], studio["brew-19"], studio["brew-20"], studio["brew-21"], studio["brew-22"], studio["brew-23"]],
 };
 
 const ember = {
@@ -360,6 +384,7 @@ const ember = {
   "cup-mocha": require("../../assets/art/ember/cup-mocha.webp") as number,
   "cup-moka": require("../../assets/art/ember/cup-moka.webp") as number,
   "finish-foam": require("../../assets/art/ember/finish-foam.webp") as number,
+  "home-americano": require("../../assets/art/ember/home-americano.webp") as number,
   "home-cappuccino": require("../../assets/art/ember/home-cappuccino.webp") as number,
   "home-italian": require("../../assets/art/ember/home-italian.webp") as number,
   "home-moka": require("../../assets/art/ember/home-moka.webp") as number,
@@ -381,6 +406,7 @@ const ember = {
   "ing-sugar": require("../../assets/art/ember/ing-sugar.webp") as number,
   "ing-thermo": require("../../assets/art/ember/ing-thermo.webp") as number,
   "ing-vanilla": require("../../assets/art/ember/ing-vanilla.webp") as number,
+  "recipe-americano": require("../../assets/art/ember/recipe-americano.webp") as number,
   "recipe-cappuccino": require("../../assets/art/ember/recipe-cappuccino.webp") as number,
   "recipe-italian": require("../../assets/art/ember/recipe-italian.webp") as number,
   "recipe-moka": require("../../assets/art/ember/recipe-moka.webp") as number,
@@ -401,7 +427,7 @@ const emberArt: LookArt = {
   pictures: {
     "home-moka": ember["home-moka"],
     "home-italian": ember["home-italian"],
-    "home-americano": ember["home-moka"], // borrowed
+    "home-americano": ember["home-americano"],
     "home-cappuccino": ember["home-cappuccino"],
     "home-latte": ember["home-cappuccino"], // borrowed
     "home-flatwhite": ember["home-cappuccino"], // borrowed
@@ -415,7 +441,7 @@ const emberArt: LookArt = {
     "home-fcookies": ember["home-cappuccino"], // borrowed
     "recipe-moka": ember["recipe-moka"],
     "recipe-italian": ember["recipe-italian"],
-    "recipe-americano": ember["recipe-moka"], // borrowed
+    "recipe-americano": ember["recipe-americano"],
     "recipe-cappuccino": ember["recipe-cappuccino"],
     "recipe-latte": ember["recipe-cappuccino"], // borrowed
     "recipe-flatwhite": ember["recipe-cappuccino"], // borrowed

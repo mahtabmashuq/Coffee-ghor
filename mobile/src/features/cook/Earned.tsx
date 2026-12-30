@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { useDerivedValue, useSharedValue, withDelay } from "react-native-reanimated";
 
-import { Badge } from "@/brand/Badge";
+import { BadgeArt } from "@/features/learn/BadgeArt";
 import { aAn, LEVELS, type Badge as BadgeInfo, type Stats } from "@/core/index.ts";
 import { useStill } from "@/lib/access";
 import { useLook } from "@/look";
@@ -58,7 +58,7 @@ export function Earned({ win, now, width }: { win: Win | null; now: Stats; width
       )}
       {win?.badges.map((b) => (
         <View key={b.id} style={{ flexDirection: "row", alignItems: "center", gap: space.md, paddingTop: space.xs }}>
-          <Badge id={b.id} earned />
+          <BadgeArt id={b.id} earned size={56} />
           <View style={{ flex: 1 }}>
             <Txt type="strong">{`New badge: ${b.name}`}</Txt>
             <Txt type="small" color="muted">{b.desc}</Txt>

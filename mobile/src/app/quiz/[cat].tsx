@@ -5,14 +5,14 @@ import { AccessibilityInfo, Platform, useWindowDimensions, View } from "react-na
 import { useStill } from "@/lib/access";
 import { CATS, finishQuiz, scoreQuiz, type Category } from "@/core/index.ts";
 import { Answer } from "@/features/learn/Answer";
-import { Enter } from "@/features/learn/Enter";
+
 import { useDoubleTapGuard } from "@/lib/useDoubleTapGuard";
 import { bestScore } from "@/features/learn/words.ts";
 import { feel } from "@/lib/feel";
 import { goBack } from "@/lib/nav";
 import { actRewarded, useAppState } from "@/store/store";
 import { size, space } from "@/theme";
-import { Bar, Button, ButtonRow, Display, Group, Header, Icon, ProgressSteps, Screen, Tag, Txt, useScreenInsets, useTextScale } from "@/ui";
+import { Arrive, Bar, Button, ButtonRow, Display, Group, Header, Icon, ProgressSteps, Screen, Tag, Txt, useScreenInsets, useTextScale } from "@/ui";
 import type { ScreenScroll } from "@/ui/Screen";
 
 export default function Quiz() {
@@ -72,28 +72,28 @@ function Questions({ c }: { c: Category }) {
         // Not a button that does nothing: a line that says what comes first, in the same place.
         : <View style={{ minHeight: size.button, alignItems: "center", justifyContent: "center" }}><Txt type="step" align="center">Pick an answer</Txt></View>}
     >
-      <Enter id={at} way={1} style={{ gap: space.md }}>
+      <Arrive id={at} way={1} style={{ gap: space.md }}>
         <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <ProgressSteps total={total} index={at} current={answered ? 1 : 0} hideCount />
         </View>
         <Txt color="muted">{`Question ${at + 1} of ${total}`}</Txt>
         <Display max={38} min={28} lines={5}>{q.q}</Display>
         {answered && (
-          <Enter id="why" way={0} first style={{ gap: space.xs, paddingTop: space.xs }}>
+          <Arrive id="why" way={0} first style={{ gap: space.xs, paddingTop: space.xs }}>
             <Txt type="section" heading={false} color={right ? "ok" : "bad"}>{right ? "Correct" : "Not quite"}</Txt>
             <Txt>{q.w}</Txt>
-          </Enter>
+          </Arrive>
         )}
-      </Enter>
+      </Arrive>
       {/* The answers stand low, near the thumb. Large words need the room themselves. */}
       {!large && <View style={{ flexGrow: 1 }} />}
-      <Enter id={at} way={1}>
+      <Arrive id={at} way={1}>
         <View accessibilityRole="radiogroup" accessibilityLabel={q.q} style={{ gap: space.sm }}>
           {q.o.map((o, k) => (
             <Answer key={o} text={o} picked={picked === k} onPress={() => pick(k)} state={!answered ? "open" : k === q.a ? "right" : k === picked ? "wrong" : "other"} />
           ))}
         </View>
-      </Enter>
+      </Arrive>
     </Screen>
   );
 }

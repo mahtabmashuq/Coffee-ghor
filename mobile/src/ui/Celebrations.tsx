@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FullWindowOverlay } from "react-native-screens";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { Badge } from "@/brand/Badge";
+import { BadgeArt } from "@/features/learn/BadgeArt";
 import { announcement, type Reward, type WinCard } from "@/core/index.ts";
 import { useStill } from "@/lib/access";
 import { feel } from "@/lib/feel";
@@ -105,7 +105,7 @@ function Card({ card, xp, up, badges, onClose }: CardProps & { onClose: () => vo
               {up ? <HeroArt name="level" height={picture} foot={96} /> : (
                 <Glow height={disc * 2} style={{ alignItems: "center", justifyContent: "center" }}>
                   <Animated.View style={[{ padding: space.xs, ...corner(disc / 2 + space.xs), backgroundColor: p.onArt }, grow]}>
-                    <Badge id={badges[0].id} earned size={disc} />
+                    <BadgeArt id={badges[0].id} earned size={disc} />
                   </Animated.View>
                 </Glow>
               )}
@@ -118,7 +118,7 @@ function Card({ card, xp, up, badges, onClose }: CardProps & { onClose: () => vo
                 <Txt color="muted">{card.text}</Txt>
                 {listed.map((b) => (
                   <View key={b.id} style={{ flexDirection: "row", alignItems: "center", gap: space.md, paddingTop: space.sm }}>
-                    <Badge id={b.id} earned />
+                    <BadgeArt id={b.id} earned size={56} />
                     <View style={{ flex: 1 }}>
                       <Txt type="strong">{b.name}</Txt>
                       <Txt type="small" color="muted">{b.desc}</Txt>

@@ -20,7 +20,7 @@ import { Bar, Button, Display, IconButton, On, Segmented, Txt, toast, useScreenI
 import { pictureHeight, SHAPE, slideOf, twoPanes } from "./layout";
 import { Picture, type Shot } from "./Picture";
 import { nextPot, nextStop, titleIn, type Stop } from "./route";
-import { Slide } from "./Slide";
+import { Slide } from "@/ui/Slide";
 import { StepText } from "./StepText";
 import { TimerPanel } from "./TimerPanel";
 import { ForgotRow, TimerRow } from "./TimerRow";
