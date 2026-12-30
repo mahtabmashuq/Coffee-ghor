@@ -5,6 +5,8 @@ SET,S,SPP=sys.argv[1],float(sys.argv[2]),int(sys.argv[3]); NAMES=sys.argv[4:]
 if NAMES==['all']: NAMES=list(D)
 PRE=S<1.4; OUT=ROOT+('/raw/' if not PRE else '/raw/p-')
 DAY=[(0,"#C8743A"),(.05,"#B4591F"),(.12,"#8A3616"),(.20,"#54200F"),(.30,"#2A100A"),(.42,"#180B06"),(1,"#120805")]
+COOL={'icedlatte','icedmocha','dalgona','fbutterscotch','fdarkchoc','fcookies'}
+SAND=[(0,"#D9BE9C"),(.05,"#C6A27C"),(.12,"#966C48"),(.20,"#634230"),(.30,"#38231A"),(.42,"#241712"),(1,"#1A110D")]
 def frame(w,h,**k):
     s=reset(int(w*S),int(h*S),SPP,**k); s.render.threads_mode='FIXED'; s.render.threads=2; s.cycles.adaptive_threshold=.035; s.cycles.adaptive_min_samples=12; kit.GLASS=None; return s
 def only(light,*names):
@@ -18,18 +20,19 @@ def plane(stops,y0,y1,rough=.6,spec=.3,ang=0):
 # ---------- the hero on the paper sweep. 244 px of a 390 frame to the unit, foot at 452
 HS={'moka':1.40,'italian':1.36,'americano':.98,'cappuccino':1.0,'latte':.86,'flatwhite':1.16,'mocha':.94,'doodh':1.08,'icedlatte':.87,'icedmocha':.87,'dalgona':.90,'fbutterscotch':.80,'fdarkchoc':.80,'fcookies':.78}
 def home(k):
-    frame(390,560); world('#2A1208',.25)
-    sweep(DAY,[(0,'#F0DFC6'),(.16,'#EDD5B0'),(.36,'#D9995C'),(.56,'#AE5A24'),(.8,'#7E3414')],top=6.2,back=4.2,rad=2.2,rough=.55,fz=(.0,1.0),glow=(.75,1.0,1.15,'#C0662A',.45))
+    frame(390,560); cold=k in COOL; world('#2A1208' if not cold else '#4A3A30',.25 if not cold else .4)
+    if cold: sweep(SAND,[(0,'#F4E8D6'),(.16,'#F0E2CB'),(.36,'#DDC4A4'),(.56,'#B8977A'),(.8,'#8A6A54')],top=6.2,back=4.2,rad=2.2,rough=.55,fz=(.0,1.0),glow=(.75,1.0,1.15,'#AE8456',.36))
+    else: sweep(DAY,[(0,'#F0DFC6'),(.16,'#EDD5B0'),(.36,'#D9995C'),(.56,'#AE5A24'),(.8,'#7E3414')],top=6.2,back=4.2,rad=2.2,rough=.55,fz=(.0,1.0),glow=(.75,1.0,1.15,'#C0662A',.45))
     bpy.data.objects['sweep'].visible_glossy=False; b=set(bpy.data.objects); build(k); s=HS[k]; a,c=width(k); rootall(b,s,(.055-(a+c)/2*s,0,0))
-    lamps()
-    camera((-.35,-7.2,2.0),(.055,0,.655),166,shift=(0,.022)); shoot('home-'+k)
-def window(p=4.2):
+    lamps(cold)
+    camera((-.35,-7.2,2.0),(.055,0,.655),166,shift=(0,-.010)); shoot('home-'+k)
+def window(p=3.2):
     # flared glass looks down at the table: the window is a strip of light lying on it. gloss only
-    l=area((-1.15,-1.45,.03),(-1.15,-1.45,3),(.10,2.0),p,'#FFE9D0'); l.rotation_euler=(pi,0,-.62); l.visible_diffuse=False; return l
-def lamps():
-    area((-3.0,.6,2.8),(0,0,.5),(.9,3.0),165,'#FFEBD4'); area((-1.5,-4,2.5),(0,0,.5),(2,2),96,'#FFE9D0',gloss=False); area((2.3,1.6,1.8),(0,0,.5),(.35,2.8),95,'#FFA45C')
+    l=area((-1.15,-1.45,.03),(-1.15,-1.45,3),(.13,2.0),p,'#FFE2C2'); l.rotation_euler=(pi,0,-.62); l.visible_diffuse=False; return l
+def lamps(cold=False):
+    area((-3.0,.6,2.8),(0,0,.5),(.9,3.0),165,'#FFEBD4' if not cold else '#FFF6EC'); area((-1.5,-4,2.5),(0,0,.5),(2,2),96,'#FFE9D0' if not cold else '#FFF5EA',gloss=False); area((2.3,1.6,1.8),(0,0,.5),(.35,2.8),95 if not cold else 70,'#FFA45C' if not cold else '#FFE4C8')
     window()
-    only(area((-2.2,-3.4,5.5),(0,0,0),(2.6,2.6),270,'#FFF1DE',gloss=False),'sweep')
+    only(area((-2.2,-3.4,5.5),(0,0,0),(2.6,2.6),270,'#FFF1DE' if not cold else '#FFF7EE',gloss=False),'sweep')
 # ---------- the shelf: 120 x 160, foot at 150, 100 px to the unit. Three exposures: on a light card, on black, and the shadow alone
 CS={'moka':1.12,'italian':1.12,'americano':1.05,'cappuccino':1.,'latte':1.05,'flatwhite':1.02,'mocha':1.05,'doodh':1.02,'icedlatte':1.02,'icedmocha':1.02,'dalgona':1.03,'fbutterscotch':1.,'fdarkchoc':1.,'fcookies':1.}
 def edgeglass():
@@ -63,30 +66,39 @@ PAGE='#F6E8D1'
 RSC={'moka':1.36,'italian':1.36,'americano':1.06,'cappuccino':.98,'latte':1.04,'flatwhite':1.08,'mocha':1.06,'doodh':1.02,'icedlatte':1.06,'icedmocha':1.06,'dalgona':1.0,'fbutterscotch':.96,'fdarkchoc':.96,'fcookies':.96}
 RTOP={'moka':.50,'italian':.60,'americano':.96,'cappuccino':.95,'latte':1.12,'flatwhite':.68,'mocha':1.03,'doodh':.74,'icedlatte':1.07,'icedmocha':1.07,'dalgona':1.10,'fbutterscotch':1.24,'fdarkchoc':1.26,'fcookies':1.28}
 def recipe(k):
-    frame(390,440); world('#4A2412',.4); s=RSC[k]
-    f=plane([(0,'#E3B27A'),(.22,'#B9682F'),(.42,'#7A3214'),(.62,'#36150B'),(1,'#120705')],-1.1,2.6,ang=-.10); f.visible_glossy=False
+    frame(390,440); cold=k in COOL; world('#4A2412' if not cold else '#5E4A3C',.4); s=RSC[k]
+    f=plane([(0,'#E3B27A'),(.22,'#B9682F'),(.42,'#7A3214'),(.62,'#36150B'),(1,'#120705')] if not cold else [(0,'#F2E2C8'),(.22,'#DDBF98'),(.42,'#B88E68'),(.62,'#8A6248'),(1,'#5C3E2E')],-1.1,2.6,ang=-.10); f.visible_glossy=False
     b=set(bpy.data.objects); build(k); rootall(b,s,(0,0,0),radians(-14))
-    area((-2.6,2.4,2.7),(0,0,.7),(1.1,2.8),170,'#FFF3E2'); area((2.4,.9,1.9),(0,0,.6),(.4,2.4),60,'#FFB072'); area((-1.2,-4,4.6),(0,0,.3),(3,2.4),165,'#FFF1DF',gloss=False)
+    area((-2.6,2.4,2.7),(0,0,.7),(1.1,2.8),170,'#FFF3E2' if not cold else '#FFF8F0'); area((2.4,.9,1.9),(0,0,.6),(.4,2.4),60,'#FFB072' if not cold else '#FFE8D2'); area((-1.2,-4,4.6),(0,0,.3),(3,2.4),165,'#FFF1DF',gloss=False)
     l=window(2.3); l.location=(-1.45,-1.05,.03); l.rotation_euler=(pi,0,-.95)
     top=RTOP[k]*s; z=max(top-.50,.20)+.13; short=max(0,.62-top); camera((-1.5,-6.4,2.73+z),(-.13 if D[k][4] else -.10,0,z-short*.25),236,fstop=9,focus=(-.1,-.25,z+.38)); shoot('recipe-'+k)
 # ---------- the finish, from above
 def finish(k):
-    frame(390,500); world('#8A4A22',.5)
+    frame(390,500); cold=k not in('foam','crema'); world('#8A4A22' if not cold else '#8A7462',.5)
     m,n,out=mat('fl'); g=n('ShaderNodeNewGeometry').outputs['Position']; y=n('ShaderNodeSeparateXYZ',i={0:g}).outputs[1]
     t=n.math('DIVIDE',n.math('ADD',y,1.02),2.3,True); st=[(0,'#EBD2AC'),(.13,'#DFAA70'),(.32,'#AE5C2A'),(.55,'#5E2611'),(.8,'#2A0F08'),(1,'#170905')]
+    if cold: st=[(0,'#F0E2CC'),(.13,'#E4CCAC'),(.32,'#B8967A'),(.55,'#7E5E4C'),(.8,'#4A342A'),(1,'#33231C')]
     p=n('ShaderNodeBsdfPrincipled'); n.set(p,'Roughness',.6); n.set(p,'Base Color',n.ramp(t,st,'EASE')); n.l.new(p.outputs[0],out.inputs[0]); fl=mesh('floor',[(-9,-9,0),(9,-9,0),(9,9,0),(-9,9,0)],[(0,1,2,3)],m)
     b=set(bpy.data.objects); s=1.
     if k=='foam':
-        rf=vessel(.32,.44,.72,.5,.026,.09,dict(W=.23,r=.038)); fill(rf,.09,.56,drinkmat(CAP,.09,.56,.2),base=.09); fill(rf,.55,.63,foam2('#FFEFE0',img=(ART['heart'],rf(.63),.63),dust=(.30,-.02,.03,.6,.10),dustc='#6A2A0E',bump=.10,cells=50.),base=0)
+        rf=vessel(.32,.44,.72,.5,.026,.09,dict(W=.23,r=.038)); fill(rf,.09,.56,drinkmat(CAP,.09,.56,.2),base=.09); fill(rf,.55,.63,foam2('#FFEFE0',img=(ART['heart'],rf(.63),.63),bump=.08,cells=50.),base=0)
     if k=='crema':
         s=1.12; rf=vessel(.255,.325,.52,.4,.030,.09,dict(W=.19,r=.034)); fill(rf,.09,.385,drinkmat([(0,'#150502'),(1,'#260B04')],.09,.385,.2),base=.09)
-        fill(rf,.38,.43,foam2(crema=[(.30,'#4A1A08'),(.42,'#8A4214'),(.52,'#B96A2A'),(.64,'#D8914C'),(.8,'#EBB878')],bump=.10,cells=70.,rough=.22,sss=.3),base=0); rootall(b,1,(0,0,.026)); saucer(R=.47)
-    if k in('iced','frappe'): 
-        kk={'iced':'icedlatte','frappe':'fbutterscotch'}[k]; s=1.12; global D_; old=D[kk]; D[kk]=(.31,.40,.80 if k=='iced' else .72,0,0) if k=='iced' else (.31,.42,.72,0,0); build(kk); D[kk]=old
-        if k=='iced':
-            rf=tumbler(.31,.40,.80,.026,.09,glass(),False); lathe('top',[(rf(.77)-.002,.775),(.30,.772),(0,.772)],foam2(crema=[(.30,'#4A1C0A'),(.42,'#8E5128'),(.54,'#C98E58'),(.68,'#F0D6B2'),(.8,'#FBECD6')],bump=.04,cells=60.,rough=.12,sss=.3),128)
+        fill(rf,.38,.43,foam2(crema=[(.30,'#4A1A08'),(.42,'#8A4214'),(.52,'#B96A2A'),(.64,'#D8914C'),(.8,'#EBB878')],bump=.10,cells=70.,rough=.22,sss=.3),base=0); rootall(b,1,(0,0,.026)); saucer(R=.47).visible_glossy=False
+    if k=='frappe':
+        s=1.12; old=D['fbutterscotch']; D['fbutterscotch']=(.31,.42,.72,0,0); kit.CREAMK=.84; build('fbutterscotch'); kit.CREAMK=1.; D['fbutterscotch']=old
+    if k=='whipped':
+        s=1.12; rf=vessel(.31,.42,.72,0,.026,.09); t=.50; fill(rf,.09,t,drinkmat([(0,'#FFF6E8'),(.86,'#FCEBD3'),(1,'#E9C396')],.09,t,.10,.10,sss=.4,seed=4),base=.09)
+        f=foam2('#D0905E',shade='#A9683A',bump=.14,cells=55.,sss=.3,rough=.36); fill(rf,t-.004,.665,f,dome=.05,base=0); kit.cream(.245,.68,.17,f,3.3,.112,1.,1,True)
+    if k in('darkchoc','cookies'):
+        s=1.12; id={'whipped':'dalgona','darkchoc':'fdarkchoc','cookies':'fcookies'}[k]; old=D[id]; D[id]=(.31,.42,.72,0,0); kit.CREAMK=.84 if k!='whipped' else .92; kit.LAID=True; build(id); kit.CREAMK=1.; kit.LAID=False; D[id]=old
+    if k=='iced':
+        kit.FROST=.22
+        s=1.12; rf=vessel(.31,.40,.80,0,.026,.09); t=.66; fill(rf,.09,t,drinkmat([(0,'#200903'),(.2,'#3A1508'),(.45,'#C08A58'),(.8,'#F6E4C8'),(1,'#FBEEDA')],.09,t,.2,.3,seed=7),base=.09)
+        fill(rf,t-.003,t+.006,foam2(crema=[(.30,'#4E2410'),(.41,'#8C4E26'),(.50,'#C08A56'),(.59,'#EBCFA6'),(.72,'#FBEEDA')],bump=.04,cells=60.,rough=.12,sss=.3),base=0)
+        gm=icemat(.25); [ice(gm,(x,y,t+z),(rx,ry,r),.25,q+3) for q,(x,y,z,r,rx,ry) in enumerate([(-.12,-.10,.045,.42,.08,.10),(.14,-.05,.055,-.30,-.10,.12),(-.01,.16,.05,1.0,.12,-.10)])]
     rootall(b,s,(.0,.0,0),radians(-24) if k in('foam','crema') else 0)
-    area((-2.6,2.2,2.6),(0,0,.6),(1.0,2.6),150,'#FFF1DE'); area((2.4,1.2,1.4),(0,0,.6),(.4,2.),45,'#FFB072'); area((0,-3.5,5),(0,0,0),(4,3),115,'#FFF0DC',gloss=False)
+    area((-2.6,2.2,2.6),(0,0,.6),(1.0,2.6),150,'#FFF1DE'); area((2.4,1.2,1.4),(0,0,.6),(.4,2.),45,'#FFB072' if not cold else '#FFE8D2'); area((0,-3.5,5),(0,0,0),(4,3),115,'#FFF0DC',gloss=False)
     camera((0,-2.6,8.),(.03,-.13,.6),240); shoot('finish-'+k)
 # ---------- things in the cupboard, 56 x 56
 STEEL=lambda:aluminium(.17)

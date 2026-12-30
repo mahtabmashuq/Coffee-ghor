@@ -3,7 +3,7 @@ from objects import *
 import random
 from mathutils import noise as mnoise
 from mathutils.bvhtree import BVHTree
-GLASS=None; HGLASS=None
+GLASS=None; HGLASS=None; TUBE=True; CREAMK=1.; LAID=False; FROST=.45
 def tex(n): return n('ShaderNodeTexCoord').outputs['Object']
 def sep(n,v): return n('ShaderNodeSeparateXYZ',i={0:v}).outputs
 def noise(n,v,sc,det=4.,rough=.55,dist=0.,scale=(1,1,1),loc=(0,0,0)):
@@ -29,7 +29,7 @@ def drinkmat(stops,z0,z1,swirl=.12,plume=.0,edge=None,sauce=None,crumbs=None,sss
             jn=n('ShaderNodeTexNoise',i={'Vector':v,'Scale':sc*1.6,'Detail':3.}).outputs[1]; ds=n('ShaderNodeVectorMath',operation='SCALE',i={0:jn}); ds.inputs[3].default_value=.9/sc; d=n('ShaderNodeTexVoronoi',i={'Vector':n('ShaderNodeVectorMath',operation='ADD',i={0:n('ShaderNodeVectorMath',operation='ADD',i={0:v,1:ds.outputs[0]}).outputs[0],1:(sd,sd,sd)}).outputs[0],'Scale':sc,'Randomness':1.}); r=sep(n,d.outputs[1])
             wob=M(S(noise(n,v,60.,3),.5),.5); k=n.math('GREATER_THAN',S(A(M(r[1],.22),A(.12,wob)),d.outputs[0]),0); k=M(k,n.math('GREATER_THAN',r[0],crumbs[1])); col=mix(n,k,col,crumbs[0])
     if sauce: # (colour, painted mask, z0, z1)
-        k=runmask(n,v,*sauce[1:]); col=mix(n,k,col,sauce[0]); n.set(p,'Roughness',n.math('SUBTRACT',rough,n.math('MULTIPLY',k,rough*.6)))
+        k=n.math('MULTIPLY',runmask(n,v,*sauce[1:]),n.math('LESS_THAN',n.math('ABSOLUTE',sep(n,n('ShaderNodeNewGeometry').outputs['True Normal'])[2]),.6)); col=mix(n,k,col,sauce[0]); n.set(p,'Roughness',n.math('SUBTRACT',rough,n.math('MULTIPLY',k,rough*.6)))
     n.set(p,'Base Color',col); n.set(p,'Subsurface Weight',sss); n.set(p,'Subsurface Radius',(1,.5,.25)); n.set(p,'Subsurface Scale',.05); n.set(p,'Specular IOR Level',spec); return m
 def foam2(col='#FFF0E0',dust=None,dustc='#5A230C',cells=30.,bump=.3,sss=.45,shade='#F5DFBF',img=None,rough=.5,crema=None):
     """dust=(radius,cx,cy,zmin,density) powder on the top. img=(path,radius): latte art in plan"""
@@ -47,9 +47,9 @@ def foam2(col='#FFF0E0',dust=None,dustc='#5A230C',cells=30.,bump=.3,sss=.45,shad
     n.set(p,'Base Color',c); n.set(p,'Subsurface Weight',sss); n.set(p,'Subsurface Radius',(1,.55,.3)); n.set(p,'Subsurface Scale',.09); n.set(p,'Specular IOR Level',.35); return m
 def icemat(size=.25):
     """clear cube, clouded in the heart, frosted along its edges"""
-    m,n,out=mat('ice'); v=tex(n); g=n('ShaderNodeBsdfGlass',i={'Color':(1,.99,.965,1),'Roughness':.015,'IOR':1.25}); d=n('ShaderNodeBsdfPrincipled'); n.set(d,'Base Color',srgb('#FFFAF3')); n.set(d,'Roughness',.3); n.set(d,'Specular IOR Level',.2)
+    m,n,out=mat('ice'); v=tex(n); g=n('ShaderNodeBsdfGlass',i={'Color':(1,.99,.965,1),'Roughness':.015,'IOR':1.25}); d=n('ShaderNodeBsdfPrincipled'); n.set(d,'Base Color',srgb('#FFFAF3')); n.set(d,'Roughness',.3); n.set(d,'Specular IOR Level',.2); n.set(d,'Emission Color',srgb('#FFF1DE')); n.set(d,'Emission Strength',.16)
     ed=n.math('ABSOLUTE',sep(n,v)[0]); x,y,z=sep(n,v); far=n.math('MAXIMUM',n.math('ABSOLUTE',x),n.math('MAXIMUM',n.math('ABSOLUTE',y),n.math('ABSOLUTE',z))); sm=n.math('ADD',n.math('ADD',n.math('ABSOLUTE',x),n.math('ABSOLUTE',y)),n.math('ABSOLUTE',z)); mn=n.math('SUBTRACT',sm,far)
-    e=smooth(n,mn,size*.44,size*.80); c=smooth(n,noise(n,v,8.,4,.55,1.2,(1,1,.4)),.50,.75); k=n.math('ADD',n.math('MULTIPLY',e,.45),n.math('ADD',n.math('MULTIPLY',c,.28),.06),True); mx=n('ShaderNodeMixShader'); n.set(mx,0,k); n.l.new(g.outputs[0],mx.inputs[1]); n.l.new(d.outputs[0],mx.inputs[2])
+    e=smooth(n,mn,size*.44,size*.80); c=smooth(n,noise(n,v,8.,4,.55,1.2,(1,1,.4)),.50,.75); k=n.math('ADD',n.math('MULTIPLY',e,FROST),n.math('ADD',n.math('MULTIPLY',c,FROST*.62),.06),True); mx=n('ShaderNodeMixShader'); n.set(mx,0,k); n.l.new(g.outputs[0],mx.inputs[1]); n.l.new(d.outputs[0],mx.inputs[2])
     n.set(g,'Normal',n('ShaderNodeBump',i={'Height':noise(n,v,5.,1),'Strength':.10,'Distance':.05}).outputs[0]); n.l.new(mx.outputs[0],out.inputs[0]); return m
 def sweepstar(name,path,rad,m,lobes=8,depth=.20,twist=0.,n=96,flat=1.):
     """a piped rope: star section carried along a path"""
@@ -104,6 +104,8 @@ def handle(xw,H,g,W=.205,a=.84,b=.26,r=.038):
     for i in range(n+1):
         t=pi/2-pi*i/n; c,s=max(cos(t),0),sin(t); z=zc+hh*s; P.append((xw(z)-.012+(W*(1+.10*s))*c**.72,0,z))
     fl=lambda t:r*(1+.75*math.exp(-(min(t,1-t)/.045)**2))
+    if TUBE: # drawn tube, not a rod: clear in the middle, dark only at its edges
+        o=sweepstar('hni',P[2:-2],lambda t:fl(t)*.62,g,1,0,n=32,flat=.82); o.data.flip_normals()
     return sweepstar('hnd',P,fl,g,1,0,n=40,flat=.82)
 def vessel(R0,R1,H,curve=0,wall=.026,base=.10,hnd=None):
     global GLASS; g=GLASS or glass(); rf=tumbler(R0,R1,H,wall,base,g,False,curve=curve); xw=lambda z:rf(z)+wall-.006-wall*.45
@@ -117,14 +119,14 @@ D={ # R0,R1,H,curve,handle | width of the handle
 TOTAL={'cappuccino':.93,'italian':.57,'icedlatte':1.20,'icedmocha':1.20,'dalgona':1.20,'fbutterscotch':1.46,'fdarkchoc':1.46,'fcookies':1.50}
 def build(k,art=None):
     b=set(bpy.data.objects); build_(k,art)
-    if k=='moka': rootall(b,1,(0,0,.026)); saucer()
+    if k=='moka': rootall(b,1,(0,0,.026)); saucer().visible_glossy=False
 def build_(k,art=None):
     R0,R1,H,cv,hw=D[k]; b=.09; rf=vessel(R0,R1,H,cv,(.026 if H>.61 else .032),b,dict(W=hw,r=.036 if H>.6 else .029) if hw else None)
     if k=='moka':
-        t=.345; fill(rf,b,t,drinkmat([(0,'#150502'),(1,'#260B04')],b,t,.2,edge=('#8A2E0A',.9)),base=b)
+        t=.345; fill(rf,b,t,drinkmat([(0,'#1E0702'),(1,'#341005')],b,t,.2,edge=('#A83A0C',.95),sss=.25,spec=.04),base=b)
         fill(rf,t-.004,t+.062,foam2(crema=[(.32,'#7A3410'),(.46,'#A8591F'),(.60,'#CC8540'),(.8,'#E3A868')],bump=.12,cells=60.,rough=.28,sss=.3),base=0)
     elif k=='italian':
-        t=.375; fill(rf,b,t,drinkmat([(0,'#150502'),(.80,'#260B04'),(1,'#5A240C')],b,t,.25,edge=('#6A2208',.8)),base=b)
+        t=.375; fill(rf,b,t,drinkmat([(0,'#1E0702'),(.80,'#341005'),(1,'#62280E')],b,t,.25,edge=('#9A340B',.9),sss=.25,spec=.04),base=b)
         f=foam2('#EBC394',shade='#CC9354',bump=.22,cells=70.,sss=.35,rough=.42); fill(rf,t-.004,t+.155,f,dome=.03,base=0)
         z=t+.165; sweepstar('sw',[(.20*(1-i/90)**.8*cos(i*.13+2),.20*(1-i/90)**.8*sin(i*.13+2),z+.028*(i/90)) for i in range(88)],lambda u:.040*(1-.5*u)*min(1,.2+u*8),f,1,0,n=24,flat=.62)
     elif k=='americano':
@@ -153,8 +155,8 @@ def build_(k,art=None):
             a=random.uniform(0,6.28); q=(rf(zz)-.03)*random.uniform(.80,1.)**.7; r=random.uniform(.007,.022); bubble((q*cos(a),q*sin(a),zz+r*.1),r,bm)
     elif k in('icedlatte','icedmocha'):
         t=.77; Z1=t+.18; 
-        if k=='icedlatte': m=drinkmat([(0,'#FFF3E0'),(.34,'#F8E4C6'),(.50,'#CF9A62'),(.64,'#7C3E1A'),(.80,'#341206'),(1,'#200903')],b,t,.22,.34,edge=('#8A3A14',.25),seed=7)
-        else: m=drinkmat([(0,'#1C0703'),(.17,'#2C0E06'),(.24,'#8A5030'),(.44,'#C08A5E'),(.62,'#9A5C34'),(.78,'#4A1D0C'),(1,'#260B04')],b,t,.14,.26,sauce=('#1A0602',runs(9,.05,Z1,Z1-.03,10,.22,.72),.05,Z1),seed=9)
+        if k=='icedlatte': m=drinkmat([(0,'#200903'),(.17,'#341206'),(.30,'#7C3E1A'),(.43,'#C58E58'),(.60,'#EBD0A8'),(.80,'#F8E8CE'),(1,'#FDF0DC')],b,t,.20,.40,seed=7)
+        else: m=drinkmat([(0,'#1A0603'),(.24,'#2E0E06'),(.38,'#64301A'),(.54,'#A46C46'),(.74,'#D0A47C'),(1,'#E4C6A2')],b,t,.20,.36,sauce=('#1A0602',runs(9,.05,Z1,Z1-.03,10,.22,.72),.05,Z1),seed=9)
         fill(rf,b,t,m,base=b)
         if k=='icedmocha': lathe('sk',[(rf(z)-.004,z) for z in np.linspace(t-.01,Z1-.004,20)],saucewall('#1C0602',ROOT+'/wip/runs-9.png',.05,Z1),128)
         g=icemat(); ic=[(-.125,-.10,t+.055,.42,.10,.16),(.135,-.055,t+.095,-.30,-.16,.22),(-.01,.15,t+.15,1.0,.30,-.26)]
@@ -168,7 +170,7 @@ def build_(k,art=None):
            'fdarkchoc':drinkmat([(0,'#260B05'),(.25,'#4A1F10'),(.7,'#673220'),(1,'#7A412A')],b,t,.35,.2,sauce=('#140401',runs(13,.05,t+.05,t+.03,10,.18,.60,.026),.05,t+.05),seed=13),
            'fcookies':drinkmat([(0,'#CDAA82'),(.4,'#DDC09A'),(1,'#E8D0AE')],b,t,.3,.1,crumbs=('#1E0A05',.62),seed=15)}[k]
         fill(rf,b,t,c,base=b,dome=.03); f=foam2('#FFF4E6',shade='#F6E2C8',bump=.10,cells=40.,sss=.6); pass
-        cr=cream(R1-.155,H+.015,.27,f,2.4,.150,.6,8); bpy.context.view_layer.update(); T=bvh([cr])
+        cr=cream((R1-.155)*CREAMK,H+.015,.27,f,2.4,.150*CREAMK,.6,8); bpy.context.view_layer.update(); T=bvh([cr])
         if k!='fcookies':
             s=pbr('sauce','#AC560E' if k=='fbutterscotch' else '#240A04',.10,**{'Subsurface_Weight':.35,'Subsurface_Scale':.04,'Coat_Weight':.5})[0]
             Z=[]; q=.31
@@ -179,7 +181,9 @@ def build_(k,art=None):
             ch=pbr('ch','#2A0D05',.3,**{'Coat_Weight':.3})[0]; scatter(T,ch,34,.30,.05,4); scatter(T,ch,8,.17,.066,6,kind='curl')
         if k=='fcookies':
             ck=grainy('#3E1C10',.5,60.,.5,col2='#5E301C'); scatter(T,ck,70,.33,.035,2,kind='crumb')
-            for x,y,z,ry,rz in ((.135,-.06,H+.215,.38,.12),): cookie((x,y,z),ry,rz,ck,f)
+            if LAID: cookie((.105,.085,H+.235),.30,.35,ck,f,rx=.42)   # seen from above: lying back on the cream, its face up
+            else:
+                for x,y,z,ry,rz in ((.135,-.06,H+.215,.38,.12),): cookie((x,y,z),ry,rz,ck,f)
 def cookie(loc,ry,rz,ck,f,R=.172,rx=pi/2-.28):
     """two embossed biscuits and a thick white middle"""
     k=R/.172*(1 if R<.3 else .85); M_=Matrix.Translation(loc)@Matrix.Rotation(ry,4,'Y')@Matrix.Rotation(rz,4,'Z')@Matrix.Rotation(rx,4,'X')

@@ -381,7 +381,7 @@ const studioArt: LookArt = {
     "size-cup": studio["size-cup"],
   },
   sizes: {},
-  focus: {},
+  focus: {"finish-foam":[0.48,0.38],"finish-crema":[0.48,0.38],"finish-iced":[0.48,0.38],"finish-frappe":[0.48,0.38],"finish-whipped":[0.48,0.38],"finish-darkchoc":[0.48,0.38],"finish-cookies":[0.48,0.38]},
   brew: {"x":43,"y":157,"w":238,"h":180},
   levels: [studio["brew-00"], studio["brew-01"], studio["brew-02"], studio["brew-03"], studio["brew-04"], studio["brew-05"], studio["brew-06"], studio["brew-07"], studio["brew-08"], studio["brew-09"], studio["brew-10"], studio["brew-11"], studio["brew-12"], studio["brew-13"], studio["brew-14"], studio["brew-15"], studio["brew-16"], studio["brew-17"], studio["brew-18"], studio["brew-19"], studio["brew-20"], studio["brew-21"], studio["brew-22"], studio["brew-23"]],
 };

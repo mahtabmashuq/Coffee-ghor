@@ -5,5 +5,35 @@
   "w": 238,
   "h": 180
  },
- "page": "#F6E8D1"
+ "page": "#F6E8D1",
+ "focus": {
+  "finish-foam": [
+   0.48,
+   0.38
+  ],
+  "finish-crema": [
+   0.48,
+   0.38
+  ],
+  "finish-iced": [
+   0.48,
+   0.38
+  ],
+  "finish-frappe": [
+   0.48,
+   0.38
+  ],
+  "finish-whipped": [
+   0.48,
+   0.38
+  ],
+  "finish-darkchoc": [
+   0.48,
+   0.38
+  ],
+  "finish-cookies": [
+   0.48,
+   0.38
+  ]
+ }
 }

@@ -10,7 +10,7 @@ What a picture must show, its size, its weight and the room it leaves for words 
 |---|---|---|---|
 | Studio `scene-*` | `studio-steps` | `steps.py`, with the scenes in `steps.py`, `sets.py`, `sets2.py`, `sets3.py` | `finish.py` |
 | Studio `scene-brew`, `scene-brew-end`, `brew-00` to `brew-23`, `art.json` | `studio-steps` | `steps.py brew` with a level from 0 to 1 | `brewfin.py` |
-| Studio `home-*`, `recipe-*`, `cup-*`, `finish-*`, `ing-*`, `pantry`, `learn`, `level` | `studio-drinks/bake` | `stage.py`, with the drinks in `kit.py` | `finish.py` |
+| Studio `home-*`, `recipe-*`, `cup-*`, `finish-*`, `ing-*`, `pantry`, `learn`, `level` | `studio-drinks/bake` | `stage.py`, and `stage_n.py` for `cup-*` (lit for the dark shelf), with the drinks in `kit.py` | `finish.py` |
 | Studio `grain` | `studio-drinks/bake` | none | `finish.py grain` |
 | Ember `scene-*` | `ember-steps/bake` | `scenes.py` | `done.py` |
 | Ember `scene-brew`, `scene-brew-end`, `brew-00` to `brew-23` | `ember-steps/bake` | `brewseq.py` | `brewout.py` |
