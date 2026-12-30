@@ -163,6 +163,6 @@ Finishing a picture takes seconds. All pictures of one look take about three to 
 - notes the size of a picture whose proportions are not the usual ones, so the app does not stretch it
 - stops when a look has no `grain.webp`
 
-`node scripts/art.mjs --strict` does the same, and fails while a picture is missing or one look weighs more than 9 MB. A heavy picture alone is only listed. Run it before a release.
+`node scripts/art.mjs --strict` does the same, and fails while a picture is missing or one look weighs more than 11 MB. A heavy picture alone is only listed. Run it before a release.
 
 It does not check what is in a picture. Whether the water is below the valve is for you to see.

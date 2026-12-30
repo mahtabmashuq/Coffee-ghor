@@ -206,7 +206,7 @@ Every large picture is a 3D render, made on a computer beforehand (see [bake/REA
 | `pantry`, `learn`, `level`, `size-table` | 390 x 300 | 170 KB |
 | `size-pot`, `size-jug`, `size-cup` | 200 x 240, cut out | 60 KB |
 
-One look weighs at most 9 MB. `scripts/art.mjs` holds the exact list and checks it.
+One look weighs at most 11 MB. `scripts/art.mjs` holds the exact list and checks it.
 
 **Room for words**
 

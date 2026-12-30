@@ -22,7 +22,7 @@ const KINDS = {
   home: [drinks.map((d) => `home-${d}`), [390, 560], 170],
   recipe: [drinks.map((d) => `recipe-${d}`), [390, 440], 170],
   cup: [drinks.map((d) => `cup-${d}`), null, 25],
-  finish: [["foam", "crema", "iced", "frappe"].map((f) => `finish-${f}`), [390, 500], 170],
+  finish: [["foam", "crema", "iced", "frappe", "whipped", "darkchoc", "cookies"].map((f) => `finish-${f}`), [390, 500], 170],
   scene: [SCENES.map((s) => `scene-${s}`), [390, 430], 170],
   end: [ENDS.map((s) => `scene-${s}-end`), [390, 430], 170],
   level24: [LEVELS, null, 50],
@@ -55,7 +55,7 @@ function neighbours(name) {
     return [...all.map((d) => `${kind}-${d}`), ...all.map((d) => `${other}-${d}`)];
   }
   if (kind === "cup") return drinks.map((d) => `cup-${d}`);
-  if (kind === "finish") return ["foam", "crema", "iced", "frappe"].map((f) => `finish-${f}`);
+  if (kind === "finish") return ["foam", "crema", "iced", "frappe", "whipped", "darkchoc", "cookies"].map((f) => `finish-${f}`);
   if (kind === "scene" && !name.endsWith("-end")) return [...(SCENE_NEAR[id] ?? []), ...SCENES].map((s) => `scene-${s}`);
   if (name === "pantry") return ["learn"];
   if (name === "learn") return ["pantry", "finish-crema", "finish-foam"];
@@ -111,7 +111,7 @@ for (const look of LOOK_IDS) {
   console.log(`${look}: ${names.length - missing.length} of ${names.length} pictures, ${mb.toFixed(1)} MB`);
   if (missing.length) { console.log(`  missing: ${missing.join(", ")}`); bad.push(`${look} is missing ${missing.length}`); }
   if (heavy.length) console.log(`  heavy: ${heavy.join(", ")}`);
-  if (mb > 9) bad.push(`${look} weighs ${mb.toFixed(1)} MB, most 9`);
+  if (mb > 11) bad.push(`${look} weighs ${mb.toFixed(1)} MB, most 11`);
 }
 
 const q = JSON.stringify;
