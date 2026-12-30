@@ -29,7 +29,8 @@ function persist() {
 export async function openStore(): Promise<void> {
   if (loaded) return;
   let json: string | null = null;
-  try { json = await AsyncStorage.getItem(STORAGE_KEY); } catch { /* an unreadable save opens as a new kitchen */ }
+  // A second try, because opening as a new kitchen means the next save replaces the old one for good.
+  try { json = await AsyncStorage.getItem(STORAGE_KEY).catch(() => AsyncStorage.getItem(STORAGE_KEY)); } catch { /* it cannot be read at all */ }
   state = loadState(json);
   loaded = true;
   emit();

@@ -10,6 +10,11 @@
     "ios": {
       "bundleIdentifier": "com.coffeeghor.app",
       "supportsTablet": true,
+      "icon": {
+        "light": "./assets/icon.png",
+        "dark": "./assets/icon-dark.png",
+        "tinted": "./assets/icon-tinted.png"
+      },
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       },
@@ -20,7 +25,7 @@
     "android": {
       "package": "com.coffeeghor.app",
       "adaptiveIcon": {
-        "backgroundColor": "#FFFFFF",
+        "backgroundColor": "#8FCBA9",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
@@ -45,7 +50,11 @@
         {
           "image": "./assets/splash-icon.png",
           "imageWidth": 180,
-          "backgroundColor": "#FFFFFF"
+          "backgroundColor": "#D9EBDD",
+          "dark": {
+            "image": "./assets/splash-icon-dark.png",
+            "backgroundColor": "#0E211C"
+          }
         }
       ],
       [
@@ -59,6 +68,8 @@
       [
         "expo-notifications",
         {
+          "icon": "./assets/notification-icon.png",
+          "color": "#1D3FA6",
           "sounds": [
             "./assets/sounds/timer_done.wav"
           ]

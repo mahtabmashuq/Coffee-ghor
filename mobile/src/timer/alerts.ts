@@ -46,6 +46,9 @@ export async function scheduleAlert(a: { endAt: number; title: string; body: str
   }
 }
 
+/** Also takes away an alert that has rung: once the timer is dealt with, tapping an old one would open the recipe again. */
 export async function cancelAlert(id: string | null | undefined): Promise<void> {
-  if (native && id) await Notifications.cancelScheduledNotificationAsync(id).catch(() => {});
+  if (!native || !id) return;
+  await Notifications.cancelScheduledNotificationAsync(id).catch(() => {});
+  await Notifications.dismissNotificationAsync(id).catch(() => {});
 }

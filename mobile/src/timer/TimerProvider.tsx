@@ -1,10 +1,12 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAudioPlayer } from "expo-audio";
+import { usePathname } from "expo-router";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
 
-import { RECIPES } from "@/core/index.ts";
+import { RECIPES, recipeById, type DrinkId } from "@/core/index.ts";
 import { feel } from "@/lib/feel";
+import { toast } from "@/ui";
 import { cancelAlert, scheduleAlert } from "./alerts";
 import { isDone, reviveTimer, secondsLeft, type RunningTimer } from "./clock";
 
@@ -28,6 +30,9 @@ export function TimerProvider({ children }: { children: ReactNode }) {
   const [timer, setTimer] = useState<RunningTimer | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const live = useRef<RunningTimer | null>(null);
+  const path = usePathname();
+  const here = useRef(path);
+  useEffect(() => { here.current = path; }, [path]);
   const chime = useAudioPlayer(require("../../assets/sounds/timer_done.wav"));
 
   const put = useCallback((t: RunningTimer | null) => {
@@ -53,11 +58,13 @@ export function TimerProvider({ children }: { children: ReactNode }) {
       setNow(t);
       if (!isDone(timer, t)) return;
       clearInterval(id);
-      // If the phone was away, the notification has already rung.
-      if (AppState.currentState === "active" && t - timer.endAt < 3000) {
-        feel.warn();
-        void chime.seekTo(0).then(() => chime.play()).catch(() => {});
-      }
+      // If the phone was away, the notification has already rung. "inactive" is still on screen: iPhone says it while
+      // Control Centre is open, and then no banner shows either.
+      if (AppState.currentState === "background" || t - timer.endAt >= 3000) return;
+      feel.warn();
+      void chime.seekTo(0).catch(() => {}).then(() => chime.play()).catch(() => {});
+      // The steps show it themselves. Anywhere else the sound alone does not say which pot it is.
+      if (!here.current.startsWith("/cook/")) toast(`Time is up. Check your ${recipeById(timer.drink as DrinkId).name}.`, { icon: "clock" });
     };
     const id = setInterval(tick, 250);
     const sub = AppState.addEventListener("change", (s) => { if (s === "active") tick(); });
