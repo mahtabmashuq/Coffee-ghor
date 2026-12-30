@@ -1,28 +1,38 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useContext, useEffect, useMemo, useRef, type ComponentRef } from "react";
-import { Platform, StyleSheet, View, type Pressable } from "react-native";
+import { Platform, StyleSheet, useWindowDimensions, View, type Pressable } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from "react-native-reanimated";
 
-import { buildSteps, recipeById, type DrinkId } from "@/core/index.ts";
+import { buildSteps, plan, recipeById, type DrinkId, type State } from "@/core/index.ts";
 import { alertWords, spoken, timerWords } from "@/features/cook/words";
 import { useTimerProgress } from "@/features/cook/useTimerProgress";
 import { useStill } from "@/lib/access";
 import { moveOnce } from "@/lib/nav";
 import { Paint } from "@/look";
 import { openDrink } from "@/store/places";
+import { setRound } from "@/store/rounds";
 import { act, useAppState } from "@/store/store";
 import { corner, ease, motion, radius, size, space, type, usePalette } from "@/theme";
 import { mmss, type RunningTimer } from "@/timer/clock";
+import { stepOf, titleOf } from "@/timer/names";
 import { showsTimer, useFreshTimer, useTimer } from "@/timer/TimerProvider";
 import { Bar, Icon, InTabs, Press, Txt, useTextScale } from "@/ui";
 
 /** iPhones from iOS 26 have a place above the tab bar for something that is going on: TimerAccessory. Elsewhere the timer is in the screen. */
 export const TIMER_IN_BAR = Platform.OS === "ios" && !Platform.isPad && parseInt(String(Platform.Version), 10) >= 26;
 
-/** Goes to the step a timer belongs to, with the people and options that pot was started with. */
-export const openPot = (timer: RunningTimer): void => moveOnce(() => {
+/** The timer's step, wherever it is in the recipe now. */
+function toTimer(S: State, timer: RunningTimer): State {
+  const drink = timer.drink as DrinkId, at = openDrink(S, drink), r = recipeById(drink);
+  const step = stepOf(timer, { steps: buildSteps(at, r, plan(at, r), "en"), lang: "en" });
+  return openDrink(S, drink, step < 0 ? timer.step : step);
+}
+/** Goes to the step and the pot a timer belongs to, with the people and options that pot was started with. */
+export const openPot = (timer: RunningTimer, sheet = false): void => moveOnce(() => {
   const drink = timer.drink as DrinkId;
-  act((s) => openDrink(s, drink, timer.step));
+  const { people } = act((s) => toTimer(s, timer));
+  setRound(drink, people, timer.round ?? 1);
+  if (sheet) router.back(); // a recipe does not open inside a sheet
   router.push({ pathname: "/cook/[id]", params: { id: drink } });
 });
 
@@ -34,20 +44,21 @@ export function useLiveTimer(): RunningTimer | null {
 
 /**
  * The running timer, for the top of every screen that is not a recipe step: put it first and it takes care of itself.
- * It draws nothing when there is no timer. Its line fills as the time goes, and it turns into the look's own strong colour when the time is up.
+ * On a sheet, pass `sheet`. It draws nothing when there is no timer. Its line fills as the time goes, and it turns into the look's own strong colour when the time is up.
  */
-export function LiveTimer() {
+export function LiveTimer({ sheet }: { sheet?: boolean }) {
   const timer = useLiveTimer();
-  return timer && <Pot timer={timer} />;
+  return timer && <Pot timer={timer} sheet={sheet} />;
 }
 
-function Pot({ timer }: { timer: RunningTimer }) {
-  const large = useTextScale() >= 1.5;
+function Pot({ timer, sheet }: { timer: RunningTimer; sheet?: boolean }) {
+  const large = useTextScale() >= 1.5, narrow = useWindowDimensions().width < 360;
   const { left, done, ringing } = useTimer();
   const S = useAppState();
   const w = timerWords(S.lang);
   const { name } = recipeById(timer.drink as DrinkId);
-  const step = useMemo(() => buildSteps(S, recipeById(timer.drink as DrinkId))[timer.step]?.t, [S, timer.drink, timer.step]);
+  // What it was called when it started: people, sugar and the kitchen can have changed since.
+  const step = useMemo(() => titleOf(timer, { steps: buildSteps(S, recipeById(timer.drink as DrinkId)), lang: S.lang }) ?? undefined, [S, timer]);
   const says = alertWords(name, step, undefined, S.lang);
   const title = done ? says.title : `${name} ${w.timer}`, note = done ? says.body : step;
   const text = done ? "onPrimary" : "ink", quiet = done ? "onPrimary" : "muted";
@@ -60,16 +71,17 @@ function Pot({ timer }: { timer: RunningTimer }) {
   const time = <Txt type="title" color={text} heading={false} tabular style={TIME}>{mmss(left)}</Txt>;
   return (
     <Press
-      ref={row} haptic="none" feedback={done ? "button" : "row"} onPress={() => openPot(timer)}
+      ref={row} haptic="none" feedback={done ? "button" : "row"} onPress={() => openPot(timer, sheet)}
       accessibilityLabel={done ? `${title}. ${note}` : [title, `${spoken(left, S.lang)} ${w.left}`, note].filter(Boolean).join(", ")} accessibilityHint="Opens that step"
       style={{ minHeight: size.row, justifyContent: "center", gap: space.sm, paddingVertical: space.md, ...(done && { ...corner(radius.group), overflow: "hidden", paddingHorizontal: space.xl, paddingVertical: space.lg }) }}
     >
       {done && <Up glow={ringing} />}
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
         <View style={{ flex: 1, gap: space.hair }}>
-          <Txt type={done ? "section" : "row"} heading={false} color={text}>{title}</Txt>
-          {!!note && <Txt type="small" color={quiet}>{note}</Txt>}
+          <Txt type={done ? "section" : "row"} heading={false} color={text} maxFontSizeMultiplier={narrow ? 1.4 : undefined}>{title}</Txt>
+          {/* Large text can push the end of this row off a small screen: the time comes first. */}
           {large && !done && time}
+          {!!note && <Txt type="small" color={quiet}>{note}</Txt>}
         </View>
         {!large && !done && time}
         <Icon name="next" size={20} color={quiet} />

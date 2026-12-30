@@ -37,7 +37,7 @@ export function TimerRow({ left, done, place, lang, width, potOff, onOpen, onSto
         </View>
       </Press>
       {potOff
-        ? <Button label={w.off} kind="soft" haptic="stop" onPress={onStop} style={{ minWidth: 0, minHeight: size.touch + space.xs }} />
+        ? <Button label={w.off} accessibilityLabel={w.offSays} icon={(under && !(large && width < 300)) || width >= 420 ? "check" : undefined} kind="soft" haptic="stop" onPress={onStop} style={{ minWidth: 0, minHeight: size.touch + space.xs }} />
         : <IconButton icon="x" label="Stop that timer" kind="soft" haptic="stop" onPress={onStop} />}
     </View>
   );
@@ -49,7 +49,7 @@ export function ForgotRow({ seconds, lang, onStart }: { seconds: number; lang: L
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.md, rowGap: space.sm }}>
       <Txt type="strong" style={{ flexGrow: 1, flexShrink: 1, flexBasis: 130 }}>{w.forgot}</Txt>
-      <Button label={`${w.start} ${formatTimer(seconds)}`} kind="soft" icon="play" haptic="start" onPress={onStart} style={{ minHeight: size.touch + space.xs }} />
+      <Button label={`${w.start} ${formatTimer(seconds)}`} accessibilityLabel={w.timePot(Math.round(seconds / 60))} kind="soft" icon="play" haptic="start" onPress={onStart} style={{ minHeight: size.touch + space.xs }} />
     </View>
   );
 }

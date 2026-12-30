@@ -5,10 +5,12 @@ import type { View } from "react-native";
 export function useHeight() {
   const ref = useRef<ComponentRef<typeof View>>(null);
   const [height, setHeight] = useState(0);
+  /** What it is at this moment, for a layout effect: `height` is still the one before. */
+  const now = () => ref.current?.getBoundingClientRect().height ?? 0;
   const read = () => {
-    const now = ref.current?.getBoundingClientRect().height ?? 0;
-    setHeight((h) => (Math.abs(h - now) < 0.5 ? h : now));
+    const h = now();
+    setHeight((was) => (Math.abs(was - h) < 0.5 ? was : h));
   };
   useLayoutEffect(read);
-  return { height, props: { ref, onLayout: read, collapsable: false } as const };
+  return { height, now, props: { ref, onLayout: read, collapsable: false } as const };
 }

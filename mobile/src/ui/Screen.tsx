@@ -61,6 +61,8 @@ export type ScreenProps = {
   onScroll?: ScrollViewProps["onScroll"];
 };
 
+const BOUNCE = 400;
+
 export function Screen({ children, header, nativeHeader, hero, footer, scroll = true, sheet, bg = "bg", gutters = true, contentStyle, scrollRef, onScroll }: ScreenProps) {
   const p = usePalette();
   const inset = useScreenInsets(sheet);
@@ -74,6 +76,8 @@ export function Screen({ children, header, nativeHeader, hero, footer, scroll = 
   const focused = useIsFocused();
   const side = gutters ? size.gutter : 0;
   const column: ViewStyle = { width: "100%", maxWidth: size.maxWidth, alignSelf: "center" };
+  // An iPhone looks for the scroll view of a tab in the first view at every level, to go to the top on a second tap. So there the grain lies in the page.
+  const inTabs = useContext(InTabs), grainInside = ios && inTabs && scroll && (!header || !!hero) && bg === "bg" && !native;
   const edges: ViewStyle = { paddingLeft: inset.left, paddingRight: inset.right };
   const body: StyleProp<ViewStyle> = [column, { paddingHorizontal: side }];
   // Under a native bar the system adds the top of the screen, the home indicator, the tab bar and anything standing on it.
@@ -108,7 +112,7 @@ export function Screen({ children, header, nativeHeader, hero, footer, scroll = 
       {hero && focused && <StatusBar style={past ? "auto" : "light"} animated />}
       {/* Kept as a real view: flattened, an iPhone sheet finds the scroll view and stretches it over the header and footer. */}
       <View collapsable={false} style={{ flex: 1, backgroundColor: p[bg] }}>
-        {bg === "bg" && !native && <Grain />}
+        {bg === "bg" && !native && !grainInside && <Grain />}
         {/* With a native bar nothing may come before the scroll view: the large title and a second tap on the tab both look for it here. */}
         {top && !hero && (
           <View style={[edges, { paddingTop: over + (sheet && !grabber ? space.md : 0) }]}>
@@ -129,6 +133,8 @@ export function Screen({ children, header, nativeHeader, hero, footer, scroll = 
             onLayout={(e) => setRoom(e.nativeEvent.layout.height)}
             onScroll={scrolled} scrollEventThrottle={scrolled ? 16 : undefined}
           >
+            {/* Past both ends too, for when the page bounces. */}
+            {grainInside && <Grain style={{ top: -BOUNCE, bottom: -BOUNCE }} />}
             {hero && <View style={{ marginLeft: -inset.left, marginRight: -inset.right }} onLayout={(e) => setSeen(e.nativeEvent.layout.height)}>{hero}</View>}
             <View style={[body, { flexGrow: 1 }, contentStyle]}>{children}</View>
           </ScrollView>

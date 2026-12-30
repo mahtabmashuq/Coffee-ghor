@@ -1,11 +1,11 @@
 import { Redirect, useLocalSearchParams } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { AccessibilityInfo, Platform, useWindowDimensions, View } from "react-native";
 
 import { useStill } from "@/lib/access";
 import { CATS, finishQuiz, scoreQuiz, type Category } from "@/core/index.ts";
 import { Answer } from "@/features/learn/Answer";
-
+import { LiveTimer } from "@/features/LiveTimer";
 import { useDoubleTapGuard } from "@/lib/useDoubleTapGuard";
 import { bestScore } from "@/features/learn/words.ts";
 import { feel } from "@/lib/feel";
@@ -35,12 +35,18 @@ function Questions({ c }: { c: Category }) {
   const picked = picks.at(at);
   const answered = at < total && picks.length > at;
 
-  // The reason comes in under the question. When you had scrolled down to the last answer, it is above you.
+  // The verdict comes in under the question. When you had scrolled down to the last answer it is above you, and with large words it can be under the button.
+  const room = window.height - inset.top - inset.bottom - (large ? 240 : 170);
+  const page = useRef<ComponentRef<typeof View>>(null), verdict = useRef<ComponentRef<typeof View>>(null);
   useEffect(() => {
     if (!answered) return;
-    const id = requestAnimationFrame(() => scroller.current?.scrollTo({ y: 0, animated: !reduced }));
+    const go = (y: number) => scroller.current?.scrollTo({ y, animated: !reduced });
+    const id = requestAnimationFrame(() => {
+      if (!page.current || !verdict.current) { go(0); return; }
+      verdict.current.measureLayout(page.current, (_x, y, _w, h) => go(y + h <= room ? 0 : y), () => go(0));
+    });
     return () => cancelAnimationFrame(id);
-  }, [answered, reduced]);
+  }, [answered, reduced, room]);
 
   if (at >= total) {
     return <Result c={c} picks={picks} gained={gained} again={() => { setPicks([]); setAt(0); setGained(0); }} />;
@@ -72,19 +78,26 @@ function Questions({ c }: { c: Category }) {
         // Not a button that does nothing: a line that says what comes first, in the same place.
         : <View style={{ minHeight: size.button, alignItems: "center", justifyContent: "center" }}><Txt type="step" align="center">Pick an answer</Txt></View>}
     >
-      <Arrive id={at} way={1} style={{ gap: space.md }}>
-        <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <ProgressSteps total={total} index={at} current={answered ? 1 : 0} hideCount />
-        </View>
-        <Txt color="muted">{`Question ${at + 1} of ${total}`}</Txt>
-        <Display max={38} min={28} lines={5}>{q.q}</Display>
-        {answered && (
-          <Arrive id="why" way={0} first style={{ gap: space.xs, paddingTop: space.xs }}>
-            <Txt type="section" heading={false} color={right ? "ok" : "bad"}>{right ? "Correct" : "Not quite"}</Txt>
-            <Txt>{q.w}</Txt>
-          </Arrive>
-        )}
-      </Arrive>
+      <View ref={page} collapsable={false} style={{ gap: space.xl }}>
+        <LiveTimer />
+        <Arrive id={at} way={1} style={{ gap: space.md }}>
+          <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <ProgressSteps total={total} index={at} current={answered ? 1 : 0} hideCount />
+          </View>
+          <Txt color="muted">{`Question ${at + 1} of ${total}`}</Txt>
+          <Display max={38} min={28} lines={5}>{q.q}</Display>
+          {answered && (
+            <View ref={verdict} collapsable={false}>
+              <Arrive id="why" way={0} first style={{ gap: space.xs, paddingTop: space.xs }}>
+                <Txt type="section" heading={false} color={right ? "ok" : "bad"}>{right ? "Correct" : "Not quite"}</Txt>
+                {/* In words and not only in the list below, which can be out of sight. */}
+                {!right && <Txt type="strong">{`Right answer: ${q.o[q.a]}`}</Txt>}
+                <Txt>{q.w}</Txt>
+              </Arrive>
+            </View>
+          )}
+        </Arrive>
+      </View>
       {/* The answers stand low, near the thumb. Large words need the room themselves. */}
       {!large && <View style={{ flexGrow: 1 }} />}
       <Arrive id={at} way={1}>
@@ -107,6 +120,7 @@ function Result({ c, picks, gained, again }: { c: Category; picks: number[]; gai
   const retry = <Button key="again" kind={full ? "soft" : "primary"} label="Try again" icon="refresh" onPress={guard(again)} style={{ flexGrow: 1, maxWidth: "100%" }} />;
   return (
     <Screen nativeHeader header={<Header title={`${c.name} quiz`} onBack={leave} />} contentStyle={{ gap: space.xl }} footer={<ButtonRow>{full ? [retry, back] : [back, retry]}</ButtonRow>}>
+      <LiveTimer />
       <View style={{ paddingTop: space.lg, paddingBottom: space.md, gap: space.sm }}>
         <Display max={96} label={full ? `All ${total} right` : `You got ${score} of ${total} right`}>{`${score} of ${total}`}</Display>
         <Bar progress={score / total} height={8} style={{ marginBottom: space.sm }} />

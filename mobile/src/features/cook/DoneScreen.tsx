@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, useWindowDimensions, View } from "react-native";
 
 import { entryXP, goView, makeAgain, plural, recipeById, selectDrink, stats, type LogEntry } from "@/core/index.ts";
+import { LiveTimer, useLiveTimer } from "@/features/LiveTimer";
 import { RatingBlock, RatingButtons } from "@/features/rating/RatingBlock";
 import { useRating } from "@/features/rating/useRating";
 import { useStill } from "@/lib/access";
@@ -22,6 +23,8 @@ export function DoneScreen({ entry }: { entry: LogEntry }) {
   const { width, height } = useWindowDimensions();
   const recipe = recipeById(entry.d);
   const { inside, height: picture } = useFinish(recipe);
+  // Another pot can still be on the heat.
+  const timer = useLiveTimer();
   const rating = useRating(entry, { shown: true });
   const { saved, done, cur } = rating.draft;
 
@@ -89,7 +92,8 @@ export function DoneScreen({ entry }: { entry: LogEntry }) {
         </View>
       )}
     >
-      <View style={{ gap: space.md, marginTop: inside ? -space.xl : -space.sm }}>
+      <View style={{ gap: space.md, marginTop: inside && !timer ? -space.xl : -space.sm }}>
+        <LiveTimer />
         {!inside && (
           <View>
             <Display max={50} min={44}>{`Enjoy your ${recipe.name}`}</Display>

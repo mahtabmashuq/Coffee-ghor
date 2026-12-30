@@ -8,7 +8,7 @@ import { SPECIAL_XP, setupView, type Recipe, type State } from "@/core/index.ts"
 import { useLiveTimer } from "@/features/LiveTimer";
 import { openPage } from "@/lib/nav";
 import { ArtWords, HeroArt, cover, prefetchArt, shot, useArtHeight, useLook, type ArtName } from "@/look";
-import { size, space, widthOf } from "@/theme";
+import { clear, size, space, usePalette, widthOf } from "@/theme";
 import { Button, Display, IconButton, Tag, Txt, useTextScale } from "@/ui";
 import { effort, type streakWords } from "./words";
 
@@ -22,9 +22,9 @@ const FOOT = { above: 0.83, below: 0.75 };
 /** How the top of Home is laid out: the picture's height, how much of the page lies on its foot, and whether the name fits on the picture above the cup. */
 export function useTopOfHome(name: ArtName): { height: number; over: number; above: boolean } {
   const look = useLook(), { width, height: glass } = useWindowDimensions();
-  // On a small phone the picture gives way to a running timer, which would otherwise be under the tab bar.
+  // On a small phone the picture gives way to a running timer and to large words, which would otherwise be under the tab bar. A cup that fills its picture would come up under the words at the top, so there it gives less.
   const timer = !!useLiveTimer() && glass < 740;
-  const large = useTextScale() >= 1.3 || timer, height = useArtHeight(large ? 400 : look.words === "above" ? 534 : 560);
+  const large = useTextScale() >= 1.3 || timer, height = useArtHeight(large ? (glass < 740 && look.words === "below" ? 320 : 400) : look.words === "above" ? 534 : 560);
   const s = shot(look.id, name), at = cover(width, height, s);
   // The page begins just under the cup, whatever part of the picture this screen shows.
   const foot = at.top + at.height * FOOT[look.words];
@@ -33,12 +33,15 @@ export function useTopOfHome(name: ArtName): { height: number; over: number; abo
 
 /** Today's special, from edge to edge. It changes when the special does and at no other time. */
 export function SpecialArt({ today, streak }: { today: Today; streak: ReturnType<typeof streakWords> }) {
-  const look = useLook(), inset = useSafeAreaInsets();
-  const name = picture(today), { height, above } = useTopOfHome(name);
+  const p = usePalette(), look = useLook(), inset = useSafeAreaInsets();
+  const name = picture(today), { height, above } = useTopOfHome(name), { width } = useWindowDimensions(), scale = useTextScale();
+  // The days in a row go under the name of the app when they do not fit beside it, and there a lit doorway can be behind them.
+  const wraps = !!streak && (scale >= 1.3 || width < 360);
   const title = today?.r.name ?? "Nothing to make yet";
   useEffect(() => { if (today) prefetchArt(look.id, [`recipe-${today.r.id}`]); }, [look.id, today]);
   return (
     <HeroArt name={name} height={height}>
+      {wraps && look.words === "below" && <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, height: inset.top + 130, backgroundImage: `linear-gradient(to bottom, ${clear(p.bg, 0.8)}, ${clear(p.bg, 0.65)} 60%, ${clear(p.bg)})` }} />}
       {/* The picture opens the drink too. A screen reader has the button for that. */}
       {today && <Pressable aria-hidden accessible={false} focusable={false} tabIndex={-1} importantForAccessibility="no" onPress={() => open(today.r)} style={StyleSheet.absoluteFill} />}
       <ArtWords top={inset.top + space.hair}>
@@ -61,7 +64,7 @@ function Name({ children }: { children: string }) {
 
 /** What to say about today's special, and the one button. */
 export function SpecialWords({ S, today }: { S: State; today: Today }) {
-  const { above } = useTopOfHome(picture(today));
+  const { above } = useTopOfHome(picture(today)), live = !!useLiveTimer(), narrow = useWindowDimensions().width < 360, large = useTextScale() >= 1.3;
   if (!today) {
     return (
       <View style={{ gap: space.md }}>
@@ -73,17 +76,21 @@ export function SpecialWords({ S, today }: { S: State; today: Today }) {
   }
   const { r, done } = today, work = effort(setupView(S, r));
   const label = `${done ? "Make again" : "Make it"}, ${r.name}, ${work}`;
-  if (above) {
+  if (above || !(large || narrow)) {
     return (
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-        <View style={{ flex: 1 }}>
-          <Txt type="strong">{done ? "Today's special, done" : `Today's special, +${SPECIAL_XP} XP`}</Txt>
-          <Txt>{done ? "A new one tomorrow" : work}</Txt>
+      <View style={{ gap: space.xs }}>
+        {!above && <Display max={56}>{r.name}</Display>}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+          <View style={{ flex: 1 }}>
+            <Txt type="strong">{done ? "Today's special, done" : `Today's special, +${SPECIAL_XP} XP`}</Txt>
+            <Txt>{done ? "A new one tomorrow" : work}</Txt>
+          </View>
+          <Button kind={done ? "soft" : "primary"} haptic="none" label={done ? "Again" : "Make it"} accessibilityLabel={label} onPress={() => open(r)} style={{ paddingHorizontal: space.xl }} />
         </View>
-        <Button kind={done ? "soft" : "primary"} haptic="none" label={done ? "Again" : "Make it"} accessibilityLabel={label} onPress={() => open(r)} style={{ paddingHorizontal: space.xl }} />
       </View>
     );
   }
+  // Large words and the narrowest phones need the width: the button is round and stands beside the name.
   return (
     <View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: space.sm }}>
@@ -94,6 +101,8 @@ export function SpecialWords({ S, today }: { S: State; today: Today }) {
         <Display max={48} style={{ flex: 1 }}>{r.name}</Display>
         <IconButton big kind={done ? "soft" : "primary"} icon="next" label={label} onPress={() => open(r)} />
       </View>
+      {/* A running pot needs the room more. */}
+      {!live && <Txt>{done ? "A new one tomorrow" : work}</Txt>}
     </View>
   );
 }

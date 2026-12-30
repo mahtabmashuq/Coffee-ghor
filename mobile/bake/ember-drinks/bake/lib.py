@@ -19,7 +19,7 @@ def world(col,st):
 def render(name,w,h,spp=96,transparent=False,bounces=10):
     s=bpy.context.scene; r=s.render; c=s.cycles
     r.resolution_x=w; r.resolution_y=h; r.resolution_percentage=100
-    c.device='CPU'; c.samples=spp; c.use_adaptive_sampling=True; c.adaptive_threshold=0.03
+    c.device='CPU'; c.samples=spp; c.use_adaptive_sampling=True; c.adaptive_threshold=0.05
     c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'
     c.max_bounces=9; c.transmission_bounces=9; c.transparent_max_bounces=10; c.diffuse_bounces=2; c.glossy_bounces=4
     c.sample_clamp_indirect=6; c.caustics_reflective=False; c.caustics_refractive=CAUSTICS; c.blur_glossy=0.6

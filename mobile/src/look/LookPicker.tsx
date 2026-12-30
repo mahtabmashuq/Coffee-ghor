@@ -91,15 +91,19 @@ function Ring({ on, round, children }: { on: boolean; round: number; children: R
 /** Home, small: the picture, the big name where this look puts it, and its button. */
 function Little({ id, w, h }: { id: LookId; w: number; h: number }) {
   const look = looks[id], p = look.palette, above = look.words === "above";
-  const art = w * 1.436, big = fit("Cappuccino", w * (above ? 0.88 : 0.67), { max: w * 0.17, lines: 1 }).size;
+  const art = w * 1.436, big = fit("Cappuccino", w * 0.88, { max: w * 0.17, lines: 1 }).size;
   const name = <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: fonts.display, fontSize: big, lineHeight: big * 1.24, letterSpacing: big * tracking(48), color: above ? p.onArt : p.ink }}>Cappuccino</Text>;
-  const button = <View style={{ width: above ? w * 0.36 : w * 0.17, height: w * 0.17, ...corner(w * 0.085), backgroundColor: p.primary, backgroundImage: `linear-gradient(to bottom, ${p.primaryTop}, ${p.primaryLow})` }} />;
+  const button = (
+    <View style={{ width: w * 0.36, height: w * 0.17, ...corner(w * 0.085), alignItems: "center", justifyContent: "center", backgroundColor: p.primary, backgroundImage: `linear-gradient(to bottom, ${p.primaryTop}, ${p.primaryLow})` }}>
+      <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: w * 0.075, lineHeight: w * 0.1, color: p.onPrimary }}>Make it</Text>
+    </View>
+  );
   return (
     <View style={{ width: w, height: h, backgroundColor: p.bg, overflow: "hidden" }}>
       <HeroArt name="home-cappuccino" look={id} height={Math.min(h, art)} width={w} foot={0} />
       {above && <View style={{ position: "absolute", left: w * 0.06, right: 0, top: w * 0.12 }}>{name}</View>}
-      <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: w * 0.06, paddingBottom: w * 0.07, paddingTop: w * 0.18, flexDirection: "row", alignItems: "center", justifyContent: above ? "flex-end" : "space-between", backgroundImage: `linear-gradient(to top, ${p.bg} 40%, ${p.bg}00)` }}>
-        {!above && name}
+      <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: w * 0.06, paddingBottom: w * 0.07, paddingTop: w * 0.18, alignItems: "flex-end", gap: w * 0.02, backgroundImage: `linear-gradient(to top, ${p.bg} 40%, ${p.bg}00)` }}>
+        {!above && <View style={{ alignSelf: "stretch" }}>{name}</View>}
         {button}
       </View>
     </View>

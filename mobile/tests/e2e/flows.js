@@ -142,7 +142,8 @@ async function walk(a) {
     await a.button(/^(Next|Finish)$/).waitFor();
     if (await a.button("Finish").isVisible()) break;
     await a.tap("Next");
-    await a.wait(60);
+    // A step ignores its buttons for a moment, because that is the end of a double tap.
+    await a.wait(450);
   }
   await a.wait(700);
   await a.tap("Finish");
@@ -167,7 +168,7 @@ const flows = {
     await a.wait(500);
     await a.tap(/^Start making/);
     await a.arrives("/cook/cappuccino");
-    for (let i = 0; !(await a.button("Finish").isVisible()); i++) { check(i < 30, "Finish never came"); await a.tap("Next"); await a.wait(60); }
+    for (let i = 0; !(await a.button("Finish").isVisible()); i++) { check(i < 30, "Finish never came"); await a.tap("Next"); await a.wait(450); }
     // The second tap of the last Next lands on Finish, and must not count.
     await a.wait(700);
     await a.twice("Finish");
@@ -205,7 +206,8 @@ const flows = {
     const a = await open(cooking("cappuccino", 0));
     await a.arrives("/cook/cappuccino");
     const total = Number((await a.page.getByText(/^\d+ of \d+$/).first().textContent()).split(" ")[2]);
-    for (let i = 0; i < total - 2; i++) { await a.tap("Next"); await a.wait(30); }
+    for (let i = 0; i < total - 2; i++) { await a.wait(450); await a.tap("Next"); }
+    await a.wait(450);
     await a.twice("Next");
     await a.wait(400);
     same([a.path(), (await a.saved()).log.length], ["/cook/cappuccino", 0], "still on the last step");
@@ -331,6 +333,7 @@ const flows = {
     const small = { people: 6, mokaSize: 3, mokaWater: 150, mokaCoffee: 15 };
     const a = await open(cooking("mocha", 6, small));
     await a.arrives("/cook/mocha");
+    await a.wait(500);
     await a.tap("Next");
     await a.tap("Exit");
     await a.wait(500);
@@ -361,6 +364,10 @@ const flows = {
     await a.tap(/^Resume Mocha/);
     await a.arrives("/cook/mocha");
     same((await a.saved()).step, 7, "the same step");
+    // The bigger pot was not taken, because nobody said yes to starting over. So it is still the end of the first of three.
+    await a.wait(500);
+    await a.tap("Skip to the milk");
+    await a.wait(500);
     await walk(a);
     await a.close();
 
@@ -534,6 +541,346 @@ const flows = {
   },
 };
 
+/* ---------- What a pot burns without ---------- */
+const LAST = { en: "take it off the heat right away", bn: "SHATHE SHATHE namao" };
+/** How much of the words can be read: above the buttons and above where the page fades, in a sentence that says when. */
+const readable = (words) => {
+  const low = Math.min(...[...document.querySelectorAll("[role=button]")].filter((e) => /^(Next|Back)$/.test(e.getAttribute("aria-label") ?? "")).map((e) => e.getBoundingClientRect().top)) - 24;
+  const walker = document.createTreeWalker(document.querySelector("#root"), NodeFilter.SHOW_TEXT), range = document.createRange();
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (!n.data.includes(words)) continue;
+    range.selectNodeContents(n.parentElement.parentElement);
+    const all = range.getBoundingClientRect();
+    range.selectNodeContents(n);
+    const r = range.getBoundingClientRect();
+    let top = 0;
+    for (let up = n.parentElement; up && up.id !== "root"; up = up.parentElement) if (/auto|scroll/.test(getComputedStyle(up).overflowY)) top = up.getBoundingClientRect().top;
+    if (r.height && r.bottom <= low && r.top >= top && /gurgl/.test(n.parentElement.parentElement.textContent) && all.top >= 0) return true;
+  }
+  return false;
+};
+/** The brew step on every size of phone, with its timer running, in both languages. */
+async function takeOff(drink) {
+  for (const [width, height, text, top, bottom] of [[390, 844, 1, 47, 34], [390, 844, 1.5, 47, 34], [390, 844, 2, 47, 34], [360, 740, 1, 30, 48], [360, 740, 1.3, 30, 48], [360, 740, 2, 30, 48], [375, 667, 1, 20, 0], [375, 667, 1.5, 20, 0], [375, 667, 2, 20, 0], [320, 568, 1, 20, 0], [320, 568, 2, 20, 0]]) {
+    const step = drink === "italian" ? 6 : BREW, where = `${drink}, ${width} by ${height}, text ${text}`;
+    const a = await open(cooking(drink, step), `/cook/${drink}`, { width, height, text: String(text), still: true, dark: text === 2, timer: { drink, step, total: 300, left: 170 } });
+    // The clock and the home indicator take their room, as on a phone.
+    const phone = await a.context.newCDPSession(a.page);
+    await phone.send("Emulation.setSafeAreaInsetsOverride", { insets: { top, bottom } });
+    await a.page.setViewportSize({ width, height: height - 1 });
+    for (const lang of ["en", "bn"]) {
+      if (lang === "bn") await a.tap("Banglish", "radio");
+      await a.wait(250);
+      await a.shot(`brew-${drink}-${width}-${text}-${lang}`);
+      check(await a.page.evaluate(readable, LAST[lang]), `${where}, ${lang}: "${LAST[lang]}" is out of sight`);
+      await a.clean(`${where}, ${lang}`);
+    }
+    await a.close();
+  }
+}
+
+/* ---------- The stove ---------- */
+/** Six people and a 6 cup pot: the cappuccino needs two. */
+const TWO = { people: 6 };
+/** Every step to the finish with real taps, the first pot and the second. `twice`: each tap is a double tap. Returns what was shown. */
+async function twoPots(a, twice) {
+  const press = (name) => (twice ? a.twice(name) : a.tap(name)), seen = [];
+  for (let i = 0; i < 40; i++) {
+    await a.wait(900);
+    seen.push(await a.page.getByRole("heading", { name: /^Step \d+ of \d+\. / }).last().getAttribute("aria-label"));
+    if (await a.button("Finish").isVisible()) return seen;
+    await press((await a.button(/^Start brew/).isVisible()) ? /^Start brew/ : "Next");
+  }
+  throw new Error("Finish never came");
+}
+const STEPS = ["Heat", "Grind", "Pour hot water into the moka base (1/2)", "Put", "Screw", "Watch", "Cool", "Brew 1 more time",
+  "Pour hot water into the moka base (2/2)", "Put", "Screw", "Watch", "Cool", "Heat all the milk", "Froth", "Put it together"];
+for (const twice of [false, true]) {
+  flows[`two pots, ${twice ? "a double tap on every button" : "one tap at a time"}`] = async () => {
+    const a = await open(cooking("cappuccino", 0, TWO), "/cook/cappuccino");
+    const seen = await twoPots(a, twice), said = seen.map((s) => s.replace(/^Step \d+ of \d+\. /, ""));
+    check(said.length === STEPS.length && STEPS.every((s, i) => said[i].startsWith(s)), `every step once: ${said.join(" | ")}`);
+    // The title of the step that came is where a screen reader reads on.
+    check(twice || (await a.page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? "")).startsWith(seen.at(-1)), "the title has the focus");
+    await (twice ? a.twice("Finish") : a.tap("Finish"));
+    await a.arrives(/^\/done\//);
+    await a.wait(400);
+    same((await a.saved()).log.length, 1, "logged once");
+    await a.close();
+  };
+}
+Object.assign(flows, {
+  async "the first pot's timer is not the second pot's"() {
+    const to = async (a, step) => { for (let i = 0; i < 9 && (await a.saved()).step !== step; i++) { await a.tap((await a.button(/^Start brew/).isVisible()) ? /^Start brew/ : "Next"); await a.wait(450); } };
+    // Still running: it is about the other pot, and this one can be timed.
+    const a = await open(cooking("cappuccino", BREW, TWO), "/cook/cappuccino");
+    await a.tap("Start the timer");
+    same((await a.timer()).title.bn, "Coffee ber hote dekho", "the title goes with the timer");
+    await a.wait(450);
+    await a.tap("Next");
+    await a.wait(450);
+    await to(a, 2);
+    await to(a, BREW);
+    await a.button("Start the timer").waitFor();
+    await a.button("I took the pot off. Stops that timer").waitFor();
+    await a.tap("Start the timer");
+    await a.button("Stop the timer").waitFor();
+    same((await a.timer()).round, 2, "the second pot has its own timer");
+    // Back at the first pot the second one's timer leads forward again.
+    await a.wait(600);
+    for (let i = 0; i < 4; i++) { await a.tap("Back"); await a.wait(450); }
+    await a.sees("Brew 1 of 2");
+    await a.tap(/Watch the coffee come out/);
+    await a.sees("Brew 2 of 2");
+    await a.button("Stop the timer").waitFor();
+    await a.close();
+    // Time was up: the second pot begins with nothing to check.
+    const b = await open(cooking("cappuccino", BREW, TWO), "/cook/cappuccino", { timer: { drink: "cappuccino", step: BREW, total: 300, left: 3 } });
+    await b.wait(450);
+    await b.tap("Next");
+    await b.wait(3500);
+    await to(b, 2);
+    same(await b.timer(), null, "it ended with the first pot");
+    await to(b, BREW);
+    await b.button("Start the timer").waitFor();
+    await b.close();
+  },
+
+  "when to take the pot off is read without scrolling, cappuccino": () => takeOff("cappuccino"),
+  "when to take the pot off is read without scrolling, italian": () => takeOff("italian"),
+});
+
+/* ---------- Small screens, and what a page says ---------- */
+/** Where the button at the foot of the page begins, and where the tab bar does. */
+const topOf = async (a, name, role = "button") => (await a.page.getByRole(role, { name }).last().boundingBox()).y;
+Object.assign(flows, {
+  async "every answer of the first run is above Next"() {
+    for (const [width, height] of [[375, 667], [320, 568]]) for (const dark of [false, true]) {
+      const a = await open(null, "/welcome", { width, height, dark }), where = `${width} ${dark ? "Ember" : "Studio"}`;
+      await a.tap("Set up my kitchen");
+      await a.sees("1 of 3");
+      await a.wait(600);
+      const chosen = await a.page.locator("[role=radio][aria-checked=true]").last().boundingBox();
+      check(chosen.y + chosen.height <= await topOf(a, "Next"), `${where}: the pot that is chosen is in view`);
+      await a.tap("Next");
+      await a.sees("2 of 3");
+      await a.wait(600);
+      const last = await a.page.getByRole("radio", { name: /^No grinder/ }).boundingBox();
+      check(last.y + last.height <= await topOf(a, "Next"), `${where}: No grinder is in view`);
+      await a.close();
+    }
+  },
+
+  async "another kind of drink comes into view"() {
+    const a = await open(kitchen(), "/", { width: 320, height: 568, still: true });
+    const name = a.page.getByText("Butterscotch", { exact: true });
+    await a.wait(500);
+    await a.tap("Frappes", "radio");
+    await a.wait(500);
+    const at = await name.boundingBox();
+    check(at.y + at.height < await topOf(a, "Make", "tab"), "the names stand above the tab bar");
+    await a.close();
+    // With room for all of it the page stays where it is.
+    const b = await open(kitchen(), "/", { width: 820, height: 1180, still: true });
+    await b.wait(500);
+    const before = await topOf(b, "Cold", "radio");
+    await b.tap("Cold", "radio");
+    await b.wait(500);
+    same(await topOf(b, "Cold", "radio"), before, "nothing moved");
+    await b.close();
+  },
+
+  async "a wrong answer says the right one, in view"() {
+    for (const text of [undefined, "2"]) {
+      const a = await open(kitchen(), "/quiz/moka", { width: 320, height: 568, still: true, text });
+      await a.page.getByRole("radio").nth(0).click();
+      await a.wait(600);
+      const foot = await topOf(a, "Next question");
+      for (const words of ["Not quite", /^Right answer: /]) {
+        const at = await a.page.getByText(words).first().boundingBox();
+        check(at.y >= 56 && at.y + at.height <= foot, `${words} at ${text ?? 1} times`);
+      }
+      await a.close();
+    }
+  },
+
+  async "starting over drops a timer that is done, never one that runs"() {
+    const save = kitchen({ view: "setup", drink: "cappuccino", step: BREW });
+    const a = await open(save, "/drink/cappuccino", { timer: { drink: "cappuccino", step: BREW, total: 300, left: -30 } });
+    await a.button(/^Cappuccino: time is up/).waitFor();
+    await a.tap("Start over");
+    await a.arrives("/cook/cappuccino");
+    await a.wait(300);
+    same(await a.timer(), null, "the old one is gone");
+    await a.close();
+    const b = await open(save, "/drink/cappuccino", { timer: { drink: "cappuccino", step: BREW, total: 300, left: 200 } });
+    await b.button(/^Cappuccino timer/).waitFor();
+    await b.tap("Start over");
+    await b.arrives("/cook/cappuccino");
+    await b.wait(300);
+    check(await b.timer(), "that pot may be on the flame");
+    await b.close();
+  },
+
+  async "the timer is on every page of Learn"() {
+    const a = await open(kitchen(), "/learn/moka", { timer: { drink: "cappuccino", step: BREW, total: 300, left: 200 } });
+    for (const url of ["/learn/moka", "/quiz/moka", "/xp"]) {
+      if (a.path() !== url) await a.page.goto(base + url);
+      await a.button(/^Cappuccino timer/).waitFor();
+      await a.clean(`${url} with a timer`);
+    }
+    await a.tap(/^Cappuccino timer/);
+    await a.arrives("/cook/cappuccino");
+    await a.close();
+  },
+});
+
+/* What is part way, what is remembered, and what is asked. */
+Object.assign(flows, {
+  async "advice for one cup waits for the drink on the stove"() {
+    const t = Date.now() - 60_000;
+    const a = await open(kitchen({ drink: "latte", people: 4, view: "setup", step: 8, log: [{ d: "mocha", n: 1, t, rating: 0, issues: [] }], badges: ["first"], seenBadges: ["first"] }), `/rate/${t}`);
+    await a.tap("2 stars", "radio");
+    await a.tap(/weak/i, "checkbox");
+    await a.wait(700);
+    await a.tap("Save rating");
+    await a.wait(300);
+    await a.tap(/Strong strength/);
+    await a.sees("Saved for next time");
+    const S = await a.saved();
+    same([S.strength, S.step], ["normal", 8], "the latte goes on as it was started");
+    await a.page.goto(base + "/drink/latte");
+    await a.tap(/^Resume at step 9/);
+    await a.arrives("/cook/latte");
+    await a.wait(500);
+    await walk(a);
+    await a.wait(300);
+    same((await a.saved()).strength, "kora", "the next drink has it");
+    await a.close();
+  },
+
+  async "another pot asks before a drink starts over"() {
+    const a = await open(kitchen({ drink: "latte", people: 4, view: "setup", step: 8, mokaSize: 6, mokaWater: 300, mokaCoffee: 28 }), "/equipment");
+    const asked = [];
+    let yes = false;
+    a.page.on("dialog", (d) => { asked.push(d.message()); void (yes ? d.accept() : d.dismiss()); });
+    const now = async () => { await a.wait(200); const S = await a.saved(); return [S.mokaSize, S.mokaWater, S.step]; };
+    await a.tap(/^3 cup pot/, "radio");
+    same(await now(), [6, 300, 8], "after no");
+    check(asked.length === 1 && /Latte \(step 9 of \d+\)/.test(asked[0]), `the question names the drink: ${asked[0]}`);
+    // The three questions from the start are another way to the same pots.
+    await a.tap(/^Set up equipment again/);
+    await a.arrives("/welcome");
+    await a.wait(500);
+    await a.tap(/^3 cup pot/, "radio");
+    same(await now(), [6, 300, 8], "after no, from the questions");
+    await a.page.goto(base + "/equipment");
+    // Coffee that is ground does not care about another grinder.
+    await a.tap(/Manual/, "radio");
+    await a.wait(200);
+    same([(await a.saved()).grinderType, asked.length], ["manual", 2], "no question about the grinder");
+    await a.page.goto(base + "/drink/latte");
+    await a.button(/^Resume at step 9/).waitFor();
+    yes = true;
+    await a.page.goto(base + "/equipment");
+    await a.tap(/^3 cup pot/, "radio");
+    same(await now(), [3, 150, 0], "after yes");
+    await a.tap(/^9 cup pot/, "radio");
+    same([(await now())[0], asked.length], [9, 3], "nothing is part way now, so nothing is asked");
+    await a.close();
+  },
+
+  async "a code says that what is part way starts over"() {
+    const a = await open(kitchen({ drink: "latte", people: 4, view: "setup", step: 8 }), "/transfer");
+    await a.tap("Paste here", "radio");
+    const code = "CG1." + Buffer.from(JSON.stringify({ v: 1, log: [{ d: "moka", n: 1, t: 1600000000000 }], set: { drink: "latte", people: 4, mokaSize: 3, mokaWater: 150, mokaCoffee: 16 } })).toString("base64");
+    await a.page.getByRole("textbox", { name: "Progress code" }).fill(code);
+    await a.sees("What you are making starts over");
+    await a.sees(/Latte \(step 9 of/);
+    await a.clean("a code with a drink part way");
+    await a.shot("code-part-way");
+    await a.wait(500);
+    await a.tap("Add it to this phone");
+    await a.sees("Your progress is here");
+    await a.page.goto(base + "/cook/latte");
+    await a.sees(/^1 of \d+$/);
+    await a.close();
+  },
+
+  async "a timer keeps its name when another drink changes"() {
+    const title = { en: "Watch the coffee come out", bn: "Coffee ber hote dekho" };
+    const a = await open(kitchen({ drink: "latte", view: "setup", step: 0, sweet: "none" }), "/drink/latte", { timer: { drink: "italian", step: 6, total: 300, left: 200, title } });
+    await a.button(/^Italian Moka timer.*Watch the coffee come out/).waitFor();
+    for (const url of ["/pantry", "/learn", "/equipment", "/settings"]) { await a.page.goto(base + url); await a.button(/^Italian Moka timer.*Watch the coffee come out/).waitFor(); await a.clean(`${url} with a timer`); }
+    await a.page.goto(base + "/drink/latte");
+    // Without sugar the step has another number, and the row still opens the right one.
+    await a.tap(/^Italian Moka timer/);
+    await a.arrives("/cook/italian");
+    await a.page.getByRole("heading", { name: /Watch the coffee come out/ }).last().waitFor();
+    await a.close();
+  },
+
+  async "a finished timer is forgotten after ten minutes"() {
+    const a = await open(cooking("cappuccino", BREW), "/cook/cappuccino", { clock: true });
+    await a.tap("Start the timer");
+    await a.button("Stop the timer").waitFor();
+    const t = await a.timer();
+    same([t.round, t.title.en], [1, "Watch the coffee come out"], "its pot and its title");
+    await a.page.clock.fastForward(301_000);
+    await a.button("Start the timer again").waitFor();
+    await a.page.clock.fastForward(601_000);
+    await a.page.getByRole("button", { name: "Start the timer", exact: true }).waitFor();
+    same(await a.timer(), null, "nothing is left of it");
+    await a.close();
+  },
+
+  async "the words stay while the timer rings"() {
+    const a = await open(kitchen({ drink: "cappuccino", view: "setup", step: BREW }), "/learn", { timer: { drink: "cappuccino", step: BREW, total: 300, left: 5 } });
+    await a.button(/^Cappuccino timer/).waitFor();
+    // Scrolled away from the row that says it.
+    await a.page.mouse.move(195, 500);
+    await a.page.mouse.wheel(0, 900);
+    const seen = () => a.page.getByText("Cappuccino: time is up", { exact: true }).evaluateAll((all) => all.filter((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }).length);
+    await a.wait(11_000);
+    same(await seen(), 1, "still there six seconds after the end");
+    await a.shot("ringing-on-learn");
+    await a.page.mouse.click(5, 400);
+    await a.wait(4000);
+    same(await seen(), 0, "after a touch it goes as any other does");
+    await a.close();
+  },
+
+  async "Finish keeps the stars on the screen"() {
+    const t = Date.now() - 60_000;
+    const a = await open(kitchen({ log: [{ d: "mocha", n: 3, t, rating: 0, issues: [] }], badges: ["first"], seenBadges: ["first"] }), `/rate/${t}`);
+    await a.tap("3 stars", "radio");
+    await a.wait(700);
+    await a.tap("Next person");
+    await a.sees(/^Person 2 of 3/);
+    await a.tap("5 stars", "radio");
+    await a.wait(700);
+    await a.tap("Finish now, with 2 ratings");
+    await a.wait(300);
+    same((await a.saved()).log[0].ratings.map((r) => r.rating), [3, 5], "both cups");
+    await a.close();
+  },
+
+  async "yesterday's recipe does not open again"() {
+    const a = await open(cooking("cappuccino", 9), "/learn");
+    const old = (hours) => a.page.evaluate((h) => localStorage.setItem("coffee-ghor-step-time", String(Date.now() - h * 3600e3)), hours);
+    await old(2);
+    await a.page.goto(base + "/");
+    await a.arrives("/cook/cappuccino");
+    await a.sees(/^10 of \d+$/);
+    await old(4);
+    await a.page.goto(base + "/");
+    await a.wait(700);
+    same([a.path(), (await a.saved()).step, (await a.saved()).log.length], ["/", 0, 0], "home, from the top, and nothing logged");
+    check(!(await a.button(/^Resume/).isVisible()), "no row to resume it");
+    await a.close();
+  },
+});
+
 /** Every drink from the shelf to the finish, in one language. Each step is checked at both widths. */
 const HOMES = {
   // The usual kitchen, and one that makes the longest steps: many people, a small pot, no scale.
@@ -561,7 +908,9 @@ for (const id of IDS) {
           await a.sees(new RegExp(`^${i} of \\d+$`));
           await look(`step ${i}`);
           if (await a.button("Finish").isVisible()) break;
-          await a.tap("Next");
+          await a.wait(400);
+          // "Brew again" has a way past the other pots instead of Next, in the language of the steps.
+          await a.tap(/^(Next$|Skip to|Shorashori|Porer step)/);
         }
         await a.shot(`last-${id}-${lang}-${name}`);
         await a.wait(500);

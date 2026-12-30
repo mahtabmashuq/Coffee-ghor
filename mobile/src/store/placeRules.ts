@@ -8,16 +8,19 @@ export const MOST = 3;
 /** A pot from three hours ago is not part way, it is cold. */
 export const OLD = 3 * 3_600_000;
 
-const partWay = (S: State): boolean => S.step > 0 && (S.view === "setup" || S.view === "cook");
-const fresh = (list: readonly Place[], now: number): Place[] => list.filter((p) => now - p.t < OLD && p.t <= now);
+/** Not finished, and past the first step. */
+export const partWay = (S: State): boolean => S.step > 0 && (S.view === "setup" || S.view === "cook");
+export const fresh = (list: readonly Place[], now: number): Place[] => list.filter((p) => now - p.t < OLD && p.t <= now);
+
+/** Only a progress code replaces all three at once. What was part way belongs to the kitchen before it. */
+export const isCode = (from: State, to: State): boolean => to.log !== from.log && to.inv !== from.inv && to.learned !== from.learned;
 
 /**
  * The places after a change of state. Picking another drink keeps the one you leave. A drink that is going again, or is
  * finished, needs no place. Returns the same list when nothing changed.
  */
 export function keep(list: readonly Place[], from: State, to: State, now: number): readonly Place[] {
-  // Only a progress code replaces all three at once. The old places belong to the kitchen before it.
-  if (to.log !== from.log && to.inv !== from.inv && to.learned !== from.learned) return [];
+  if (isCode(from, to)) return [];
   const left = to.drink !== from.drink && partWay(from);
   const going = to.view === "done" || partWay(to);
   if (!left && !(going && list.some((p) => p.drink === to.drink))) return list;

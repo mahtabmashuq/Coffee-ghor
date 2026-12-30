@@ -2,6 +2,7 @@
 from sets import *
 from pot import pot
 from mathutils import noise as mn
+from scipy.ndimage import maximum_filter1d
 def m_iron(r=.30): return principled('iron',(.050,.028,.018),rough=r,metal=.5,coat=.4)
 def m_steel(r=.26): return principled('steel',(.30,.19,.125),rough=r,metal=.9)
 def m_dark(r=.42): return principled('dk',(.022,.012,.009),rough=r,coat=.2)
@@ -11,56 +12,81 @@ def disc(R,z,h,fn,emit,seed=0,rough=.0,rings=230,n=520,bump=0,tr=.3): return dom
 def heart(x,y): return (x*x+y*y-1)**3-x*x*y**3
 def finish(k):
     reset(); table=principled('table',(.085,.032,.013),rough=.5,bump=.12,bscale=.35); box('t',-120,120,-120,120,-3,0,table)
-    HA=math.radians(-42); Rr=4.7; H=7.6; iced=k in('iced','frappe')
+    HA=math.radians(-60); Rr=4.7; H=7.6; fr=k in('frappe','darkchoc','cookies'); iced=fr or k in('iced','whipped')
     dk=principled('saucer',(.050,.024,.014),rough=.30,metal=.15,coat=.5)
     if not iced:
         lathe('sau',fillet([(0,0),(3.2,0,.2),(3.8,.4,.5),(7.0,1.1,.4),(7.0,1.3,.1),(3.8,.72,.5),(3.3,.42,.2),(0,.40)],.2,6),dk,160)
-        drink('cappuccino',(0,0,.4),turn=HA,emit=.9,extras=False); z=.4+7.44; ri=4.44
+        keep=V['cappuccino']
+        if k=='crema': V['cappuccino']=keep[:3]+([('blk',.96),('blk2',.04)],keep[4])
+        drink('cappuccino',(0,0,.4),turn=HA,emit=.9,extras=False); V['cappuccino']=keep; z=.4+7.44; ri=4.44
     else:
         lathe('coaster',fillet([(0,0),(5.9,0,.2),(5.9,.45,.2),(0,.45)],.2,5),dk,128)
-        W=7.0 if k=='iced' else 7.7; kd='icedlatte' if k=='iced' else 'fbutterscotch'; s=9.4/W
-        drink(kd,(0,0,.45),turn=0,emit=.8,scale=s,extras=False,straw_=False); _,HH=V[kd][1:3]; zi_=1.0 if k=='iced' else 1.7; z=.48+s*(zi_+(HH-zi_)*(.86 if k=='iced' else .95)); ri=4.33
+        kd={'iced':'icedlatte','whipped':'dalgona','frappe':'fbutterscotch','darkchoc':'fdarkchoc','cookies':'fcookies'}[k]; W,HH=V[kd][1:3]; s=9.4/W; fl=V[kd][4]; zi_=1.7 if fr else 1.0
+        drink(kd,(0,0,.45),turn=0,emit=.8,scale=s,extras=False,straw_=False); z=.48+s*(zi_+(HH-zi_)*fl); ri=4.33
     F=np.array(C['foam']); 
     if k=='foam':
         def col(p):
             q=p*[1,1,0]; w=noi(q,.10,4,3); w2=noi(q,.17,3,40); fine=noi(q,.8,3,60); r=np.hypot(p[:,0],p[:,1])/ri
             # poured art: a layered heart, each push of milk outlined by a thread of crema
-            X=(p[:,0]+.20*w2)/3.35; Y=(p[:,1]+.10+.16*w)/3.35; hv=lambda s,dy:s*np.clip(heart(X/s,(Y-dy)/s*1.04+.06)/5,-1,1)
-            a=sm(.03,-.03,hv(1,0)); th=0
-            for s,dy,k_ in ((.83,.07,.72),(.66,.15,.78),(.49,.23,.82),(.32,.31,.85)):
-                f=hv(s,dy); th=np.maximum(th,np.exp(-(f/(.030*(1+.45*w2.clip(-1,1))))**2)*k_)
-            halo=np.exp(-(hv(1.10,.0)/.035)**2)*.5*sm(-.9,.5,Y)
+            w3=noi(q,.055,2,77); w4=noi(q,.055,2,31); X=p[:,0]+.22*w2+.42*w3; Y=p[:,1]+.30+.18*w+.40*w4+.05*X
+            from scipy.spatial import cKDTree
+            tt=np.linspace(0,2*np.pi,1400,endpoint=False); hx=16*np.sin(tt)**3; hy=13*np.cos(tt)-5*np.cos(2*tt)-2*np.cos(3*tt)-np.cos(4*tt)+2.5
+            def hd(s,dy):  # signed distance to a heart of half width s, in cm
+                hxx,hyy=hx/16*s,hy/16*s+dy; d,i=cKDTree(np.c_[hxx,hyy]).query(np.c_[X,Y]); n=len(tt); j=(i+1)%n; k=(i-1)%n; tx,ty=hxx[j]-hxx[k],hyy[j]-hyy[k]
+                return d*np.sign((X-hxx[i])*ty*-1+(Y-hyy[i])*tx) 
+            f0=hd(3.05,0); f0=f0*np.sign(f0[np.argmax(np.hypot(X,Y))]); a=sm(.05,-.05,f0); th=0*X
+            for s,dy,k_ in ((2.50,.12,.55),(1.95,.27,.55),(1.40,.46,.55),(.85,.70,.55)):
+                f=np.abs(hd(s,dy)); wd=.055*(1+.55*np.clip(w2,-1,1))*(1+.5*sm(-.5,1.5,Y)); th=np.maximum(th,np.exp(-(f/wd)**2)*k_)
+            halo=np.exp(-((f0-.36-.10*w2)/.085)**2)*.50*sm(-1.6,1.4,Y+.9*w3)
             base=np.array([.66,.185,.030])*(1+.22*w+.10*fine)[:,None]*(1.10-.70*sm(.72,1.0,r))[:,None]
-            t=np.clip(np.maximum(a*(1-.80*th),halo),0,1)[:,None]; return base*(1-t)+F*(.98+.03*fine)[:,None]*t
+            t=np.clip(np.maximum(a*(1-.86*th),halo),0,1)[:,None]; return base*(1-t)+F*(.98+.03*fine)[:,None]*t
         disc(ri,z,.18,col,.62,bump=.05)
     if k=='crema':
         def col(p):
             x,y=p[:,0],p[:,1]; r=np.hypot(x,y)/ri; tw=1.9*(1-r)**1.2+.3; q=np.stack([x*np.cos(tw)-y*np.sin(tw),(x*np.sin(tw)+y*np.cos(tw)),0*x],-1)
             d=np.stack([noi(q,.10,3,3),noi(q,.10,3,23),0*x],-1); w=noi((q+d*1.6)*[.42,1.5,1],.20,4,5); f=noi(q,1.1,3,70)
-            gold=np.array([.92,.375,.070]); tig=np.array([.30,.062,.010]); pale=np.array([1.05,.60,.20]); calm=sm(.15,.75,r)
-            s=np.exp(-((w-.25)/.20)**2)+.8*np.exp(-((w+.75)/.14)**2); a=np.clip(s*(.22+.72*calm)+.75*sm(.80,1.0,r),0,1)[:,None]
-            c=gold*(1.04+.09*f)[:,None]; k_=(np.exp(-((w-.95)/.30)**2)*.55)[:,None]; c=c*(1-k_)+pale*k_; return c*(1-a)+tig*a
-        disc(ri,z,.02,col,.72,bump=.10)
+            film=np.array([.40,.112,.017]); hi=np.array([.86,.33,.066]); blk=np.array([.020,.0032,.0010])
+            thin=.50*np.exp(-((w-.25)/.22)**2)+.55*np.exp(-((w+.75)/.18)**2)+.20*sm(.2,1.2,f)+1.05*sm(.62,.97,r+.05*w)   # where the film has opened
+            k_=(np.exp(-((w-.95)/.32)**2)*.55*sm(1,.5,r))[:,None]; c=(film*(1-k_)+hi*k_)*(1+.12*f)[:,None]; a=np.clip(thin,0,.97)[:,None]; return c*(1-a)+blk*a
+        disc(ri,z,.02,col,.62,bump=.10)
     if k=='iced':
         def col(p):
             q=p*[1,1,0]; d=np.stack([noi(q,.08,3,3),noi(q,.08,3,23),0*q[:,0]],-1); w=noi(q+d*2.0,.075,3,5); r=np.hypot(p[:,0],p[:,1])/ri
-            a=sm(-.35,.55,w-.25+.9*sm(.6,1,r))[:,None]; c=np.array([1.05,.76,.44])*(1-a)+np.array([.62,.19,.036])*a; return c
+            a=sm(-.35,.55,w-.25+.9*sm(.6,1,r))[:,None]; c=np.array([1.12,.80,.46])*(1-a)+np.array([.74,.255,.052])*a; return c
         disc(ri,z,.02,col,.62)
         im=icemat()
         for x,y,rz,s,zz in ((-2.3,2.35,.35,2.7,.35),(.75,2.95,-.3,2.5,.2),(2.95,.75,.7,2.35,.3),(-2.9,-1.7,1.0,2.4,.15),(2.1,-2.75,.25,2.5,.28)): icecube((x*.93,y*.93,z+zz-.45),(.16*math.sin(x*3),.18*math.cos(y*2),rz),s,im)
         tube('straw',[(2.0,1.9,z-3),(3.4,3.3,z+2),(5.4,5.2,z+7.5)],.38,m_iron())
-    if k=='frappe':
+    if k=='whipped':
+        disc(ri,z,.02,lambda p:np.tile(C['dalg'],(len(p),1)),.5)
+        c=swirl(ri*1.0,z-.35,4.4,attrmat('dg',.52,trans=.35,rough=.5,edge=.15,gloss=.05),turns=2.3,lobes=5,amp=.08,seed=2.4); q=verts(c); d=np.stack([noi(q,.26,2,5+i*9) for i in range(3)],-1); c.data.vertices.foreach_set('co',(q+d*.12).ravel()); creampaint(c,5,0,48,(.86,.33,.062),(.22,.050,.009))
+    if fr:
         disc(ri,z,.02,lambda p:np.tile(C['butter'],(len(p),1)),.5)
-        c=swirl(ri*1.02,z+.1,3.2,attrmat('cr',.40,trans=.4,rough=.55,edge=.15,gloss=.03),turns=2.6,lobes=9,amp=.13,seed=.9); creampaint(c,9,.13,48,C['foam'],(.66,.29,.075))
-        sa=principled('toffee',(.45,.085,.006),rough=.10,coat=.7,emit=(.70,.14,.010),est=.35); xy=[]
-        for i in range(420):
-            t=i/419; y=-ri*.92+2*ri*.92*t; xy.append((ri*.90*math.sin(t*2*math.pi*3.5+.4)*math.sqrt(max(0,1-(y/ri)**2)),y))
-        ca,sa_=math.cos(.6),math.sin(.6); xy=[(x*ca-y*sa_,x*sa_+y*ca) for x,y in xy]
-        pts=np.array([h for h,_ in drop(c,xy) if h is not None]); pts[:,2]=gaussian_filter(np.maximum(pts[:,2],gaussian_filter(pts[:,2],3)),1.5); tubemesh('sauce',pts,[.19+.06*math.sin(i*.13)+.03*math.sin(i*.41) for i in range(len(pts))],sa,n=14)
+        c=swirl(ri*1.0,z+.05,4.2,attrmat('cr',.34,trans=.35,rough=.55,edge=.15,gloss=.04),turns=2.5,lobes=11,amp=.17,seed=.9); creampaint(c,11,.17,48,C['foam'],(.50,.185,.042))
+        rn=random.Random(11)
+        if k=='frappe':  # butterscotch: one long pour, back and forth
+            sa=principled('toffee',(.45,.085,.006),rough=.10,coat=.7,emit=(.70,.14,.010),est=.35); xy=[]
+            for i in range(700):
+                u=i/699; y=ri*(-.90+1.80*u); hw=math.sqrt(max(0,1-(y/ri)**2)); g=math.sin(u*2*math.pi*4.25+.5); x=ri*.86*hw*(g+.10*math.sin(3*u*9)); xy.append((x,y+.10*math.sin(u*31)))
+            ca,sa_=math.cos(.45),math.sin(.45); pts=np.array([h for h,_ in drop(c,[(x*ca-y*sa_,x*sa_+y*ca) for x,y in xy]) if h is not None]); pts=gaussian_filter(pts,(3,0)); pts[:,2]=gaussian_filter(maximum_filter1d(pts[:,2],41),7)+.10
+            tubemesh('sauce',pts,[.135+.035*math.sin(i*.07)+.02*math.sin(i*.19+1) for i in range(len(pts))],sa,n=14)
+        if k=='darkchoc':  # grated dark chocolate and a breath of cocoa
+            q=verts(c); col=np.empty(len(q)*4); c.data.color_attributes['Col'].data.foreach_get('color',col); col=col.reshape(-1,4); rr=np.hypot(q[:,0]+.3,q[:,1]-.2)/ri; a=.80*(sm(.15,.95,noi(q,1.5,2,3)+.55*(1-rr*1.5)))[:,None]
+            col[:,:3]=col[:,:3]*(1-a)+np.array([.17,.040,.011])*a; c.data.color_attributes['Col'].data.foreach_set('color',col.astype(np.float32).ravel())
+            n0=len(bpy.data.objects); P=[]; shave(c,P,210,ri*.86,rn)
+            for g in P: s_=rn.uniform(.45,1.25); g.scale=(s_,s_*rn.uniform(.45,1.0),s_*.45)
+        if k=='cookies':
+            crumbs(c,190,ri*.95,rn,principled('crumb',(.040,.014,.008),rough=.7),size=(.07,.30))
+            h=drop(c,[(1.35,-.9)])[0][0]; broken((1.45,-1.05,h.z+.35),(math.radians(24),math.radians(20),math.radians(28)),2.25,[((0,.35,0),(-.35,1,.05))])
+            h=drop(c,[(-2.0,1.5)])[0][0]; broken((-2.0,1.7,h.z+.25),(math.radians(-14),math.radians(-24),math.radians(150)),2.0,[((0,.1,0),(.25,1,0)),((.2,0,0),(1,-.3,0))])
         tube('straw',[(2.2,2.2,z-1),(3.6,3.5,z+3),(5.6,5.4,z+8)],.42,m_iron())
+    if k in('cookies','darkchoc'): area((-9,8,z+7),(0,0,z),3,3,(1,.62,.32),650,100)
+    if k=='crema':  # two strips that only the glass sees, so the handle keeps its edge
+        for p_ in ((17,-4,5.5),(-6,-19,5.5)): o=area(p_,(4,-7,5.5),3,12,(1,.60,.28),2600,120); o.visible_diffuse=False
+        area((-12,14,z+5),(-3,3,z),2,8,(1,.62,.32),500,60)
     # the same doorway sun, low from the upper left
     sun((-30,34,19),(0,0,0),(1,.62,.30),7.5,ang=2.0); area((-14,22,26),(-2,2,6),10,10,(1,.68,.38),2600,120); area((16,-20,30),(0,0,6),14,14,(1,.50,.20),700,120)
-    camera((.2,-9.0,z+35),(.2,-1.35,z),lens=68); rnd('finish-'+k,390,500)
+    camera((.1,-9.0,z+35),(.1,-1.05,z),lens=82); rnd('finish-'+k,390,500)
 # ---------- the ledge in front of a small lit arch, right of centre
 def ledge(cx,w,h,k=.62,far=9):
     plaster=principled('wall',(.26,.14,.075),rough=.92,bump=.3,bscale=.25); table=principled('table',(.20,.10,.05),rough=.38,bump=.04,bscale=.5)
@@ -141,7 +167,7 @@ def page(k):
 # ---------- pantry stamps, 56 pt: one thing, a dark shape with one bright edge, or a bright thing on ember
 def ing(k):
     reset(); table=principled('table',(.22,.11,.05),rough=.4,bump=.04,bscale=.5); box('table',-60,60,-40,18,-4,0,table)
-    bright=k in('milk','sugar','ice','cream','condensed','scale','flask','thermo'); r=face('room',[(-60,-20),(-60,90),(60,90),(60,-20)],40,glow('room',None,1.9,ramp=dramp(44,.20 if bright else .34))); r.visible_shadow=False
+    bright=k in('milk','sugar','ice','cream','condensed','scale','flask','thermo'); r=face('room',[(-60,-20),(-60,90),(60,90),(60,-20)],40,glow('room',None,1.9,ramp=dramp(44,.09 if k in('sugar','cream') else .20 if bright else .34))); r.visible_shadow=False
     sun((8,60,30),(0,0,0),(1,.60,.27),8,ang=2.4); L=10; Z=4.2; CX=0; rn=random.Random(2)
     if k=='beans':
         m=beanmat()
@@ -158,7 +184,8 @@ def ing(k):
     if k=='instant': jar((0,0,0),3.4,7.4,.72,'instant','metal'); Z=4.0; L=10.6
     if k=='milk': bottle((0,0,0),.92); Z=6.0; L=14.6
     if k=='sugar':
-        m=principled('sg',(1,.86,.66),rough=.6,bump=.55,bscale=6,emit=(1,.68,.38),est=.62)
+        m=principled('sg',(1,.86,.66),rough=.6,bump=.55,bscale=6,emit=(1,.74,.45),est=.85)
+        area((-14,-20,12),(0,0,3),4,4,(1,.75,.5),700,90)
         for x,y,z,t in ((-1.75,0,0,.18),(1.65,.2,0,-.25),(-.1,.1,2.6,.42)): o=box('cu',-1.3,1.3,-1.3,1.3,0,2.6,m,bevel=.16); o.location=(x,y,z); o.rotation_euler=(0,0,t)
         Z=2.6; L=8.6
     if k=='cocoa':
@@ -175,7 +202,7 @@ def ing(k):
     if k=='condensed':
         st=m_steel(.30); lathe('can',fillet([(0,0),(3.0,0,.1),(3.12,.18,.1),(3.0,.4,.1),(3.0,6.6,.1),(3.14,6.8,.1),(3.0,7.0,.05),(2.86,7.0,.05),(2.86,6.5,.1),(0,6.5)],.1,4),st,96); 
         lb=lathe('lab',[(3.03,.9),(3.03,6.1)],principled('lab',(.42,.10,.022),rough=.5,emit=(.6,.13,.02),est=.25),96); lathe('band',[(3.05,2.6),(3.05,4.4)],m_cream(.35),96)
-        o=lathe('lid',fillet([(0,0),(2.8,0,.05),(2.9,.12,.05),(2.8,.16,.03),(0,.12)],.05,3),st,72); o.location=(.0,2.7,7.0); o.rotation_euler=(math.radians(74),0,0); o.location=(0,2.6,9.7)
+        o=lathe('lid',fillet([(0,0),(2.8,0,.05),(2.9,.12,.05),(2.8,.16,.03),(0,.12)],.05,3),st,72); o.location=(.0,2.7,7.0); o.rotation_euler=(math.radians(52),math.radians(10),0); o.location=(.3,2.0,9.1)
         cm=m_cream(.55,.15); lathe('mk',[(0,6.75),(2.84,6.75)],cm,64); a0=math.radians(-118)
         pts=[(2.5*math.cos(a0),2.5*math.sin(a0),6.85),(3.05*math.cos(a0),3.05*math.sin(a0),7.1),(3.25*math.cos(a0),3.25*math.sin(a0),6.4),(3.2*math.cos(a0),3.2*math.sin(a0),4.4),(3.2*math.cos(a0),3.2*math.sin(a0),3.6)]; pp=np.array([np.interp(np.linspace(0,4,60),range(5),[p[i] for p in pts]) for i in range(3)]).T; tubemesh('dr',gaussian_filter(pp,(2,0)),[.40]*20+[.28]*26+[.28+.022*i for i in range(14)],cm,n=20); Z=5.8; L=14
     if k=='cinnamon':

@@ -22,31 +22,35 @@ export type TimerPanelProps = {
   side: { paddingLeft: number; paddingRight: number };
   /** The height of the screen. A low one gets smaller figures. */
   screen: number;
+  /** The largest the figures get, in points. A tablet has room for more. */
+  max?: number;
+  /** The words of the step need the room: smaller figures, and always one row. */
+  tight?: boolean;
   onStart: () => void;
   onStop: () => void;
 };
 
 /** The timer, straight under its picture and read from across the kitchen. All three states have the same size and the same place for the button. */
-export function TimerPanel({ total, state, left, ringing, lang, width, side, screen, onStart, onStop }: TimerPanelProps) {
+export function TimerPanel({ total, state, left, ringing, lang, width, side, screen, max = 112, tight = false, onStart, onStop }: TimerPanelProps) {
   const scale = useTextScale(), big = Math.min(1.3, scale);
   const w = timerWords(lang), all = formatTimer(total);
   const label = state === "done" ? w.again : state === "running" ? w.stop : w.start;
 
   // The figures get what the button leaves. When that is little, first the button's icon goes, then the button goes under them.
-  const most = Math.min(112, screen * 0.133);
+  const most = Math.min(tight ? (scale >= 1.4 || screen < 700 ? 64 : 88) : max, screen * 0.133), note = tight ? big : scale;
   const icons = width >= 340 && scale < 1.3;
-  const caption = Math.max(`${w.left} ${w.of(all)}`.length, w.check.length) * 7.6 * scale + space.xs;
+  const caption = Math.max(`${w.left} ${w.of(all)}`.length, w.check.length) * 7.6 * note + space.xs;
   const button = Math.max(size.button * 1.4, Math.max(w.start.length, w.stop.length, w.again.length) * 11 * scale + space.lg * 2 + (icons ? size.icon + space.sm : 0));
   const aside = Math.ceil(Math.max(button, caption)), beside = width - aside - space.md;
-  const under = figureSize(all, beside, most * big) < Math.min(60, most * 0.72) * big;
+  const under = !tight && figureSize(all, beside, most * big) < Math.min(60, most * 0.72) * big;
   const room = under ? width : beside;
   const line = Math.round(figureSize(all, room, most * big) * 1.2);
 
   const words = state === "done" ? `${w.up}. ${w.check}` : state === "running" ? `${spoken(left, lang)} ${w.left}, ${w.of(spoken(total, lang))}` : `${w.ready}, ${spoken(total, lang)}, not started`;
   const text = state === "done" ? "onPrimary" : "ink";
   const says = (
-    <Txt type="small" color={state === "done" ? "onPrimary" : "muted"} tabular style={under ? { flex: 1 } : { paddingLeft: space.xs }}>
-      {state === "done" ? w.check : state === "running" ? <><Txt type="smallStrong" color="ink">{w.left}</Txt>{` ${w.of(all)}`}</> : w.ready}
+    <Txt type="small" color={state === "done" ? "onPrimary" : "muted"} tabular maxFontSizeMultiplier={tight ? 1.3 : undefined} style={under ? { flex: 1 } : { paddingLeft: space.xs }}>
+      {state === "done" ? w.check : state === "running" ? <><Txt type="smallStrong" color="ink" maxFontSizeMultiplier={tight ? 1.3 : undefined}>{w.left}</Txt>{` ${w.of(all)}`}</> : w.ready}
     </Txt>
   );
   const press = state === "running"

@@ -1,4 +1,4 @@
-import { missing, stats, type DrinkId, type LogEntry, type Recipe, type SetupView, type State } from "../../core/index.ts";
+import { dayKey, missing, ratingSummary, recipeById, special, stats, type DrinkId, type LastTime, type LogEntry, type Recipe, type SetupView, type State } from "../../core/index.ts";
 import { capital, inWords } from "../../lib/words.ts";
 
 /** The days in a row as a relative would say it. A gap is never called a loss. `short` stands next to the app's name, `full` is what a screen reader says. */
@@ -12,6 +12,22 @@ export function streakWords(S: State, now: number): { short: string; full: strin
   }
   const short = `${capital(inWords(s.streak))} days in a row`;
   return { short, full: s.madeToday ? short : `${short}. Make one today for ${inWords(s.streak + 1)}.` };
+}
+
+/** Today's special. Core picks it from what can be made right now, so a change in the Pantry picks another. Once one is made, it stays the one you made. */
+export function todaysSpecial(S: State, now: number): { r: Recipe; done: boolean } | null {
+  const today = special(S, now), made = today?.done && S.log.findLast((x) => !!x.bonus && dayKey(x.t) === dayKey(now));
+  return made ? { r: recipeById(made.d), done: true } : today;
+}
+
+/**
+ * What the last cup says about the next one. Core says "You loved it" whenever nobody said what was off, also after two stars.
+ * Then its own words from the rating page are the true ones.
+ */
+export function lastWords(S: State, r: Recipe, last: LastTime): string {
+  const x = S.log.findLast((e) => e.d === r.id && e.rating);
+  if (!x || x.issues.length || x.rating >= 4) return last.text;
+  return ratingSummary(S, r, [{ rating: x.rating, issues: [] }]).message?.d ?? last.text;
 }
 
 /** One short line for a drink. The recipe page has core's full description. */

@@ -13,19 +13,29 @@ export type ToastOptions = {
   icon?: IconName;
   /** Painted like the main button. For XP only. */
   reward?: boolean;
+  /** Stays until it is let go, and comes back after another one. Only for a timer that rings. */
+  stay?: boolean;
 };
 type Shown = ToastOptions & { id: number; text: string };
 
 let shown: Shown | null = null;
+let staying: Shown | null = null;
 let count = 0;
 const listeners = new Set<() => void>();
 const put = (next: Shown | null) => { shown = next; listeners.forEach((l) => l()); };
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 
-/** A short note under the header, over anything. A new one replaces the last. */
-export function toast(text: string, opts: ToastOptions = {}): void {
-  put({ ...opts, text, id: ++count });
+/** A short note under the header, over anything. A new one replaces the last. Returns how to let go of one that stays: it then goes as any other does. */
+export function toast(text: string, opts: ToastOptions = {}): () => void {
+  const mine: Shown = { ...opts, text, id: ++count };
+  if (mine.stay) staying = mine;
+  put(mine);
   AccessibilityInfo.announceForAccessibility(text);
+  return () => {
+    if (staying?.id !== mine.id) return;
+    staying = null;
+    if (shown?.id === mine.id) put({ ...mine, stay: false });
+  };
 }
 
 /** Every bar at the top is this high, ours and the phone's, so the title stays readable. */
@@ -42,7 +52,8 @@ export function ToastHost() {
       return () => clearTimeout(id);
     }
     setMounted(true);
-    const id = setTimeout(() => { if (shown?.id === t.id) put(null); }, Math.max(2400, t.text.length * 80));
+    if (t.stay) return;
+    const id = setTimeout(() => { if (shown?.id === t.id) put(staying); }, Math.max(2400, t.text.length * 80));
     return () => clearTimeout(id);
   }, [t]);
   if (!t && !mounted) return null;

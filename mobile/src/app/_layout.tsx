@@ -4,13 +4,14 @@ import { AtkinsonHyperlegibleNext_400Regular } from "@expo-google-fonts/atkinson
 import { AtkinsonHyperlegibleNext_600SemiBold } from "@expo-google-fonts/atkinson-hyperlegible-next/600SemiBold";
 import { AtkinsonHyperlegibleNext_700Bold } from "@expo-google-fonts/atkinson-hyperlegible-next/700Bold";
 import { useFonts } from "expo-font";
+import { NavigationBar } from "expo-navigation-bar";
 import * as Notifications from "expo-notifications";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, router, usePathname, type Href } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider, initialWindowMetrics } from "react-native-safe-area-context";
 
@@ -18,7 +19,7 @@ import { CATS, RECIPES, drinkIds } from "@/core/index.ts";
 import { useStill } from "@/lib/access";
 import { LookWash } from "@/look";
 import { openLook, useLook, useLookLoaded } from "@/look/state";
-import { getState, openStore, useLoaded } from "@/store/store";
+import { dropCold, getState, openStore, useLoaded } from "@/store/store";
 import { radius, usePalette } from "@/theme";
 import { TimerProvider } from "@/timer/TimerProvider";
 import { Celebrations, ToastHost } from "@/ui";
@@ -66,6 +67,8 @@ export default function Root() {
         <ThemeProvider value={theme}>
           <TimerProvider>
             <StatusBar style="auto" />
+            {/* Android's strip with three buttons. The phone sets it for its own light or dark before our look is known. "light" are light buttons. */}
+            <NavigationBar style={dark ? "light" : "dark"} />
             <Screens />
             <LookWash />
             <Celebrations />
@@ -87,13 +90,18 @@ function Screens() {
   // Until the first screen is in place the splash is still up, and nothing may slide.
   const [opening, setOpening] = useState<{ to: string | null } | "done" | null>(null);
 
+  /** When an alert was last tapped. */
+  const answered = useRef(0);
+
   useEffect(() => {
-    const S = getState();
     let tapped: string | null = null;
     if (Platform.OS !== "web") {
       tapped = cookUrl(Notifications.getLastNotificationResponse());
       Notifications.clearLastNotificationResponse();
     }
+    // Yesterday's coffee is not part way. An alert that was tapped is about a pot, so it opens its step.
+    const cold = !tapped && dropCold();
+    const S = getState();
     let to: string | null = null;
     if (!S.setupDone) {
       to = "/welcome";
@@ -102,6 +110,8 @@ function Screens() {
       // Back to the pot: a recipe that was open when the app closed opens again, with home behind it.
       to = tapped ?? (at.current === "/" && S.view === "cook" ? `/cook/${S.drink}` : null);
       if (to === at.current) to = null;
+      // Only a browser opens straight on a step.
+      if (cold && at.current.startsWith("/cook/")) router.replace("/");
       if (to) router.push(to as Href);
     }
     setOpening({ to });
@@ -124,11 +134,27 @@ function Screens() {
     const sub = Notifications.addNotificationResponseReceivedListener((r) => {
       Notifications.clearLastNotificationResponse();
       const url = cookUrl(r);
+      if (url) answered.current = Date.now();
       if (!url || url === at.current || !getState().setupDone) return;
       if (router.canDismiss()) router.dismissAll();
       router.push(url as Href);
     });
     return () => sub.remove();
+  }, []);
+
+  // The same when the app was only put away. A moment later, because the tap on an alert and the return come in either order.
+  useEffect(() => {
+    let id: ReturnType<typeof setTimeout> | undefined;
+    const sub = AppState.addEventListener("change", (s) => {
+      clearTimeout(id);
+      if (s !== "active") return;
+      id = setTimeout(() => {
+        if (Date.now() - answered.current < 3000 || !dropCold() || !at.current.startsWith("/cook/")) return;
+        // Its steps are still on the screen, and there is nothing behind them any more.
+        if (router.canDismiss()) router.dismissAll(); else router.replace("/");
+      }, 400);
+    });
+    return () => { clearTimeout(id); sub.remove(); };
   }, []);
 
   const move = (animation: "default" | "fade" | "slide_from_bottom") => (opening !== "done" ? "none" : reduced ? "fade" : animation);

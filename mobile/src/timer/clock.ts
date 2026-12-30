@@ -7,6 +7,10 @@ export type RunningTimer = {
   /** Wall-clock end, ms since epoch. */
   endAt: number;
   alertId: string | null;
+  /** Which pot it is about, for a drink that needs more than one. Missing means the first. */
+  round?: number;
+  /** The step's title when it started, in both languages. The kitchen and the other choices can change while it runs. */
+  title?: { en: string; bn: string };
 };
 
 export const secondsLeft = (t: RunningTimer, now: number): number => Math.min(t.total, Math.max(0, Math.ceil((t.endAt - now) / 1000)));
@@ -16,6 +20,8 @@ export const isDone = (t: RunningTimer, now: number): boolean => now >= t.endAt;
 export const STALE = 600_000;
 export const isFresh = (t: RunningTimer | null, now: number): boolean => !!t && now - t.endAt <= STALE;
 export const mmss = (s: number): string => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
+const isWords = (x: unknown): x is string => typeof x === "string" && x.length > 0 && x.length <= 200;
 
 /** A saved timer is untrusted: rebuild it or drop it. */
 export function reviveTimer(raw: string | null, now: number, drinks: readonly string[]): RunningTimer | null {
@@ -27,7 +33,11 @@ export function reviveTimer(raw: string | null, now: number, drinks: readonly st
     if (!Number.isInteger(step) || !Number.isInteger(total) || typeof endAt !== "number" || !Number.isFinite(endAt)) return null;
     if ((step as number) < 0 || (step as number) > 60 || (total as number) < 1 || (total as number) > 7200) return null;
     if (now - endAt > STALE || endAt - now > (total as number) * 1000) return null;
-    return { drink: x.drink, step: step as number, total: total as number, endAt, alertId: typeof x.alertId === "string" ? x.alertId : null };
+    const t: RunningTimer = { drink: x.drink, step: step as number, total: total as number, endAt, alertId: typeof x.alertId === "string" ? x.alertId : null };
+    if (Number.isInteger(x.round) && (x.round as number) >= 1 && (x.round as number) <= 20) t.round = x.round as number;
+    const { en, bn } = (x.title ?? {}) as Record<"en" | "bn", unknown>;
+    if (isWords(en) && isWords(bn)) t.title = { en, bn };
+    return t;
   } catch {
     return null;
   }

@@ -1,10 +1,10 @@
 import { useEffect, useRef } from "react";
 import { AccessibilityInfo, Platform, View } from "react-native";
 
-import { GRINDER_STATUS_LBL, MOKA, setPantry } from "@/core/index.ts";
+import { GRINDER_STATUS_LBL, setPantry } from "@/core/index.ts";
 import { GRINDER_SHORT } from "@/features/pantry/Equipment";
 import { TabPage } from "@/features/pantry/TabPage";
-import { useTrouble } from "@/features/pantry/TimerAlerts";
+import { LateNotice, useTrouble } from "@/features/pantry/TimerAlerts";
 import { SHELF, canMake, info } from "@/features/pantry/shelf.ts";
 import { useLook } from "@/look";
 import { openPage } from "@/lib/nav";
@@ -14,7 +14,7 @@ import { Button, Group, Notice, Row, Txt, iconName } from "@/ui";
 
 export default function Pantry() {
   const S = useAppState();
-  const [trouble] = useTrouble();
+  const [trouble, setTrouble] = useTrouble();
   // Where a list has light instead of photographs, an icon in the only rows without a switch would be the odd one out.
   const icons = useLook().rows === "photo";
   const equipment = () => openPage("/equipment");
@@ -25,6 +25,7 @@ export default function Pantry() {
           <Button kind="soft" label="Open Settings" onPress={() => openPage("/settings")} />
         </Notice>
       )}
+      {trouble === "late" && <LateNotice onDone={() => setTrouble(null)} />}
       {SHELF.map((g) => (
         <View key={g.title} style={{ gap: space.md }}>
           {/* Over the list, because in Ember the dark of a first row that is off reaches up a little. */}
@@ -41,7 +42,7 @@ export default function Pantry() {
         </View>
       ))}
       <Group title="Equipment">
-        <Row icon={icons ? "moka" : undefined} title="Moka pot" value={`${S.mokaSize} cup, ${MOKA[S.mokaSize][0]} ml`} onPress={equipment} />
+        <Row icon={icons ? "moka" : undefined} title="Moka pot" value={`${S.mokaSize} cup, ${S.mokaWater} ml`} onPress={equipment} />
         <Row icon={icons ? (S.grinderType === "manual" ? "crank" : "grinder") : undefined} title="Grinder" value={S.grinderType === "none" || S.grinder === "ok" ? GRINDER_SHORT[S.grinderType] : GRINDER_STATUS_LBL[S.grinder]} onPress={equipment} />
         <Row icon={icons ? "pitcher" : undefined} title="Milk pitcher" value={`${S.pitcher} ml`} onPress={equipment} />
       </Group>

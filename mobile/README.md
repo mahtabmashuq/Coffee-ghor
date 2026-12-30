@@ -99,7 +99,8 @@ Do not edit these by hand. Run the script again.
 | Script | Reads | Writes |
 |---|---|---|
 | `node scripts/art.mjs` | `assets/art/<look>`, `assets/look` | `src/look/art.gen.ts`, `src/look/tiles.gen.ts`, `src/look/tiles.gen.web.ts`, `assets/look/<look>-grain@3x.webp`, `assets/look/web` |
-| `node scripts/icons.js` (needs Playwright) | `src/brand/art.ts`, the colours | `assets/brand`, the icons and splash pictures in `assets`, `assets/tabs` |
+| `assets/brand/bake/bake.sh` (needs Blender, see `bake/README.md`) | The moka pot in `assets/brand/bake` | The app icons, splash pictures, Android icon layers and favicon in `assets` |
+| `node scripts/icons.js` (needs Playwright) | `src/brand/art.ts` | The Android themed icon, the notification icon, and their drawings in `assets/brand` |
 | `python3 scripts/ring.py` | nothing | `assets/sounds/timer_ring.wav` |
 
 Why it looks and behaves as it does is in [DESIGN.md](DESIGN.md). Rules for agents are in [AGENTS.md](AGENTS.md).

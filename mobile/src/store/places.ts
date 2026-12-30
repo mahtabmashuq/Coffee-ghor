@@ -25,6 +25,9 @@ export async function openPlaces(): Promise<void> {
   places = revivePlaces(await AsyncStorage.getItem(KEY).catch(() => null), Date.now());
 }
 export const followPlaces = (from: State, to: State): void => put(keep(places, from, to, Date.now()));
+/** For drinks that start over. */
+export const dropPlaces = (drinks: readonly string[]): void => { if (places.some((p) => drinks.includes(p.drink))) put(places.filter((p) => !drinks.includes(p.drink))); };
+export const getPlaces = (): readonly Place[] => places;
 export const clearPlaces = (): void => put(places.length ? [] : places);
 
 /** Newest first. Never the drink you are on now, if that is part way itself. */

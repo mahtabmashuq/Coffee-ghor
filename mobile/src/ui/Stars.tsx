@@ -72,13 +72,24 @@ const SIDE = 50;
 
 /** A rating that was given. Say the number next to it, or let it say itself with `spoken`. */
 export function StarRow({ value, size: side = 20, spoken = true }: { value: number; size?: number; spoken?: boolean }) {
-  const stars = Math.round(value);
+  // An average fills its last star as far as it goes: 4.5 is not five stars.
+  const stars = Math.round(value * 10) / 10;
   return (
     <View
       accessible={spoken} accessibilityRole={spoken ? "image" : undefined} accessibilityLabel={spoken ? `${stars} ${stars === 1 ? "star" : "stars"}` : undefined}
       aria-hidden={!spoken} style={{ flexDirection: "row", gap: space.hair }}
     >
-      {ALL.map((n) => <Shape key={n} side={side} on={n <= stars} />)}
+      {ALL.map((n) => {
+        const part = stars - (n - 1);
+        if (part <= 0 || part >= 1) return <Shape key={n} side={side} on={part >= 1} />;
+        // The drawing has a little air at both sides.
+        return (
+          <View key={n}>
+            <Shape side={side} on={false} />
+            <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: side * (0.06 + part * 0.88), overflow: "hidden" }}><Shape side={side} on /></View>
+          </View>
+        );
+      })}
     </View>
   );
 }

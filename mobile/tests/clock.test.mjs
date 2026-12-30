@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { alertWords, spoken } from "../src/features/cook/words.ts";
+import { afterOf, stepOf, titleOf } from "../src/timer/names.ts";
 import { STALE, isDone, isFresh, mmss, progress, reviveTimer, secondsLeft } from "../src/timer/clock.ts";
 
 const T = 1_700_000_000_000;
@@ -49,4 +50,26 @@ test("times are spoken in the language of the steps", () => {
   assert.equal(spoken(61, "en"), "1 minute 1 second");
   assert.equal(spoken(252, "bn"), "4 minute 12 second");
   assert.equal(spoken(0, "en"), "0 seconds");
+});
+
+test("a timer keeps its pot and its title, and a saved one is not trusted", () => {
+  const title = { en: "Watch the coffee come out", bn: "Coffee ber hote dekho" };
+  assert.deepEqual(revive({ ...t, round: 2, title }), { ...t, round: 2, title });
+  for (const bad of [{ round: 0 }, { round: 1.5 }, { round: "2" }, { round: 99 }, { title: "x" }, { title: null }, { title: { en: "a" } }, { title: { en: 1, bn: 2 } }, { title: { en: "x".repeat(300), bn: "b" } }])
+    assert.deepEqual(revive({ ...t, ...bad }), t, JSON.stringify(bad));
+});
+
+test("a timer is named after the step it was started on, whatever the recipe says now", () => {
+  const steps = [{ t: "Pour (1/2)" }, { t: "Watch it", timer: 300 }, { t: "Cool it" }, { t: "Froth it", timer: 45 }];
+  const now = (list, lang = "en") => ({ steps: list, lang });
+  const mine = { ...t, step: 1, title: { en: "Watch it", bn: "Dekho" } }, shifted = [{ t: "New" }, ...steps];
+  assert.deepEqual([titleOf(mine, now(steps)), afterOf(mine, now(steps)), stepOf(mine, now(steps))], ["Watch it", "Cool it", 1]);
+  assert.deepEqual([titleOf(mine, now(shifted)), afterOf(mine, now(shifted)), stepOf(mine, now(shifted))], ["Watch it", "Cool it", 2], "it moved");
+  assert.deepEqual([titleOf(mine, now([])), afterOf(mine, now([])), stepOf(mine, now([]))], ["Watch it", undefined, -1], "it is gone");
+  assert.equal(titleOf(mine, now(steps, "bn")), "Dekho");
+  // One from an older version has no title. A step of the same length is believed, another is not.
+  assert.equal(titleOf({ ...t, step: 1 }, now(steps)), "Watch it");
+  assert.equal(titleOf({ ...t, step: 3 }, now(steps)), null);
+  assert.equal(titleOf({ ...t, step: 9 }, now(steps)), null);
+  assert.equal(stepOf({ ...mine, step: 0, title: { en: "Pour (2/2)", bn: "x" } }, now(steps)), 0, "the second pot of the same step");
 });

@@ -152,6 +152,18 @@
   "level": [
    0.5,
    0.45
+  ],
+  "finish-whipped": [
+   0.5,
+   0.42
+  ],
+  "finish-darkchoc": [
+   0.5,
+   0.42
+  ],
+  "finish-cookies": [
+   0.5,
+   0.42
   ]
  }
 }

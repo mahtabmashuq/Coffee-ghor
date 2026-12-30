@@ -104,6 +104,7 @@ Young Serif speaks: names, titles, amounts, times. Atkinson Hyperlegible Next ex
 
 - Use `<Txt type>`. A name or a time that fills its width uses `<Display>` or `<Figure>`: they pick the size from the width (`fit()` in `src/theme/measure.ts`).
 - Every drink's name fits a 320 point phone at 34 or larger, in at most two lines. The timer is up to 112 points, and a time like 2:49 is at least 104 on a 390 point phone.
+- The clock gives way to the words: at most 64 or 88 points when they need the room. On an upright tablet it goes up to 140 and the step text is 26 (`roomy` in `src/features/cook/layout.ts`).
 - Young Serif needs a line height of at least 1.19 times its size, or iPhone cuts the top off some letters.
 - Numbers that change have digits of equal width, so nothing shakes.
 
@@ -123,13 +124,17 @@ Young Serif speaks: names, titles, amounts, times. Atkinson Hyperlegible Next ex
 - A picture comes in only when it is decoded, so nothing flashes.
 - While brewing, the coffee in the pot rises with the timer in 24 levels. Other timed steps turn slowly into their end picture. The picture tells the truth about the time, and it is never the only thing that does.
 - When time is up, colour crosses the timer panel, and the light breathes until someone touches the phone.
+- The buttons of a step wait 400 ms after it arrives, so a double tap cannot skip a step. Swipes do not wait.
 - Changing the look dissolves the whole app.
 - Reduce Motion: things change at once, or by colour. Read it with `useStill()`.
 
 ## Timer, sound and touch
 
 - A timer is the time it ends, not a count, so a locked phone or a closed app cannot make it wrong. There is one at a time. It is never stopped by the app: a person stops it, or it is forgotten ten minutes after it ended.
+- A timer belongs to its drink, its step and its pot, and keeps the name it started with. The second pot has a timer of its own.
+- A running timer is at the top of every page (`LiveTimer`), and comes before the special on small screens and with large text. The time is up message stays for as long as the phone rings.
 - The ring is `assets/sounds/timer_ring.wav`, 11.4 seconds. In the open app it plays every 12 seconds, at most 5 times, until any touch. On a locked phone there is one alert, and one more 45 seconds later.
+- On Android the alert itself rings, on the alarm channel, also while the app is open. The app plays its own sound only when that alert is missing or may be late.
 - The ring in the open app plays with the iPhone's mute switch on, and turns other sound down. That is meant: the pot is on a flame.
 - Permission for alerts is asked the first time a timer starts, when the reason is plain. If alerts are off, the app says so.
 - Touch has names for what happened, in `src/lib/feel.ts`: `select`, `press`, `start`, `stop`, `success`, `warn`, `error`. Opening a page and going back are silent.
@@ -224,6 +229,9 @@ Until a picture is there, `scripts/art.mjs` borrows a neighbour from the same lo
 - Words reach 4.5 to 1 against what they lie on. Large words and shapes that mean something reach 3 to 1. With more contrast switched on, ink, quiet words and accent reach 7 to 1 on the page. `tests/contrast.test.mjs` checks every look.
 - Text grows with the phone's setting. Reading text and buttons grow to 2 times. Names, titles and numbers stop between 1.3 and 1.7, because it is large already. Layouts stack when words need the width.
 - On a step, the picture gives up its room first. Then the words scroll. The timer, Back and Next stay where they are.
+- On the brew step, the sentence about taking the pot off the heat can always be read without scrolling. If the step does not fit, the clock and the picture shrink, and then that whole sentence stands under the clock as well. Safety words are never shortened.
+- A down arrow shows that there is more to read.
+- After a move, a screen reader goes to the title of the step.
 - Everything to touch is at least 48 points and has a name for a screen reader. Pictures are silent when the words beside them say the same.
 - Colour is never the only sign. There is a word, an icon or a shape too.
 - A bar that fills always has the number in words next to it.
@@ -235,6 +243,7 @@ Until a picture is there, `scripts/art.mjs` borrows a neighbour from the same lo
 - Change `src/core`, or the shape of the saved data, for a design reason.
 - Shorten a safety word, or let a picture contradict a step.
 - Stop a timer without being asked.
+- Change the steps or amounts of a drink that is part way without a yes. Advice waits until that drink is finished or started over. After three hours it starts from the top.
 - A card around content. A bounce. A grey shadow.
 - A colour, a size of type or a gap typed into a component. `tests/design.test.mjs` fails on them.
 - `if (look is Ember)` in a component. Ask for the trait.

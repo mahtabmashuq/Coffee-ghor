@@ -46,7 +46,7 @@ export function RatingBlock({ rating, recipe, fresh, sheet }: BlockProps) {
 
 /** For a footer. Saving appears with the first star. `later` leaves without rating; it is offered until the first cup is in. */
 export function RatingButtons({ rating, later }: { rating: Rating; later: () => void }) {
-  const { draft, next, finish, mine } = rating;
+  const { draft, next, finish } = rating;
   const chosen = draft.cur.rating > 0, first = !draft.done.length, final = draft.done.length + 1 >= draft.n;
   const large = useTextScale() >= 1.5;
   const save = <Button label={draft.n === 1 ? "Save rating" : final ? "Save all" : "Next person"} iconAfter={final ? undefined : "next"} haptic={final ? "success" : "press"} onPress={next} style={{ flex: 1 }} />;
@@ -57,12 +57,12 @@ export function RatingButtons({ rating, later }: { rating: Rating; later: () => 
   }
   if (draft.n === 1) return save;
   // Two buttons of large text would push the stars off a small screen. Before the next star is chosen, finishing early is still there.
-  if (large && !first) return <ButtonRow>{save}</ButtonRow>;
+  if (large) return <ButtonRow>{save}</ButtonRow>;
   return (
     <ButtonRow>
       {first
-        ? <Button label="Just mine" accessibilityLabel="Save just mine" kind="soft" haptic="success" onPress={mine} />
-        : <Button label="Finish" accessibilityLabel={`Finish now, with ${plural(draft.done.length, "rating", "ratings")}`} kind="soft" haptic="success" onPress={finish} />}
+        ? <Button label="Just mine" accessibilityLabel="Save just mine" kind="soft" haptic="success" onPress={finish} />
+        : <Button label="Finish" accessibilityLabel={`Finish now, with ${plural(draft.done.length + 1, "rating", "ratings")}`} kind="soft" haptic="success" onPress={finish} />}
       {save}
     </ButtonRow>
   );

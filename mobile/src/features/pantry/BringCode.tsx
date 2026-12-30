@@ -2,11 +2,12 @@ import * as Clipboard from "expo-clipboard";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, TextInput, View } from "react-native";
 
-import { hasProgress, plural, restoreProgress, stats } from "@/core/index.ts";
+import { goView, hasProgress, plural, restoreProgress, stats } from "@/core/index.ts";
 import { feel } from "@/lib/feel";
 import { goBack } from "@/lib/nav";
 import { useDoubleTapGuard } from "@/lib/useDoubleTapGuard";
-import { act, getState, useAppState } from "@/store/store";
+import { halfWords } from "@/store/kitchenRules";
+import { act, getState, halfMadeNow, useAppState } from "@/store/store";
 import { corner, radius, size, space, type, usePalette } from "@/theme";
 import { Button, Display, Notice, Txt } from "@/ui";
 import { Steps } from "./Steps";
@@ -44,7 +45,8 @@ export function BringCode({ first, onDone }: { first: boolean; onDone: () => voi
     // Worked out on the newest state, not the one this screen was drawn with.
     const done = restoreProgress(getState(), raw);
     if (!done) return;
-    act(() => done.state);
+    // The code has other amounts, and this page has said that what is part way starts over.
+    act(() => goView(done.state, "pick"));
     feel.success();
     const n = stats(done.state).cups;
     AccessibilityInfo.announceForAccessibility("Your progress is here");
@@ -67,7 +69,7 @@ export function BringCode({ first, onDone }: { first: boolean; onDone: () => voi
 
   if (found?.ok) {
     const here = stats(S).cups, after = restoreProgress(S, raw);
-    const sum = after ? stats(after.state).cups : here;
+    const sum = after ? stats(after.state).cups : here, half = halfMadeNow();
     return (
       <View style={{ gap: space.xl }}>
         <View style={{ gap: space.sm }}>
@@ -78,6 +80,7 @@ export function BringCode({ first, onDone }: { first: boolean; onDone: () => voi
           ? <Notice kind="warn" title={here ? `You already have ${plural(here, "drink", "drinks")} here` : "You already have progress here"}
               text={`${sum === here ? "All the drinks in this code are here already, so nothing is counted twice." : `They stay. Together that makes ${plural(sum, "drink", "drinks")}.`} **Your pantry, equipment and drink settings are replaced** by the ones in the code.`} />
           : <Notice kind="warn" title="Your settings will change" text="**Your pantry, equipment and drink settings are replaced** by the ones in the code." />)}
+        {half.length > 0 && <Notice kind="warn" title="What you are making starts over" text={`The amounts in the code may be different, so this starts again from step 1: **${halfWords(half)}**. Finish it first if the pot is on.`} />}
         <View style={{ gap: space.sm }}>
           <Button label={first ? "Bring it here" : "Add it to this phone"} icon="check" haptic="none" onPress={guard(bring)} />
           <Button kind="quiet" label="Use a different code" onPress={() => { setRaw(""); setTrouble(null); }} />

@@ -1,11 +1,10 @@
-import { Image } from "expo-image";
-import { memo, useEffect, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
 import type { DrinkId, Step } from "@/core/index.ts";
 import { useStill } from "@/lib/access";
-import { SceneArt, sceneName, shot, useLook } from "@/look";
+import { SceneArt } from "@/look";
 import { motion, out } from "@/theme";
 import type { RunningTimer } from "@/timer/clock";
 import { useTimerProgress } from "./useTimerProgress";
@@ -29,8 +28,8 @@ export function Picture({ shot: now, width, height }: { shot: Shot; width: numbe
   return (
     <View pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width, height, overflow: "hidden" }}>
       {layers.map((l, i) => (
-        <Dissolve key={l.id} first={i === 0} shot={l} onIn={() => setLayers((all) => (all[all.length - 1].id === l.id && all.length > 1 ? all.slice(-1) : all))}>
-          <Plate shot={l.id === now.id ? now : null} width={width} height={height} />
+        <Dissolve key={l.id} first={i === 0} onIn={() => setLayers((all) => (all[all.length - 1].id === l.id && all.length > 1 ? all.slice(-1) : all))}>
+          {(ready) => <Plate shot={l.id === now.id ? now : null} width={width} height={height} onReady={ready} />}
         </Dissolve>
       ))}
     </View>
@@ -38,37 +37,34 @@ export function Picture({ shot: now, width, height }: { shot: Shot; width: numbe
 }
 
 /** `shot` is null for a step that has been left: it stays as it was. */
-const Plate = memo(function Plate({ shot: now, width, height }: { shot: Shot | null; width: number; height: number }) {
+const Plate = memo(function Plate({ shot: now, width, height, onReady }: { shot: Shot | null; width: number; height: number; onReady: () => void }) {
   const kept = useRef(now);
   if (now) kept.current = now;
   const { step, drink, timer } = kept.current!;
   const at = useTimerProgress(timer);
-  return <SceneArt scene={step.a} options={step.o} drink={drink} progress={step.timer ? at : null} width={width} height={height} foot={0} />;
+  return <SceneArt scene={step.a} options={step.o} drink={drink} progress={step.timer ? at : null} width={width} height={height} foot={0} onReady={onReady} />;
 }, (a, b) => (!b.shot || (a.shot?.id === b.shot.id && a.shot.timer?.endAt === b.shot.timer?.endAt && a.shot.step === b.shot.step)) && a.width === b.width && a.height === b.height);
 
-/** Comes in once its picture has been decoded, so nothing flashes, or after a moment if nobody says so. */
-function Dissolve({ first, shot: { step, drink }, onIn, children }: { first: boolean; shot: Shot; onIn: () => void; children: ReactNode }) {
-  const look = useLook().id, still = useStill();
+/** Comes in once its picture can be drawn, so nothing flashes, or after a moment if nobody says so. The next step's picture is ready before Next is pressed. */
+function Dissolve({ first, onIn, children }: { first: boolean; onIn: () => void; children: (ready: () => void) => ReactNode }) {
+  const still = useStill();
   const at = useSharedValue(first ? 1 : 0);
   const done = useRef(onIn);
   useEffect(() => { done.current = onIn; });
+  const begun = useRef(first), over = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const begin = useCallback(() => {
+    if (begun.current) return;
+    begun.current = true;
+    const ms = still ? 0 : motion.dissolve;
+    at.value = ms ? withTiming(1, { duration: ms, easing: out }) : 1;
+    over.current = setTimeout(() => done.current(), ms + 60);
+  }, [at, still]);
+  const latest = useRef(begin);
+  useEffect(() => { latest.current = begin; });
   useEffect(() => {
-    if (first) return;
-    let begun = false, over: ReturnType<typeof setTimeout> | undefined;
-    const begin = () => {
-      if (begun) return;
-      begun = true;
-      const ms = still ? 0 : motion.dissolve;
-      at.value = ms ? withTiming(1, { duration: ms, easing: out }) : 1;
-      over = setTimeout(() => done.current(), ms + 60);
-    };
-    const { source } = shot(look, sceneName(step.a, step.o, drink));
-    if (source === null) begin(); else Image.loadAsync(source).then(begin, begin);
-    const late = setTimeout(begin, 300);
-    return () => { clearTimeout(late); clearTimeout(over); };
-    // Only once, when it arrives.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const late = setTimeout(() => latest.current(), 300);
+    return () => { clearTimeout(late); clearTimeout(over.current); };
   }, []);
   const show = useAnimatedStyle(() => ({ opacity: at.value }));
-  return <Animated.View style={[StyleSheet.absoluteFill, show]}>{children}</Animated.View>;
+  return <Animated.View style={[StyleSheet.absoluteFill, show]}>{children(begin)}</Animated.View>;
 }

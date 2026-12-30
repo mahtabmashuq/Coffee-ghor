@@ -10,20 +10,20 @@ def noi(p,s,oct=3,off=0):
     for i in range(oct): o+=a*map_coordinates(_v,((p*(2**i)*4+i*17.3)%64).T,order=1,mode='wrap'); a*=.5
     return o/1.3
 def sm(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
-C=dict(esp=(.115,.014,.003),long=(.40,.085,.012),crema=(.95,.42,.085),cmilk=(.80,.27,.055),mmilk=(.50,.135,.028),milk=(1.05,.86,.62),foam=(1.15,.98,.74),choc=(.045,.009,.004),
-       cremina=(1,.52,.15),dalg=(.98,.43,.095),lait=(.74,.265,.052),butter=(1.0,.47,.12),dark=(.24,.052,.014),cook=(1.0,.68,.38),toffee=(.50,.10,.010),groove=(.62,.27,.075),ice=(1.0,.78,.50),coco=(.16,.035,.010))
+C=dict(esp=(.115,.014,.003),long=(.25,.046,.007),crema=(.95,.42,.085),cmilk=(.80,.27,.055),mmilk=(.50,.135,.028),milk=(1.05,.86,.62),foam=(1.15,.98,.74),choc=(.045,.009,.004),
+       cremina=(1,.52,.15),dalg=(.98,.43,.095),lait=(.74,.265,.052),butter=(1.0,.47,.12),dark=(.24,.052,.014),cook=(1.0,.68,.38),blk=(.045,.0050,.0012),blk2=(.075,.0095,.0018),gold=(1.10,.56,.150),pale=(1.0,.47,.135),tea=(.46,.122,.021),mmoc=(.56,.165,.033),chm=(.34,.080,.017),toffee=(.50,.10,.010),groove=(.62,.27,.075),ice=(1.0,.78,.50),coco=(.16,.035,.010))
 # shape, width, height, layers bottom up (colour, share), fill
 V={
- 'moka':('cup',6.3,5.3,[('esp',.87),('crema',.13)],.80),
- 'italian':('mug',6.2,6.2,[('esp',.64),('cremina',.36)],.93),
- 'americano':('mug',7.5,9.6,[('long',.95),('crema',.05)],.90),
+ 'moka':('cup',6.3,5.3,[('blk',.86),('gold',.14)],.80),
+ 'italian':('mug',6.2,6.2,[('blk',.66),('cremina',.34)],.93),
+ 'americano':('mug',7.5,9.6,[('blk2',.93),('gold',.07)],.90),
  'cappuccino':('cup',9.4,7.6,[('esp',.33),('cmilk',.33),('foam',.34)],.97),
- 'latte':('mug',7.4,11.0,[('esp',.20),('cmilk',.66),('foam',.14)],.92),
+ 'latte':('mug',7.4,11.0,[('esp',.17),('pale',.66),('foam',.17)],.93),
  'flatwhite':('cup',8.7,6.5,[('esp',.40),('cmilk',.51),('foam',.09)],.90),
- 'mocha':('mug',7.7,9.8,[('choc',.15),('esp',.20),('cmilk',.48),('foam',.17)],.95),
- 'doodh':('belly',8.2,8.2,[('lait',.92),('foam',.08)],.93),
+ 'mocha':('mug',7.7,9.8,[('choc',.21),('esp',.16),('mmoc',.52),('foam',.11)],.93),
+ 'doodh':('belly',8.2,8.2,[('tea',.945),('foam',.055)],.91),
  'icedlatte':('glass',7.0,12.2,[('esp',.30),('cmilk',.18),('milk',.52)],.86),
- 'icedmocha':('glass',7.0,12.2,[('choc',.20),('esp',.20),('mmilk',.34),('milk',.26)],.86),
+ 'icedmocha':('glass',7.0,12.2,[('choc',.28),('chm',.28),('mmoc',.11),('milk',.33)],.86),
  'dalgona':('glass',7.6,10.6,[('milk',.74),('dalg',.26)],.97),
  'fbutterscotch':('soda',7.7,12.0,[('butter',1)],.95),
  'fdarkchoc':('soda',7.7,12.0,[('dark',1)],.95),
@@ -146,6 +146,22 @@ def crumbs(o,n,R,rn,m,size=(.10,.32),bias=1):
         s=rn.uniform(*size); v=[(rn.uniform(.6,1.1)*s*x,rn.uniform(.6,1.1)*s*y,rn.uniform(.5,.9)*s*z) for x,y,z in ((1,0,0),(0,1,0),(-1,0,0),(0,-1,0),(0,0,1),(0,0,-1),(.7,.7,.4),(-.7,.6,-.4))]
         import bmesh; bm=bmesh.new(); [bm.verts.new(q) for q in v]; bmesh.ops.convex_hull(bm,input=bm.verts); me=bpy.data.meshes.new('cr'); bm.to_mesh(me); bm.free(); q=link(bpy.data.objects.new('cr',me)); me.materials.append(m); q.location=h+nn*s*.3; q.rotation_euler=(rn.random()*6,rn.random()*6,rn.random()*6); P.append(q)
     return P
+def shave(c,P,n,R,rn):
+    ch=principled('shave',(.050,.016,.008),rough=.35,coat=.3); xy=[]
+    for i in range(n): a=rn.uniform(0,6.283); r=R*rn.random()**.6; xy.append((r*math.cos(a),r*math.sin(a)))
+    for h,nn in drop(c,xy):
+        if h is None: continue
+        l=rn.uniform(.35,.75); k=rn.uniform(.5,1.4); pts=[(l*math.sin(k*s)/k,0,l*(1-math.cos(k*s))/k*.6) for s in np.linspace(-1,1,9)]; g=tubemesh('sh',pts,[.05+.10*(1-s*s) for s in np.linspace(-1,1,9)],ch,n=8); g.scale=(1,1.9,.6); g.location=h+nn*.04; q_=nn.to_track_quat('Z','Y').to_euler(); g.rotation_euler=(q_.x,q_.y,rn.random()*6.28); P.append(g)
+def broken(loc,rot,R,cuts):
+    """a piece of the cookie: cuts are (point, normal), the side the normal points to is gone"""
+    import bmesh; e=cookie((0,0,0),(0,0,0),R=R); bpy.context.view_layer.update()
+    for q in [o for o in bpy.data.objects if o.parent==e]:
+        b=bmesh.new(); b.from_mesh(q.data); b.transform(q.matrix_local); 
+        for co,no in cuts:
+            r=bmesh.ops.bisect_plane(b,geom=b.verts[:]+b.edges[:]+b.faces[:],plane_co=co,plane_no=no,clear_outer=True); ed=[g for g in r['geom_cut'] if isinstance(g,bmesh.types.BMEdge)]
+            if ed: bmesh.ops.holes_fill(b,edges=ed,sides=0)
+        q.location=(0,0,0); q.rotation_euler=(0,0,0); b.to_mesh(q.data); b.free()
+    e.location=loc; e.rotation_euler=rot; return e
 def drink(kind,loc=(0,0,0),turn=0,scale=1,emit=1.3,handle=True,straw_=True,glass=True,extras=True):
     shape,W,H,lay,fill=V[kind]; R=W/2; e=bpy.data.objects.new('dr_'+kind,None); link(e); P=[]; gm=glassmat(); rn=random.Random(IDS.index(kind)+4)
     fo,fi=profile(shape,W,H); ro,ri=fo[-1][0],fi[-1][0]
@@ -160,15 +176,16 @@ def drink(kind,loc=(0,0,0),turn=0,scale=1,emit=1.3,handle=True,straw_=True,glass
     for i,(c,s) in enumerate(lay):
         s/=tot; a,b=z,z+s; k=min(.05 if not iced else .035,s*.42); st+=[a+(k if i else 0),b-(k if i<len(lay)-1 else 0)]; cs+=[C[c]]*2; z=b
     cs=np.array(cs); col=np.stack([np.interp(u,st,cs[:,i]) for i in range(3)],-1); th=np.arctan2(p[:,1],p[:,0]); mixc=lambda col,c,a:col*(1-a[:,None])+np.array(c)*a[:,None]
-    if kind in('moka','italian','americano'): col*= (1+.55*sm(.55,0,u))[:,None]   # light pools at the foot of a black coffee
-    if kind=='doodh': col*=(1.05-.35*sm(.9,0,u))[:,None]
+    if kind in('moka','italian','americano'): col*= (1+2.4*sm(.42,0,u)**1.4)[:,None]   # light pools at the foot of a black coffee
+    if kind=='doodh': col*=(1.0+.12*sm(.6,0,u))[:,None]
     if kind=='italian': col=mixc(col,C['crema'],.55*sm(-.2,.8,noi(p,.35,3,4))*sm(.60,.68,u))
-    if kind=='americano': col=mixc(col,C['esp'],.35*sm(-.3,1,noi(p*[1,1,.4],.12,3,1)))
+    if 0: col=mixc(col,C['esp'],.35*sm(-.3,1,noi(p*[1,1,.4],.12,3,1)))
     drips=[]
-    if kind in('mocha','icedmocha'): drips=[(-2.45,.50,.17),(-1.72,.30,.15),(-1.05,.56,.17),(-.45,.36,.2),(-3.0,.4,.2),(.5,.6,.3),(1.4,.5,.3),(2.3,.6,.3)]; dc=C['choc']
-    if kind=='icedmocha': drips=[(-2.62,.34,.19),(-2.0,.55,.17),(-1.35,.30,.20),(-.75,.62,.18),(-.2,.4,.2)]+drips[5:]
+    if kind in('icedmocha','fdarkchoc'):  # chocolate coffee drawn up into the milk; ripples of cocoa in the frappe
+        q=np.stack([p[:,0],p[:,1],p[:,2]*.42],-1); d=np.stack([noi(q,.11,3,3),noi(q,.11,3,23),noi(q,.11,3,43)],-1); w=noi(q+d*1.7,.13,3,5)
+        if kind=='icedmocha': col=mixc(col,C['chm'],.92*sm(.25,.75,w)*sm(.99,.62,u)*sm(.30,.5,u)); 
+        else: col=mixc(col,C['choc'],.80*np.exp(-((w-.3)/.24)**2)); col=mixc(col,(.42,.105,.024),.6*sm(.7,1.5,w))
     if kind=='fbutterscotch': drips=[(-2.5,.80,.17),(-2.02,.46,.20),(-1.50,.90,.15),(-1.05,.58,.20),(-.55,.80,.17),(-3.0,.5,.2),(.3,.7,.3),(1.2,.6,.3),(2.1,.8,.3)]; dc=C['toffee']
-    if kind=='fdarkchoc': drips=[(-2.4,.55,.2),(-1.75,.85,.16),(-1.15,.48,.22),(-.6,.75,.17),(-2.95,.5,.2),(.3,.6,.3),(1.4,.5,.3)]; dc=C['choc']
     for a0,ln,w in drips:
         d=np.angle(np.exp(1j*(th-a0-.10*np.sin(p[:,2]*.9+a0*5)-.05*np.sin(p[:,2]*2.3+a0)))); s=(lv-p[:,2])/L; ww=w*(.55+.45*sm(ln*.55,0,s)); ww=np.where(s>ln-.09,np.maximum(ww,w*.9)*np.sqrt(np.clip(1-((s-(ln-.05))/.05)**2,0,1)),ww); col=mixc(col,dc,sm(1.12,.86,np.abs(d)/np.maximum(ww,1e-4))*(s<ln+.02))
     if drips: col=mixc(col,dc,sm(.055,.03,(lv-p[:,2])/L+.02*noi(p,.4,2,3)) if kind in FR else 0*u)
@@ -196,8 +213,7 @@ def drink(kind,loc=(0,0,0),turn=0,scale=1,emit=1.3,handle=True,straw_=True,glass
         if kind=='cappuccino': P.append(dome(ri-.04,lv-.02,1.25,cm('fo',.62,.25),lambda q:dust(q,np.array(C['foam']),C['coco'],R=3.6,dens=-.12),seed=2,rough=.13))
         if kind=='italian': P.append(dome(ri-.04,lv-.02,.85,cm('fo',.75,.1),lambda q:np.array(C['cremina'])*(1-.25*sm(0,1,noi(q,.5,3,2)))[:,None],seed=4,rough=.08,peaks=.10))
         if kind=='mocha':
-            c=swirl(ri*.96,lv+.30,2.7,cm('cr',.42),turns=2.2,seed=.6); P.append(c)
-            creampaint(c,9,.13,48,C['foam'],C['groove'],lambda q,col:col*(1-(a:=.88*sm(.1,.7,noi(q,1.1,2,3)+.35*sm(lv+.6,lv+2.2,q[:,2])-.05)[:,None]))+np.array(C['coco'])*a)
+            c=dome(ri-.04,lv-.02,.42,cm('fo',.60,.12),lambda q:dust(q,np.array(C['foam']),C['coco'],R=3.3,dens=-.02,seed=9),seed=6,rough=.05); P.append(c); shave(c,P,15,ri*.62,rn)
         if kind in('latte','flatwhite','doodh'): P.append(dome(ri-.04,lv-.02,.30,cm('fo',.6,.12),np.array(C['foam'])*(1 if kind!='doodh' else .85),seed=6,rough=.05))
         if kind=='dalgona':
             c=swirl(ri*.96,lv-.30,3.3,cm('dg',.72,.0),turns=2.3,lobes=5,amp=.07,fat=.96,seed=2.4); q=verts(c); d=np.stack([noi(q,.30,2,5+i*9) for i in range(3)],-1); q=q+d*.09; c.data.vertices.foreach_set('co',q.ravel()); creampaint(c,5,0,48,C['dalg'],(.34,.085,.014)); P.append(c)
@@ -211,13 +227,9 @@ def drink(kind,loc=(0,0,0),turn=0,scale=1,emit=1.3,handle=True,straw_=True,glass
                         t=i/259; y=-ri*.95+2*ri*.95*t; xy.append((ri*.86*math.sin(t*2*math.pi*3.2+sd)*math.sqrt(max(0,1-(y/ri)**2)),y) if not sd else (y,ri*.82*math.sin(t*2*math.pi*3.4)*math.sqrt(max(0,1-(y/ri)**2))))
                     pts=[h for h,_ in drop(c,xy) if h is not None]; pts=np.array(pts); pts[:,2]=gaussian_filter(np.maximum(pts[:,2],gaussian_filter(pts[:,2],2)),1.2); P.append(tubemesh('sauce',pts,[.15+.05*math.sin(i*.21) for i in range(len(pts))],sa,n=14))
             if kind=='fdarkchoc':
-                ch=principled('shave',(.050,.016,.008),rough=.35,coat=.3); xy=[]
-                for i in range(46): a=rn.uniform(0,6.283); r=ri*.9*rn.random()**.6; xy.append((r*math.cos(a),r*math.sin(a)))
-                for h,nn in drop(c,xy):
-                    if h is None: continue
-                    l=rn.uniform(.45,1.15); k=rn.uniform(.5,1.4); pts=[(l*math.sin(k*s)/k,0,l*(1-math.cos(k*s))/k*.6) for s in np.linspace(-1,1,9)]; g=tubemesh('sh',pts,[.05+.10*(1-s*s) for s in np.linspace(-1,1,9)],ch,n=8); g.scale=(1,1.9,.6); g.location=h+nn*.10; q_=nn.to_track_quat('Z','Y').to_euler(); g.rotation_euler=(q_.x,q_.y,rn.random()*6.28); P.append(g)
+                shave(c,P,46,ri*.9,rn)
             if kind=='fcookies':
-                cr=principled('crumb',(.028,.010,.006),rough=.7); P+=crumbs(c,95,ri*.98,rn,cr); P.append(cookie((-1.35,-.35,lv+3.7),(math.radians(80),math.radians(14),math.radians(-46)),R=2.1))
+                cr=principled('crumb',(.028,.010,.006),rough=.7); P+=crumbs(c,95,ri*.98,rn,cr); P.append(broken((-1.25,-.35,lv+3.15),(math.radians(80),math.radians(26),math.radians(-24)),2.0,[((0,-.15,0),(.12,-1,.05))])); P.append(broken((.55,-1.45,lv+2.35),(math.radians(62),math.radians(-38),math.radians(20)),1.9,[((0,.2,0),(.2,-1,0)),((.1,0,0),(1,.35,0))]))
         if straw_ and kind in FR+('icedlatte','icedmocha'):
             P.append(straw(lv-2.5 if kind not in FR else lv+.2,H+(6.4 if kind in FR else 4.6),principled('straw',(.055,.026,.014),rough=.3,metal=.6,coat=.4),x0=.8,x1=3.1,y=1.1))
     if handle and shape in('cup','mug','belly') and glass:

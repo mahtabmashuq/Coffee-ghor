@@ -2,6 +2,7 @@ import { View } from "react-native";
 
 import { LEVELS, SPECIAL_XP, stats } from "@/core/index.ts";
 import { toNextLevel } from "@/features/learn/words.ts";
+import { LiveTimer } from "@/features/LiveTimer";
 import { useAppState } from "@/store/store";
 import { space } from "@/theme";
 import { Bar, Figure, Group, Header, Icon, Row, Screen, Tag, Txt } from "@/ui";
@@ -18,6 +19,7 @@ export default function HowXpWorks() {
   const s = stats(useAppState());
   return (
     <Screen sheet header={<Header title="How XP works" backIcon="x" />} contentStyle={{ gap: space.xl }}>
+      <LiveTimer sheet />
       <View style={{ gap: space.md }}>
         <View accessible accessibilityLabel={`${s.xp} XP. ${s.level}. ${toNextLevel(s)}`}>
           <Figure max={84}>{String(s.xp)}</Figure>

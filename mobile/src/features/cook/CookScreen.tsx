@@ -1,8 +1,8 @@
 import { useKeepAwake } from "expo-keep-awake";
 import { router, useFocusEffect, useIsFocused, useNavigation } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
-import { AccessibilityInfo, BackHandler, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import { AccessibilityInfo, BackHandler, Platform, ScrollView, StyleSheet, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { GestureDetector, usePanGesture, type PanGestureActiveEvent } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
@@ -11,17 +11,20 @@ import { buildSteps, cookView, finishDrink, goView, moveStep, plan, recipeById, 
 import { useStill } from "@/lib/access";
 import { feel } from "@/lib/feel";
 import { cover, finishName, FootArt, Grain, prefetchArt, sceneName, shot, useLook } from "@/look";
+import { forgetArt } from "@/look/pictures";
 import { openDrink } from "@/store/places";
 import { setRound, useRound } from "@/store/rounds";
 import { act, actRewarded, getState, useAppState } from "@/store/store";
 import { clear, corner, ease, motion, radius, size, space, spring, usePalette } from "@/theme";
+import type { RunningTimer } from "@/timer/clock";
+import { stepOf, titleOf } from "@/timer/names";
 import { useTimer } from "@/timer/TimerProvider";
-import { Bar, Button, Display, IconButton, On, Segmented, Txt, toast, useScreenInsets, useTextScale } from "@/ui";
-import { pictureHeight, SHAPE, slideOf, twoPanes } from "./layout";
+import { Bar, Button, Display, Icon, IconButton, On, Press, Segmented, Txt, toast, useControlFill, useScreenInsets, useTextScale } from "@/ui";
+import { leastPicture, pictureHeight, roomy, SHAPE, slideOf, twoPanes } from "./layout";
 import { Picture, type Shot } from "./Picture";
 import { nextPot, nextStop, titleIn, type Stop } from "./route";
 import { Slide } from "@/ui/Slide";
-import { StepText } from "./StepText";
+import { KeyLine, StepText } from "./StepText";
 import { TimerPanel } from "./TimerPanel";
 import { ForgotRow, TimerRow } from "./TimerRow";
 import { useHeight } from "./useHeight";
@@ -40,6 +43,21 @@ function toStep(S: State, step: number): State {
   }
   return next;
 }
+/** Where a timer's step is in this recipe now. People, sugar or the kitchen can have changed since it started. */
+function stepFor(S: State, timer: RunningTimer): number {
+  const at = stepOf(timer, { steps: buildSteps(S, recipeById(timer.drink as DrinkId)), lang: S.lang });
+  return at < 0 ? timer.step : at;
+}
+
+/** Moves a screen reader to the title of the step that has just come. One swipe on from there are the instructions. */
+function readFrom(view: ComponentRef<typeof View> | null): void {
+  if (!view) return;
+  if (Platform.OS === "web") {
+    const title = view as unknown as HTMLElement;
+    title.tabIndex = -1;
+    title.focus({ preventScroll: true });
+  } else AccessibilityInfo.sendAccessibilityEvent(view, "focus");
+}
 const cooking = (S: State, id: DrinkId): boolean => S.view === "cook" && S.drink === id;
 
 function StayAwake() {
@@ -50,6 +68,9 @@ function StayAwake() {
 
 /** A second tap on the last Next lands on Finish. Finish waits this long before it counts. */
 const SETTLE = 600;
+/** The second of two quick taps lands on a step nobody has read yet. For this long after a step has come, its buttons do nothing. A swipe is never a double tap. */
+const TAP = 400;
+
 export function CookScreen({ id }: { id: DrinkId }) {
   const live = useAppState();
   const { timer } = useTimer();
@@ -67,11 +88,13 @@ export function CookScreen({ id }: { id: DrinkId }) {
   useEffect(() => {
     if (!looking.current || !timer) return;
     looking.current = false;
-    if (timer.drink === id) act((s) => (cooking(s, id) ? toStep(s, timer.step) : s));
+    if (timer.drink !== id) return;
+    act((s) => (cooking(s, id) ? toStep(s, stepFor(s, timer)) : s));
+    setRound(id, getState().people, timer.round ?? 1);
   }, [timer, id]);
 
   // However the screen goes away, the next launch must not open the recipe again. The place is kept.
-  useEffect(() => () => { act((s) => (cooking(s, id) ? goView(s, "setup") : s)); }, [id]);
+  useEffect(() => () => { act((s) => (cooking(s, id) ? goView(s, "setup") : s)); forgetArt(); }, [id]);
 
   // While it slides or fades away the screen keeps showing its last step.
   const [last, setLast] = useState<State | null>(null);
@@ -98,7 +121,8 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
   const brews = useMemo(() => plan(S, recipe).brews, [S, recipe]), round = useRound(id, S.people);
   const at = { round, brews };
   const w = timerWords(S.lang), title = titleIn(step, at, S.lang);
-  const mine = timer && timer.drink === id && timer.step === index ? timer : null;
+  // The first pot's timer says nothing about the second pot.
+  const mine = timer && timer.drink === id && stepOf(timer, { steps, lang: S.lang }) === index && (timer.round ?? 1) === round ? timer : null;
   const other = timer && !mine ? timer : null;
   const progress = useTimerProgress(mine);
   const state = !mine ? "ready" : done ? "done" : "running";
@@ -106,6 +130,8 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
   /* ---------- Moving ---------- */
   const way = useRef<1 | -1 | 0>(0);
   const arrived = useRef(0);
+  const opened = useRef(Date.now());
+  const since = () => Date.now() - Math.max(arrived.current, opened.current);
   const leaving = useRef(false);
   /** The steps, by round, whose timer has been started. Then Next is the button to press, also after Stop. */
   const timed = useRef(new Set<string>());
@@ -132,7 +158,7 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
   }, [exit]));
 
   const finish = () => {
-    if (leaving.current || Date.now() - arrived.current < SETTLE) return;
+    if (leaving.current || since() < SETTLE) return;
     const F = finishDrink(getState());
     if (!F) return;
     leaving.current = true;
@@ -156,50 +182,60 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
     if (to.round !== round) setRound(id, S.people, to.round);
     act(() => next);
     // Its step has been seen, so a finished timer does not follow along. After the move, so the picture that goes stays full.
-    if (done && timer?.drink === id && timer.step === from.step) stop();
-    const view = cookView(next);
-    AccessibilityInfo.announceForAccessibility(`Step ${view.index + 1} of ${view.steps.length}. ${titleIn(view.step, { ...at, round: to.round }, next.lang)}`);
+    if (done && mine) stop();
     return true;
   };
+  const name = useRef<ComponentRef<typeof View>>(null);
+  useEffect(() => {
+    if (!arrived.current) return;
+    const id = setTimeout(() => readFrom(name.current), 100);
+    return () => clearTimeout(id);
+  }, [here]);
   /** Next, Back or a swipe. */
   const go = (by: 1 | -1): boolean => moveTo(nextStop(steps, index, by, at), by);
   // The last pot has no "brew again" step, so this one always has another pot after it.
   const again = step.a === "again" && round < brews;
-  const nextPotNow = () => { moveTo(nextPot(steps, at), -1); };
+  const nextPotNow = () => {
+    if (since() < TAP || !moveTo(nextPot(steps, at), -1)) return;
+    // The pot whose time was up is empty by now.
+    if (done && timer?.drink === id && steps[stepFor(S, timer)]?.a === "brew") stop();
+  };
+  const press = (by: 1 | -1) => { if (since() >= TAP) go(by); };
 
   /* ---------- The timer ---------- */
   const place = useMemo(() => {
     if (!other) return null;
-    const drink = recipeById(other.drink as DrinkId);
-    const spot = (other.drink === id ? steps : buildSteps(S, drink))[other.step];
-    // The kitchen may have changed since it started. Then only the drink is certain.
-    const name = spot?.timer ? spot.t.replace(/ \(1\/\d+\)$/, "") : null;
-    return other.drink === id ? name ?? recipe.name : [drink.name, name].filter(Boolean).join(": ");
-  }, [other, id, steps, S, recipe]);
+    const drink = recipeById(other.drink as DrinkId), { name } = drink;
+    const what = titleOf(other, { steps: other.drink === id ? steps : buildSteps(S, drink), lang: S.lang });
+    return other.drink === id ? what ?? name : [name, what].filter(Boolean).join(": ");
+  }, [other, id, S, steps]);
   /** The pot comes off at the first gurgle, mostly before five minutes. On every later step its timer is about a pot in the sink. */
-  const potOff = !!other && other.drink === id && steps[other.step]?.a === "brew" && (index > other.step || round > 1);
+  const potOff = !!other && other.drink === id && steps[stepFor(S, other)]?.a === "brew" && (round > (other.round ?? 1) || (round === (other.round ?? 1) && index > stepFor(S, other)));
   useTimerVoice(timer, left, done, mine ? title : place, S.lang);
 
   // Start and Stop are one button, so a double tap must not start a timer and stop it again.
   const pressed = useRef(0);
-  const once = () => { const t = Date.now(), ok = t - pressed.current > 500; if (ok) pressed.current = t; return ok; };
+  const once = () => { const t = Date.now(), ok = t - pressed.current > 500 && t - arrived.current >= TAP; if (ok) pressed.current = t; return ok; };
   const stopTimer = () => { if (once()) stop(); };
   const begin = (at: number, seconds: number) => {
     if (!once()) return;
     onMove();
     setForgot(null);
     if (other && !done) toast(w.otherStopped, { icon: "clock" });
-    start({ drink: id, step: at, seconds });
+    const titled = (lang: State["lang"]) => buildSteps(S, recipe, undefined, lang)[at].t;
+    start({ drink: id, step: at, seconds, round, title: { en: titled("en"), bn: titled("bn") } });
   };
   const startTimer = () => { if (step.timer) begin(index, step.timer); };
   const openTimer = () => {
-    if (!other || leaving.current) return;
+    if (!other || leaving.current || !once()) return;
     onMove();
     setForgot(null);
-    const drink = other.drink as DrinkId;
-    way.current = other.step < index ? -1 : 1;
+    const drink = other.drink as DrinkId, pot = other.round ?? 1;
+    way.current = drink === id && (pot === round ? stepFor(S, other) < index : pot < round) ? -1 : 1;
     arrived.current = Date.now();
-    act((s) => (drink === id ? toStep(s, other.step) : openDrink(s, drink, other.step)));
+    act((s) => (drink === id ? toStep(s, stepFor(s, other)) : openDrink(s, drink, stepFor(openDrink(s, drink), other))));
+    // The pot it was started for, which may not be the one you are on.
+    setRound(drink, getState().people, pot);
     if (drink !== id) { leaving.current = true; router.replace({ pathname: "/cook/[id]", params: { id: drink } }); }
   };
 
@@ -236,11 +272,29 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
   const half = Math.round(box.w / 2);
   const head = useHeight(), clock = useHeight(), row = useHeight(), text = useHeight(), foot = useHeight();
   // The foot of the page begins to fade in this far above the buttons.
-  const air = step.timer ? space.md : space.xl, end = 40;
-  const need = air + text.height + end;
-  const over = clock.height + row.height;
+  const end = 40;
+  const air = step.timer ? space.md : space.xl;
   const strip = Math.max(head.height, inset.top + 60);
-  const shown = wide ? box.h : pictureHeight({ width: box.w, height: box.h, head: strip, rest: over + need + foot.height, scale });
+  // A pot burns without the end of this step, so it has to be read without scrolling. When the words do not fit, the clock and the picture
+  // give up more. When that is not enough either, that one sentence stands above the others too. Found out once for a step on a screen:
+  // both change the sum they come from, and it would go back and forth.
+  const brewing = step.a === "brew", pinned = useHeight();
+  const spot = [here, box.w, box.h, scale, S.lang, !!other || !!forgot, done].join(" ");
+  const [fitted, setFitted] = useState({ spot: "", key: false });
+  const tight = fitted.spot === spot, key = tight && fitted.key;
+  useLayoutEffect(() => {
+    if (!step.timer || key || (tight && !brewing) || !(brewing || scale >= 1.4 || box.h < 700)) return;
+    const least = wide ? 0 : leastPicture({ height: box.h, head: Math.max(head.now(), inset.top + 60), scale, tight });
+    if (least + row.now() + clock.now() + air + text.now() + end + foot.now() > box.h + 1) setFitted({ spot, key: tight });
+  });
+  // The row about another pot gives way too, and is the first thing under the sentence. Not once it has something to say.
+  const yields = key && !!other && !done;
+  const below = clock.height + (yields ? 0 : row.height);
+  // Where hardly a line of the rest would be left to scroll in, it goes up with them.
+  const goes = key && box.h - (wide ? 0 : strip + 20) - below - pinned.height - foot.height < 96;
+  const need = air + text.height + end + (goes ? pinned.height : 0) + (yields ? row.height : 0);
+  const over = below + (key && !goes ? pinned.height : 0);
+  const shown = wide ? box.h : pictureHeight({ width: box.w, height: box.h, head: strip, rest: over + need + foot.height, scale, tight: tight && brewing });
   // It is always drawn whole, and the page lies over its lower part. So when its share changes, everything glides and nothing is cropped anew.
   const picture = wide ? { w: half, h: box.h } : { w: box.w, h: Math.max(Math.round(box.w > 500 ? Math.min(box.w * SHAPE, box.h * 0.475) : box.w * SHAPE), shown) };
   const centre = useMemo(() => {
@@ -264,6 +318,10 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
   const words = useRef<ComponentRef<typeof ScrollView>>(null);
   const cut = need > tall - over - foot.height + 1;
   useEffect(() => { if (cut) words.current?.flashScrollIndicators(); }, [cut, index]);
+  /** The step whose words have been scrolled. */
+  const [moved, setMoved] = useState<string | null>(null);
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => setMoved(e.nativeEvent.contentOffset.y > 8 ? here : null);
+  const more = cut && moved !== here;
 
   // The next picture is decoded before it is asked for.
   const after = nextStop(steps, index, 1, at);
@@ -279,6 +337,23 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
   const still: Shot = { id: here, step, drink: id, timer: mine };
   const dark = look.scheme === "dark" ? p.bg : p.ink;
   const timing = step.timer !== undefined;
+  // A tablet stands on the counter, further away than a phone is held.
+  const far = roomy(box.w, box.h, scale), most = timing ? (far ? 46 : tight ? 26 : 34) : far ? 52 : 42;
+  const sentence = key && (
+    <View {...pinned.props} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={goes ? { paddingBottom: space.lg } : [side, { paddingTop: space.xs, paddingBottom: space.sm }]}>
+      <View style={column}><KeyLine text={step.d} narrow={room < 300} /></View>
+    </View>
+  );
+
+  const about = (other && place) || forgot ? (
+    <View style={yields ? { paddingBottom: space.lg } : [side, { paddingTop: (wide ? inset.top : 0) + space.md, paddingBottom: space.xs }]}>
+      <View style={column}>
+        {other && place
+          ? <TimerRow left={left} done={done} place={place} lang={S.lang} width={room} potOff={potOff} onOpen={openTimer} onStop={stopTimer} />
+          : forgot && <ForgotRow seconds={forgot.seconds} lang={S.lang} onStart={() => begin(forgot.step, forgot.seconds)} />}
+      </View>
+    </View>
+  ) : null;
 
   const line = timing && <Bar progress={progress} flush over="art" height={8} style={{ position: "absolute", left: 0, right: 0, ...(wide ? { bottom: 0 } : { top: -8 }) }} />;
   return (
@@ -301,32 +376,26 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
             <View style={[StyleSheet.absoluteFill, { backgroundColor: p.bg }]}><Grain /></View>
             {!look.foot && <Melt wide={wide} />}
             {!wide && line}
-            <View {...row.props}>
-              {(other && place) || forgot ? (
-                <View style={[side, { paddingTop: (wide ? inset.top : 0) + space.md, paddingBottom: space.xs }]}>
-                  <View style={column}>
-                    {other && place
-                      ? <TimerRow left={left} done={done} place={place} lang={S.lang} width={room} potOff={potOff} onOpen={openTimer} onStop={stop} />
-                      : forgot && <ForgotRow seconds={forgot.seconds} lang={S.lang} onStart={() => begin(forgot.step, forgot.seconds)} />}
-                  </View>
-                </View>
-              ) : wide ? <View style={{ height: inset.top + space.md }} /> : null}
-            </View>
+            {!yields && <View {...row.props}>{about ?? (wide && <View style={{ height: inset.top + space.md }} />)}</View>}
+            {yields && wide && <View style={{ height: inset.top + space.md }} />}
             <View {...clock.props}>
               {timing && (
                 <TimerPanel
-                  total={mine?.total ?? step.timer!} state={state} left={left} ringing={ringing} lang={S.lang} width={room} side={side} screen={box.h}
+                  total={mine?.total ?? step.timer!} state={state} left={left} ringing={ringing} lang={S.lang} width={room} side={side} screen={box.h} max={far ? 140 : undefined} tight={tight}
                   onStart={startTimer} onStop={stopTimer}
                 />
               )}
             </View>
-            <ScrollView key={here} ref={words} style={{ flex: 1 }} contentContainerStyle={[side, { paddingTop: air, paddingBottom: foot.height + end }]} persistentScrollbar>
+            {!goes && sentence}
+            <ScrollView key={here} ref={words} onScroll={onScroll} scrollEventThrottle={100} style={{ flex: 1 }} contentContainerStyle={[side, { paddingTop: air, paddingBottom: foot.height + end }]} persistentScrollbar>
+              {goes && sentence}
+              {yields && <View {...row.props}>{about}</View>}
               <Animated.View style={[column, pulled]}>
                 <Slide x={way.current * 28}>
                   <View {...text.props} style={{ gap: timing ? space.xs : space.md }}>
-                    <Display max={timing ? 34 : 42} min={timing ? 23 : 31} lines={large ? 4 : 3}>{title}</Display>
-                    <StepText text={step.d} strong={step.a === "brew"} />
-                    {again && <Button label={w.skip(steps[index + 1]?.a === "milk")} kind="soft" iconAfter="next" onPress={() => go(1)} style={{ alignSelf: "flex-start", marginTop: space.md }} />}
+                    <Display ref={name} max={most} min={tight ? 21 : timing ? 23 : 31} lines={large ? 4 : 3} label={`Step ${index + 1} of ${steps.length}. ${title}${forgot ? `. ${w.forgot}` : ""}`}>{title}</Display>
+                    <StepText text={step.d} strong={brewing} points={far ? 26 : undefined} />
+                    {again && <Button label={w.skip(steps[index + 1]?.a === "milk")} kind="soft" iconAfter="next" onPress={() => press(1)} style={{ alignSelf: "flex-start", marginTop: space.md }} />}
                   </View>
                 </Slide>
               </Animated.View>
@@ -342,19 +411,35 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
       <View {...foot.props} pointerEvents="box-none" style={[side, { position: "absolute", left: wide ? half : 0, right: 0, bottom: 0, paddingTop: space.md, paddingBottom: Math.max(inset.bottom, space.lg) + space.xs }]}>
         <FootArt height={Math.max(wide ? 0 : 150, foot.height + 44)} />
         <On ground="foot">
+          {more && <More onPress={() => words.current?.scrollTo({ y: Math.max(80, tall - over - foot.height - 80), animated: !reduced })} />}
           <View style={[column, { flexDirection: "row", gap: space.sm }]}>
             {squeezed
-              ? <IconButton icon="back" label="Back" kind="soft" haptic="press" disabled={index === 0} onPress={() => go(-1)} style={{ width: size.button, height: "auto", minHeight: size.button, ...corner(radius.button) }} />
-              : <Button label="Back" kind="soft" icon="back" disabled={index === 0} onPress={() => go(-1)} />}
+              ? <IconButton icon="back" label="Back" kind="soft" haptic="press" disabled={index === 0} onPress={() => press(-1)} style={{ width: size.button, height: "auto", minHeight: size.button, ...corner(radius.button) }} />
+              : <Button label="Back" kind="soft" icon="back" disabled={index === 0} onPress={() => press(-1)} />}
             {again
               ? <Button label={w.pot(round + 1, brews)} icon={large || room < 340 ? undefined : "refresh"} accessibilityLabel={`Start brew ${round + 1} of ${brews}`} onPress={nextPotNow} style={{ flex: 1, minWidth: 0 }} />
-              : <Button label={last ? "Finish" : "Next"} kind={waiting ? "soft" : "primary"} icon={last ? "check" : undefined} iconAfter={last ? undefined : "next"} haptic={last ? "none" : "press"} onPress={last ? finish : () => go(1)} style={{ flex: 1, minWidth: 0 }} />}
+              : <Button label={last ? "Finish" : "Next"} kind={waiting ? "soft" : "primary"} icon={last ? "check" : undefined} iconAfter={last ? undefined : "next"} haptic={last ? "none" : "press"} onPress={last ? finish : () => press(1)} style={{ flex: 1, minWidth: 0 }} />}
           </View>
         </On>
       </View>
     </View>
   );
 }
+
+/** The words go on under the buttons. It stands over them, and goes when they are moved. */
+function More({ onPress }: { onPress: () => void }) {
+  const p = usePalette(), fill = p[useControlFill()];
+  return (
+    <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: "100%", marginBottom: -space.sm, height: size.touch, alignItems: "center" }}>
+      <Press haptic="none" feedback="dim" onPress={onPress} accessibilityLabel="Read the rest" style={{ width: size.touch, height: size.touch, alignItems: "center", justifyContent: "flex-end" }}>
+        <View style={{ width: MORE, height: MORE, ...corner(MORE / 2), backgroundColor: p.bg }}>
+          <View style={{ flex: 1, ...corner(MORE / 2), backgroundColor: fill, alignItems: "center", justifyContent: "center", transform: [{ rotate: "90deg" }] }}><Icon name="next" size={20} fixed /></View>
+        </View>
+      </Press>
+    </View>
+  );
+}
+const MORE = 32;
 
 /** Over the picture: the way out, which recipe and how far, and the language of the steps. */
 function Top({ drink, people, index, total, pot, lang, width, onExit }: { drink: string; people: number; index: number; total: number; pot: string | null; lang: State["lang"]; width: number; onExit: () => void }) {

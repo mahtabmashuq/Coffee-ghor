@@ -8,11 +8,25 @@ const RING = "timer_ring.wav";
 const AGAIN = 45_000;
 const native = Platform.OS !== "web";
 
-// While the app is open it rings and shows the timer itself, so the banner stays away.
+const isTimer = (n: Notifications.Notification): boolean => String(n.request.content.data?.url).startsWith("/cook/");
+
+// While the app is open an iPhone rings and shows the timer itself, so the banner stays away. Android has to ring here too:
+// the app's own sound follows the media volume, which is often down, and only the alert plays as an alarm. It plays through
+// its channel only when it also shows itself.
 if (native) {
   Notifications.setNotificationHandler({
-    handleNotification: async () => ({ shouldPlaySound: false, shouldSetBadge: false, shouldShowBanner: false, shouldShowList: false }),
+    handleNotification: async (n) => {
+      const ring = Platform.OS === "android" && isTimer(n);
+      return { shouldPlaySound: ring, shouldSetBadge: false, shouldShowBanner: ring, shouldShowList: ring };
+    },
   });
+}
+
+/** Someone tapped a timer's alert. Returns what to do to stop listening. */
+export function onAlertTap(run: () => void): () => void {
+  if (!native) return () => {};
+  const sub = Notifications.addNotificationResponseReceivedListener((r) => { if (isTimer(r.notification)) run(); });
+  return () => sub.remove();
 }
 
 let ready: Promise<boolean> | null = null;
@@ -95,6 +109,11 @@ export async function cannotRing(): Promise<boolean> {
 export async function mayBeLate(): Promise<boolean> {
   if (Platform.OS !== "android") return false;
   try { return !(await Notifications.getExactAlarmPermissionsAsync()).granted; } catch { return false; }
+}
+
+/** True when the alert itself rings while the app is open, as an alarm and on time. Then the app's own sound would only be an echo. */
+export async function ringsItself(): Promise<boolean> {
+  return Platform.OS === "android" && !(await cannotRing()) && !(await mayBeLate());
 }
 
 /** What stops a timer from ringing on time. "off" comes first: with alerts off, exact alarms change nothing. */

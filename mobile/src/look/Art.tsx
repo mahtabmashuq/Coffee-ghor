@@ -11,7 +11,7 @@ import { On } from "@/ui/tone";
 import { art, type ArtName } from "./art.gen";
 import { Grain } from "./Grain";
 import { looks, type LookId } from "./looks";
-import { cover, sceneName, shot, thingName } from "./pictures";
+import { cover, heldArt, sceneName, shot, thingName } from "./pictures";
 import { useLook } from "./state";
 
 const FOOT_GRAIN = [0.3, 0.6, 0.9];
@@ -33,6 +33,8 @@ export type HeroArtProps = {
   label?: string;
   /** Another look than the one on screen, for the picker. */
   look?: LookId;
+  /** The picture can be drawn now. Keep it the same function. */
+  onReady?: () => void;
   style?: StyleProp<ViewStyle>;
   /** Words and buttons on the picture. */
   children?: ReactNode;
@@ -44,7 +46,7 @@ export const HeroArt = memo(function HeroArt(props: HeroArtProps) {
 });
 
 /** The frame every large picture shares: it measures itself, keeps the last picture until the next one is there, and fades its foot. */
-function Film({ name, id, height, width: known, foot = 60, shade = 0, focus, label, look: other, style, children, over }: HeroArtProps & { id: string; over?: (name: ArtName, look: LookId, box: Box) => ReactNode }) {
+function Film({ name, id, height, width: known, foot = 60, shade = 0, focus, label, look: other, onReady, style, children, over }: HeroArtProps & { id: string; over?: (name: ArtName, look: LookId, box: Box) => ReactNode }) {
   const p = usePalette();
   const now = useLook();
   const look = other ?? now.id;
@@ -65,7 +67,7 @@ function Film({ name, id, height, width: known, foot = 60, shade = 0, focus, lab
     >
       {layers.map((l, i) => (
         <Layer key={l.key} first={i === 0} still={still} onIn={() => setLayers((all) => (all[all.length - 1].key === l.key && all.length > 1 ? all.slice(-1) : all))}>
-          {(ready) => (<><Still shot={{ ...shot(l.look, l.name), ...(focus && { focus }) }} box={box} onReady={ready} />{over?.(l.name, l.look, box)}</>)}
+          {(ready) => (<><Still shot={{ ...shot(l.look, l.name), ...(focus && { focus }) }} box={box} onReady={() => { ready(); onReady?.(); }} />{over?.(l.name, l.look, box)}</>)}
         </Layer>
       ))}
       {shade > 0 && <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, height: shade, backgroundImage: `linear-gradient(to bottom, ${p.veil}, ${clear(p.onPrimary)})` }} />}
@@ -97,8 +99,16 @@ function Layer({ first, still, onIn, children }: { first: boolean; still: boolea
 /** One picture, cropped. */
 function Still({ shot: s, box, onReady }: { shot: ReturnType<typeof shot>; box: Box; onReady?: () => void }) {
   const { left, top, width, height } = cover(box.w, box.h, s);
+  // Chosen once: another source for the same picture would decode it again.
+  const [ready] = useState(() => ({ of: s.source, ref: heldArt(s.source) }));
+  const kept = ready.of === s.source ? ready.ref : null;
+  // iPhone draws a decoded picture at once and never says so.
+  const at = useRef(onReady);
+  useEffect(() => { at.current = onReady; });
+  const now = kept !== null || s.source === null;
+  useEffect(() => { if (now) at.current?.(); }, [now]);
   if (s.source === null) return null;
-  const picture = <Image key="picture" source={s.source} contentFit="fill" transition={0} onLoad={onReady} accessible={false} style={{ position: "absolute", left, top, width, height }} />;
+  const picture = <Image key="picture" source={kept ?? s.source} contentFit="fill" transition={0} onLoad={onReady} accessible={false} style={{ position: "absolute", left, top, width, height }} />;
   // Wider than the picture: its edges go on to both sides, mirrored so that nothing starts at the seam, and stretched so that only wall and table are in them.
   const wide = left > 0, long = width * Math.max(3, left / (width * 0.08));
   const side = { position: "absolute", top, width: long, height, transform: [{ scaleX: -1 }] } as const;

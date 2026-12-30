@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 
+import { LiveTimer, useLiveTimer } from "@/features/LiveTimer";
 import { useLook } from "@/look";
 import { ArtWords, HeroArt, useArtHeight } from "@/look/Art";
 import { space } from "@/theme";
-import { Display, Screen, useScreenInsets } from "@/ui";
+import { Display, Screen, useScreenInsets, useTextScale } from "@/ui";
 
 /** How far down the picture cream words can be read, 4.5 to 1, with the shade over it: under this it turns to the colour of the page. */
 const READ = 0.56;
@@ -24,10 +25,12 @@ export function TabPage({ title, art, words, children }: Props) {
   const top = useScreenInsets().top + space.lg;
   const least = Math.min(280, useArtHeight(236));
   const [tall, setTall] = useState(0);
+  // Large words would push a running timer off the glass. Then only the name comes before it.
+  const large = useTextScale() >= 1.4, after = !!useLiveTimer() && large;
   const head = (
     <View onLayout={photo ? (e) => setTall(e.nativeEvent.layout.height) : undefined} style={{ gap: space.xs }}>
       <Display max={66}>{title}</Display>
-      {words}
+      {!after && words}
     </View>
   );
   const height = Math.max(least, Math.ceil((top + tall) / READ));
@@ -37,6 +40,8 @@ export function TabPage({ title, art, words, children }: Props) {
       contentStyle={{ gap: space.xxl, paddingTop: photo ? 0 : space.xl }}
     >
       {!photo && head}
+      <LiveTimer />
+      {after && <View>{words}</View>}
       {children}
     </Screen>
   );

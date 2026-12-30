@@ -1,7 +1,8 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, BackHandler, View } from "react-native";
+import { AccessibilityInfo, BackHandler, View, useWindowDimensions } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GRINDERS, RECIPES, finishSetup, missing, recipe, selectDrink, setGrinderType, setupView, type DrinkId, type GrinderType, type Recipe, type SceneId, type State } from "@/core/index.ts";
 import { LangSwitch } from "@/features/LangSwitch";
@@ -44,8 +45,11 @@ export default function Welcome() {
   const pages = first ? FIRST : AGAIN;
   const [at, setAt] = useState(0), page = pages[at];
   const scroll = useRef<ScreenScroll>(null);
-  const look = useLook(), still = useStill(), large = useTextScale() >= 1.4;
-  const tall = useArtHeight(large ? 380 : 520), low = useArtHeight(large ? 170 : 270), melts = !look.foot;
+  const look = useLook(), still = useStill(), inset = useSafeAreaInsets(), large = useTextScale() >= 1.4;
+  const window = useWindowDimensions(), small = window.height < 700, tall = useArtHeight(!large ? 520 : small ? 260 : 380), melts = !look.foot;
+
+  // On a small phone the picture gives its room to the answers: one that is out of sight looks like one that is not there.
+  const low = useArtHeight(small ? 120 : large ? 170 : 270);
 
   // The next question has its button in the same place, so a double tap would skip it unread.
   const next = () => moveOnce(() => { setAt(at + 1); AccessibilityInfo.announceForAccessibility(TITLES[pages[at + 1]]); });
@@ -74,7 +78,7 @@ export default function Welcome() {
     const name = <Display max={64}>Coffee Ghor</Display>;
     return (
       <Screen
-        scrollRef={scroll} hero={<HeroArt name="home-cappuccino" height={tall} foot={90}>{above && !large && <ArtWords top={tall * 0.15}>{name}</ArtWords>}</HeroArt>}
+        scrollRef={scroll} hero={<HeroArt name="home-cappuccino" height={tall} foot={90}>{above && !large && <ArtWords top={window.width > 500 ? inset.top + space.xxl : tall * 0.15}>{name}</ArtWords>}</HeroArt>}
         contentStyle={{ gap: space.lg, marginTop: !above ? -tall * 0.21 : large ? -tall * 0.1 : -space.xxxl }}
         footer={<><Button label="Set up my kitchen" onPress={next} />{!large && web}</>}
       >
@@ -124,9 +128,9 @@ export default function Welcome() {
       key="ask" scrollRef={scroll} hero={hero} header={top}
       footer={page === "drink" ? <Button kind="soft" haptic="none" label={`See all ${RECIPES.length} drinks`} onPress={() => leave()} />
         : page === "ready" ? <Button label="Done" icon="check" onPress={() => goBack()} /> : go}
-      contentStyle={{ marginTop: melts ? -space.xl : space.lg }}
+      contentStyle={{ marginTop: !melts ? space.lg : small ? 0 : -space.xl }}
     >
-      <Animated.View key={page} entering={fade} style={{ gap: space.xl }}>
+      <Animated.View key={page} entering={fade} style={{ gap: small ? space.lg : space.xl }}>
         {title}
         {page === "pot" && <>
           <MokaPicker />

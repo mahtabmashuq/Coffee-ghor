@@ -16,8 +16,8 @@ export default function Tabs() {
   const ios = Platform.OS === "ios";
   const quiet = ios ? both("quiet") : p.muted, chosen = ios ? both("chosen") : bar[scheme].chosen;
   const label = { fontFamily: fonts.semi, fontSize: 12 };
-  // <Screen> adds the insets on iPhone itself, so the system must not add them again.
-  const item = { disableAutomaticContentInsets: ios };
+  // <Screen> adds the insets on iPhone itself, so the system must not add them again. Before iOS 26 the bar would lose its background over the end of a page.
+  const item = { disableAutomaticContentInsets: ios, disableTransparentOnScrollEdge: true };
   return (
     <InTabs value>
       <NativeTabs

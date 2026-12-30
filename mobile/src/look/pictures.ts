@@ -1,4 +1,4 @@
-import { Image } from "expo-image";
+import { Image, type ImageRef } from "expo-image";
 
 import { recipeById, type DrinkId, type PantryId, type SceneId, type SceneOptions } from "@/core/index.ts";
 import { art, type ArtName } from "./art.gen";
@@ -34,20 +34,32 @@ export function sceneName(scene: SceneId, options: SceneOptions | undefined, dri
   return scene === "serve" ? `recipe-${drink}` : scene === "water" && options?.cold ? "scene-water-cold" : `scene-${scene}`;
 }
 
+/** Drinks that look like no other from above. */
+const OWN_FINISH: Partial<Record<DrinkId, ArtName>> = { dalgona: "finish-whipped", fdarkchoc: "finish-darkchoc", fcookies: "finish-cookies" };
 /** The picture for a finished drink, from above. */
 export function finishName(drink: DrinkId): ArtName {
-  const r = recipeById(drink);
-  return r.frappe ? "finish-frappe" : r.ice ? "finish-iced" : r.milk ? "finish-foam" : "finish-crema";
+  const r = recipeById(drink), own = OWN_FINISH[drink];
+  return own ? own : r.frappe ? "finish-frappe" : r.ice ? "finish-iced" : r.milk ? "finish-foam" : "finish-crema";
 }
 export const thingName = (id: PantryId): ArtName => `ing-${id}`;
 
-const asked = new Set<number>();
-/** Decodes pictures that are about to be needed, such as the next step's. Asking twice costs nothing. */
+/** Decoded pictures that are kept until they are drawn. A large one takes about 6 MB, so there are never more than this. */
+const KEEP = 3;
+/** The oldest first. Null while it is being decoded. */
+const held = new Map<number, ImageRef | null>();
+/** Decodes pictures that are about to be needed, such as the next step's, and keeps them for the view that draws them. Name them in the order they are needed. */
 export function prefetchArt(look: LookId, names: readonly ArtName[]): void {
-  for (const name of names) {
-    const { source } = shot(look, name);
-    if (source === null || asked.has(source)) continue;
-    asked.add(source);
-    Image.loadAsync(source).catch(() => asked.delete(source));
+  const sources = new Set(names.map((name) => shot(look, name).source).filter((s) => s !== null));
+  for (const source of [...sources].slice(0, KEEP).reverse()) {
+    const known = held.get(source);
+    held.delete(source);
+    held.set(source, known ?? null);
+    if (known !== undefined) continue;
+    Image.loadAsync(source).then((ref) => { if (held.has(source)) held.set(source, ref); }, () => { held.delete(source); });
   }
+  for (const source of [...held.keys()].slice(0, Math.max(0, held.size - KEEP))) held.delete(source);
 }
+/** A picture that is decoded already, or null. A view must go on drawing the one it began with. */
+export const heldArt = (source: number | null): ImageRef | null => (source === null ? null : held.get(source) ?? null);
+/** For a screen that goes away: what it had ready is not needed any more. */
+export const forgetArt = (): void => held.clear();

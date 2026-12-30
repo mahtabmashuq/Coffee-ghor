@@ -16,27 +16,32 @@ export function RateScreen({ entry }: { entry: LogEntry }) {
   const recipe = recipeById(entry.d);
   const rating = useRating(entry);
   const { saved, done } = rating.draft;
-  const height = useArtHeight(useTextScale() >= 1.5 ? 300 : 260);
+  // Large words do not fit on the picture under the close button, so they stand on the page and the picture is only a strip.
+  const large = useTextScale() >= 1.4, height = useArtHeight(large ? 120 : 260);
   const scroll = useRef<ScreenScroll>(null);
   useEffect(() => { scroll.current?.scrollTo({ y: 0, animated: false }); }, [saved, done.length]);
+  const words = (
+    <View>
+      <Display max={38}>{saved ? recipe.name : `Rate your ${recipe.name}`}</Display>
+      <Txt color="muted">{`Made ${lowerFirst(whenText(entry.t))} for ${plural(entry.n, "person", "people")}`}</Txt>
+    </View>
+  );
   return (
     <Screen
       sheet scrollRef={scroll}
       hero={(
-        <HeroArt name={`recipe-${recipe.id}`} height={height} foot={0} shade={height * 0.4}>
+        <HeroArt name={`recipe-${recipe.id}`} height={height} foot={0} shade={large ? 0 : height * 0.4}>
           {/* The words stand on the dark lower part, whatever the drink. */}
-          <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: height * 0.75, backgroundImage: `linear-gradient(to top, ${p.scrim}, ${p.scrim} 40%, transparent)` }} />
-          <ArtWords bottom={space.lg}>
-            <Display max={38}>{saved ? recipe.name : `Rate your ${recipe.name}`}</Display>
-            <Txt color="muted">{`Made ${lowerFirst(whenText(entry.t))} for ${plural(entry.n, "person", "people")}`}</Txt>
-          </ArtWords>
+          {!large && <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: height * 0.75, backgroundImage: `linear-gradient(to top, ${p.scrim}, ${p.scrim} 40%, transparent)` }} />}
+          {!large && <ArtWords bottom={space.lg}>{words}</ArtWords>}
           <ArtWords top={space.md}><Header backIcon="x" /></ArtWords>
           {Platform.OS === "android" && <View aria-hidden style={{ position: "absolute", top: space.sm, alignSelf: "center", width: 32, height: 4, ...corner(2), backgroundColor: p.onArt }} />}
         </HeroArt>
       )}
       footer={saved ? <Button label="Done" onPress={() => { if (!rating.justMoved()) goBack(); }} /> : <RatingButtons rating={rating} later={() => goBack()} />}
-      contentStyle={{ paddingTop: space.xl }}
+      contentStyle={{ paddingTop: large ? space.lg : space.xl, gap: space.lg }}
     >
+      {large && words}
       <RatingBlock rating={rating} recipe={recipe} sheet />
     </Screen>
   );

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ComponentRef, type Ref } from "react";
 import { Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { fit, fonts, size, tracking, usePalette, widthOf } from "@/theme";
@@ -24,6 +24,8 @@ export type DisplayProps = {
   /** Said instead of the words. */
   label?: string;
   style?: StyleProp<ViewStyle>;
+  /** The whole of it, to move a screen reader there. */
+  ref?: Ref<ComponentRef<typeof View>>;
 };
 
 const useWidth = () => {
@@ -33,14 +35,14 @@ const useWidth = () => {
 };
 
 /** Big words that fill their width: as large as `max`, smaller for a long name or a narrow phone, never cut off and never breaking a word. */
-export function Display({ children, max = 60, min, lines = 2, color = "ink", align = "left", heading = true, label, style }: DisplayProps) {
+export function Display({ children, max = 60, min, lines = 2, color = "ink", align = "left", heading = true, label, style, ref }: DisplayProps) {
   const p = usePalette(), tone = useTone(color);
   const scale = Math.min(1.3, useTextScale());
   const [width, setWidth] = useWidth();
   const f = fit(children, width, { max: max * scale, min: (min ?? max * 0.66) * scale, lines });
   return (
     <View
-      accessible accessibilityRole={heading ? "header" : undefined} accessibilityLabel={label ?? children}
+      ref={ref} accessible accessibilityRole={heading ? "header" : undefined} accessibilityLabel={label ?? children}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={[{ alignSelf: "stretch" }, style]}
     >
       {f.lines.map((line, i) => (

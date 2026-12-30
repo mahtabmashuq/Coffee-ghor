@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo } from "react-native";
 
-import { applyFix, draftIssue, draftNext, draftStar, newDraft, rateDrink, type AdviceItem, type CupRating, type IssueId, type LogEntry, type RatingDraft } from "@/core/index.ts";
-import { act, actRewarded, getState } from "@/store/store";
+import { draftIssue, draftNext, draftStar, newDraft, rateDrink, type AdviceItem, type CupRating, type IssueId, type LogEntry, type RatingDraft } from "@/core/index.ts";
+import { holdFix } from "@/store/pending";
+import { actRewarded, getState } from "@/store/store";
 
 /** Ratings that were closed half way, by log entry. Nothing is saved until the last cup, so nobody has to start over. */
 const open = new Map<number, RatingDraft>();
@@ -13,9 +14,7 @@ export type Rating = {
   issue: (id: IssueId) => void;
   /** Keeps this person's cup and moves on, or saves after the last one. */
   next: () => void;
-  /** Saves this cup alone: whoever has the phone answers, and the guests are left in peace. */
-  mine: () => void;
-  /** Saves the cups so far, when the others are not going to rate. */
+  /** Saves the cups so far, and the one on the screen if it has stars. After the first cup the guests are left in peace. */
   finish: () => void;
   fix: (a: AdviceItem) => void;
   /** Just moved on: the footer has new buttons under the same finger, so a tap now is the second half of a double tap. */
@@ -55,15 +54,13 @@ export function useRating(entry: LogEntry, { shown = false }: { shown?: boolean 
       put(d);
       AccessibilityInfo.announceForAccessibility(`Pass the phone. Person ${d.done.length + 1} of ${d.n}: how was your cup?`);
     },
-    mine: () => {
+    finish: () => {
       const { draft: d } = draftNext(now.current);
       if (!justMoved()) save(d, d.done);
     },
-    finish: () => { if (!justMoved()) save(now.current, now.current.done); },
     fix: (a) => {
       if (!a.fix || now.current.applied.includes(a.issue)) return;
-      const fix = a.fix;
-      act((S) => applyFix(S, fix));
+      holdFix(a.fix);
       put({ ...now.current, applied: [...now.current.applied, a.issue] });
     },
     justMoved,

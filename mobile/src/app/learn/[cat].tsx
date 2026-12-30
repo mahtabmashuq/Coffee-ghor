@@ -5,6 +5,7 @@ import Animated from "react-native-reanimated";
 
 import { useStill } from "@/lib/access";
 import { CATS, learnLesson, type Category } from "@/core/index.ts";
+import { LiveTimer } from "@/features/LiveTimer";
 import { LessonItem, makeRoom } from "@/features/learn/LessonItem";
 import { Segments } from "@/features/learn/Segments";
 import { bestScore, lessonsDone } from "@/features/learn/words.ts";
@@ -48,6 +49,7 @@ function Topic({ c, first }: { c: Category; first: string | null }) {
   return (
     <Screen scrollRef={scroller} nativeHeader header={<Header title={c.name} />}>
       <View ref={page} collapsable={false} style={{ gap: space.xxl }}>
+        <LiveTimer />
         <View style={{ gap: space.lg, paddingTop: space.sm }}>
           <Display max={48} min={36} lines={3}>{c.sub}</Display>
           <View style={{ gap: space.sm }}>
