@@ -18,7 +18,7 @@ type XpPlateProps = {
   now: Stats;
 };
 
-/** What the drink earned. The marigold part of the rim is new, and settles to blue. */
+/** What the drink earned. The gold part of the rim is new, and settles to brown. */
 export function XpPlate({ win, now }: XpPlateProps) {
   const p = usePalette();
   const reduced = useReducedMotion();
@@ -27,13 +27,13 @@ export function XpPlate({ win, now }: XpPlateProps) {
   const beside = !!win && width >= 360 * scale;
   const start = !win ? level(now) : win.from.li !== now.li ? 0 : level(win.from);
   const target = level(now);
-  const all = useSharedValue(reduced ? target : start), blue = useSharedValue(start);
-  const earned = useDerivedValue(() => Math.max(0, all.value - blue.value));
+  const all = useSharedValue(reduced ? target : start), settled = useSharedValue(start);
+  const earned = useDerivedValue(() => Math.max(0, all.value - settled.value));
   useEffect(() => {
     if (reduced) { all.value = target; return; }
     all.value = withDelay(WAIT, withTiming(target, { duration: COUNT, easing: ease }));
-    blue.value = withDelay(WAIT + COUNT + REST, withTiming(target, { duration: motion.moment, easing: ease }));
-  }, [target, reduced, all, blue]);
+    settled.value = withDelay(WAIT + COUNT + REST, withTiming(target, { duration: motion.moment, easing: ease }));
+  }, [target, reduced, all, settled]);
   const count = useCount(win?.gained ?? 0, reduced);
 
   return (

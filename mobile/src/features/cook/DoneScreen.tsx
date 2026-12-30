@@ -36,7 +36,7 @@ export function DoneScreen({ entry }: { entry: LogEntry }) {
   const vessel = drinkOf(recipe).kind;
   const first = !!win?.lines.some((l) => l.xp === 30);
   const shelf = rim === "five" ? `Someone gave it five stars, so its ${vessel} has a gold rim on your shelf.`
-    : first ? `Your first one. Its ${vessel} now has a blue rim on your shelf.` : null;
+    : first ? `Your first one. Its ${vessel} now has a brown rim on your shelf.` : null;
 
   // The chips, the next person and the advice all appear where the stars are: bring that into view.
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);

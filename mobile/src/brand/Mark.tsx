@@ -19,7 +19,7 @@ type Props = {
   label?: string;
 };
 
-/** The moka house. Outlined in blue, so it can stand on any background, light or dark. */
+/** The moka house. Outlined in coffee brown, so it can stand on any background, light or dark. */
 export function Mark({ size, variant = size > 40 ? "full" : "small", steam = false, color, label }: Props) {
   const p = usePalette();
   const steaming = steam && variant !== "mono" && size >= 80;
@@ -37,7 +37,7 @@ export function Mark({ size, variant = size > 40 ? "full" : "small", steam = fal
         {variant === "mono"
           ? <Path d={markMono} fill={color ?? p.ink} fillRule="evenodd" />
           : (variant === "small" ? markSmall : markFull).map((s, i) => <Path key={i} d={s.d} fill={p[s.fill]} />)}
-        {steaming && <Path d={steamLine.d} stroke={p.tile} strokeWidth={steamLine.width} strokeLinecap="round" fill="none" />}
+        {steaming && <Path d={steamLine.d} stroke={p.crema} strokeWidth={steamLine.width} strokeLinecap="round" fill="none" />}
       </Svg>
     </View>
   );

@@ -98,7 +98,7 @@ export function VesselBack({ d, c, solid = false }: { d: Drink; c: Palette; /** 
   );
 }
 /** The far wall of a cut away mug: enamel in shadow. */
-export const INSIDE = "#D3DDEC";
+export const INSIDE = "#E3D6C6";
 
 /** The drink itself, up to `fill` (0 to 1) of its height. */
 export function Liquid({ d, fill = 1 }: { d: Drink; fill?: number }) {

@@ -140,7 +140,7 @@ export function Tap({ c, x, h, over }: { c: Palette; x: number; h: number; over:
   );
 }
 
-/* ---------- Your hand: a blue oven mitt on a white sleeve, always reaching in from the edge of the screen ---------- */
+/* ---------- Your hand: an oven mitt on a white sleeve, always reaching in from the edge of the screen ---------- */
 /** An arm that grips at gx gy and leaves on one side. `slope` is how far it drops over its length, `k` its size. */
 export function useArm(gx: number, gy: number, side: "left" | "right", slope = 0.1, k = 1) {
   const { frame, c } = useStage();

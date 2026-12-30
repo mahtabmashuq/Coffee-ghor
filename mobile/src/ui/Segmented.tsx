@@ -70,7 +70,7 @@ export function Segmented<T extends string>({ label, hideLabel, fit, options, va
                 key={o.value} haptic={on ? "none" : "select"} onPress={() => { if (!on) onChange(o.value); }}
                 accessibilityRole="radio" accessibilityLabel={o.accessibilityLabel ?? o.label} aria-checked={on}
                 onLayout={(e) => { const r = e.nativeEvent.layout; setBoxes((b) => ({ ...b, [o.value]: r })); }}
-                style={{ flexGrow: 1, flexBasis: fit ? "auto" : `${Math.floor(100 / columns)}%`, minWidth: fit ? size.touch : 0, minHeight: size.touch, alignItems: "center", justifyContent: "center", paddingHorizontal: fit ? space.md : space.xs, paddingVertical: space.sm }}
+                style={{ flexGrow: fit || columns === options.length ? 1 : 0, flexBasis: fit ? "auto" : columns === options.length ? `${Math.floor(100 / columns)}%` : `${Math.floor(10000 / columns) / 100}%`, minWidth: fit ? size.touch : 0, minHeight: size.touch, alignItems: "center", justifyContent: "center", paddingHorizontal: fit ? space.md : space.xs, paddingVertical: space.sm }}
               >
                 <Txt type={on ? "strong" : "body"} color={on ? "onPrimary" : "ink"} align="center">{o.label}</Txt>
               </Press>

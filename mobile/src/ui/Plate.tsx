@@ -13,7 +13,7 @@ export type PlateProps = {
   children: ReactNode;
   /** How much of the rim is filled, 0 to 1. A number eases to its new value; a shared value is followed exactly. */
   progress: Amount;
-  /** The newest part of `progress`, 0 to 1, drawn in marigold at the leading end. Take it to 0 to let it settle to blue. */
+  /** The newest part of `progress`, 0 to 1, drawn in gold at the leading end. Take it to 0 to let it settle to brown. */
   earned?: Amount;
   style?: StyleProp<ViewStyle>;
 };
@@ -51,7 +51,7 @@ export function Plate({ children, progress, earned = 0, style }: PlateProps) {
   const top = useDerivedValue(() => Math.min(1, Math.max(0, all.value)));
   const settled = useDerivedValue(() => Math.max(0, top.value - Math.max(0, fresh.value)));
   const gold = useAnimatedProps(() => ({ strokeDashoffset: length * (1 - top.value) }));
-  const blue = useAnimatedProps(() => ({ strokeDashoffset: length * (1 - settled.value) }));
+  const main = useAnimatedProps(() => ({ strokeDashoffset: length * (1 - settled.value) }));
   return (
     <OnSurface value>
       <View
@@ -63,7 +63,7 @@ export function Plate({ children, progress, earned = 0, style }: PlateProps) {
           <View aria-hidden pointerEvents="none" style={{ position: "absolute", left: -size.rim, top: -size.rim, width: box.w, height: box.h }}>
             <Svg width={box.w} height={box.h} fill="none" strokeWidth={size.rim}>
               <Line d={rim.d} stroke={p.reward} strokeDasharray={[length, length]} animatedProps={gold} />
-              <Line d={rim.d} stroke={p.primary} strokeDasharray={[length, length]} animatedProps={blue} />
+              <Line d={rim.d} stroke={p.primary} strokeDasharray={[length, length]} animatedProps={main} />
             </Svg>
           </View>
         )}

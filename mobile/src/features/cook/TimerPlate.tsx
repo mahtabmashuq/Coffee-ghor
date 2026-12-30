@@ -28,11 +28,11 @@ export function TimerPlate({ total, state, left, progress, lang, width, onStart,
   const label = state === "done" ? w.again : state === "running" ? w.stop : w.start;
 
   // One layout for all three states, so starting or stopping never moves the button or the words below.
-  // Anek figures are about 0.56 of the type size wide and the colon half that. Reading text is about half its size.
+  // Young Serif figures are about 0.6 of the type size wide and the colon half that. Reading text is about half its size.
   const big = Math.min(1.3, scale), room = width - (size.rim + space.md) * 2;
   const button = Math.max(w.start.length, w.stop.length, w.again.length) * 11 * scale + space.lg * 2 + (scale < 1.5 ? 24 * scale + space.sm : 0);
   const free = room - button - space.md;
-  const figures = (formatTimer(total).length - 0.5) * type.timer.fontSize * 0.56 * big;
+  const figures = (formatTimer(total).length - 0.5) * type.timer.fontSize * 0.6 * big;
   const inLine = figures + space.sm + Math.max(w.left.length * 9, of.length * 8) * scale <= free;
   const large = figures <= free;
   const fits = (words: string, points: number) => words.length * points * 0.5 * scale <= free;

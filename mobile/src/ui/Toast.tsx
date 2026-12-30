@@ -10,7 +10,7 @@ import { Txt } from "./Txt";
 
 export type ToastOptions = {
   icon?: IconName;
-  /** Marigold. For XP only. */
+  /** Gold. For XP only. */
   reward?: boolean;
 };
 type Shown = ToastOptions & { id: number; text: string };

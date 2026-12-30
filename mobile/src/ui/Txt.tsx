@@ -36,7 +36,8 @@ export function Txt({ type: role = "body", color = "ink", tabular, align, headin
         t,
         zoom !== 1 && { fontSize: t.fontSize * zoom, lineHeight: t.lineHeight * zoom },
         { color: p[color], textAlign: align, includeFontPadding: false },
-        tabular && { fontVariant: ["tabular-nums"] },
+        // Young Serif draws old-style figures that dip below the line unless asked for lining ones.
+        t.fontFamily === fonts.display ? { fontVariant: tabular ? ["lining-nums", "tabular-nums"] : ["lining-nums"] } : tabular && { fontVariant: ["tabular-nums"] },
         style,
       ]}
     />

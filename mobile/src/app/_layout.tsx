@@ -1,4 +1,5 @@
 import { AnekBangla_800ExtraBold } from "@expo-google-fonts/anek-bangla/800ExtraBold";
+import { YoungSerif_400Regular } from "@expo-google-fonts/young-serif/400Regular";
 import { AtkinsonHyperlegibleNext_400Regular } from "@expo-google-fonts/atkinson-hyperlegible-next/400Regular";
 import { AtkinsonHyperlegibleNext_600SemiBold } from "@expo-google-fonts/atkinson-hyperlegible-next/600SemiBold";
 import { AtkinsonHyperlegibleNext_700Bold } from "@expo-google-fonts/atkinson-hyperlegible-next/700Bold";
@@ -33,7 +34,7 @@ function cookUrl(response: Notifications.NotificationResponse | null): string | 
 
 export default function Root() {
   const [fonts, fontError] = useFonts({
-    AnekBangla_800ExtraBold, AtkinsonHyperlegibleNext_400Regular, AtkinsonHyperlegibleNext_600SemiBold, AtkinsonHyperlegibleNext_700Bold,
+    YoungSerif_400Regular, AnekBangla_800ExtraBold, AtkinsonHyperlegibleNext_400Regular, AtkinsonHyperlegibleNext_600SemiBold, AtkinsonHyperlegibleNext_700Bold,
   });
   const loaded = useLoaded();
   useEffect(() => { void openStore(); }, []);

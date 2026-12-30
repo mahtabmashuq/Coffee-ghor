@@ -75,7 +75,7 @@ export function normalize(s: unknown): State {
   d.people = num(s.people, 1, 20, d.people);
   // Older saves have no pot size: take the one closest to the saved water level
   const w = num(s.mokaWater, 50, 600, null);
-  d.mokaSize = MOKA[s.mokaSize as MokaSize] ? (+(s.mokaSize as MokaSize) as MokaSize)
+  d.mokaSize = MOKA_SIZES.includes(+(s.mokaSize as MokaSize) as MokaSize) ? (+(s.mokaSize as MokaSize) as MokaSize)
     : w ? MOKA_SIZES.reduce((a, b) => (Math.abs(MOKA[b][0] - w) < Math.abs(MOKA[a][0] - w) ? b : a)) : d.mokaSize;
   d.mokaWater = w ?? MOKA[d.mokaSize][0];
   d.mokaCoffee = num(s.mokaCoffee, 5, 60, MOKA[d.mokaSize][1]);

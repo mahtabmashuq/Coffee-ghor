@@ -51,7 +51,7 @@ function Card({ card, xp, up, badges, onClose }: CardProps & { onClose: () => vo
   const reduced = useReducedMotion();
   // It slides in over the button that earned it, so the second half of a double tap lands here.
   const guard = useDoubleTapGuard();
-  // A level is XP, so it gets the marigold. A badge is its own picture; any others are listed below.
+  // A level is XP, so it gets the gold. A badge is its own picture; any others are listed below.
   const listed = up ? badges : badges.slice(1);
   const arrive = FadeInDown.duration(motion.arrive).easing(Easing.bezier(0.22, 1, 0.36, 1));
   return (

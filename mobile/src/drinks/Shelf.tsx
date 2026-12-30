@@ -14,7 +14,7 @@ type ShelfProps = {
   children: ReactNode;
 };
 
-/** A red oxide shelf in front of a painted wall panel, with room for two. */
+/** A walnut shelf in front of a painted wall panel, with room for two. */
 export function Shelf({ width, height, children }: ShelfProps) {
   const c = usePalette();
   const cups = Children.toArray(children).slice(0, 2);

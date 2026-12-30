@@ -13,7 +13,7 @@ const share = (s: Stats, xp: number): number => (s.to ? Math.min(1, Math.max(0, 
 
 export function XpPlate({ s }: { s: Stats }) {
   const p = usePalette();
-  // XP earned on another screen is marigold when you come back, then settles to blue.
+  // XP earned on another screen is gold when you come back, then settles to brown.
   const [seen, setSeen] = useState(s.xp);
   useFocusEffect(useCallback(() => {
     if (seen === s.xp) return;

@@ -84,12 +84,12 @@ function Stream({ x, top, to, color, from }: { x: number; top: number; to: numbe
 }
 
 type ShardSpec = { x: number; rise: number; turn: number; color: (c: Palette, five: boolean) => string; cut: 0 | 1 };
-const blue = (c: Palette) => c.mugRim, white = (c: Palette) => c.enamel, red = (c: Palette) => c.counter, gold = (c: Palette, five: boolean) => (five ? c.reward : c.mugRim);
+const brown = (c: Palette) => c.mugRim, white = (c: Palette) => c.enamel, wood = (c: Palette) => c.counter, gold = (c: Palette, five: boolean) => (five ? c.reward : c.mugRim);
 /** Flat chips of enamel, gold among them only for a five star cup. x is a share of the frame, rise is where each one starts to fall, as a share of the wall. */
 const SHARDS: ShardSpec[] = [
-  { x: -0.42, rise: 0.92, turn: 200, color: blue, cut: 0 }, { x: -0.33, rise: 0.7, turn: -150, color: white, cut: 1 }, { x: -0.26, rise: 0.98, turn: 120, color: gold, cut: 0 },
-  { x: -0.19, rise: 0.82, turn: -220, color: red, cut: 1 }, { x: -0.38, rise: 0.8, turn: 90, color: white, cut: 0 }, { x: 0.22, rise: 0.96, turn: 170, color: white, cut: 1 },
-  { x: 0.3, rise: 0.76, turn: -120, color: blue, cut: 0 }, { x: 0.37, rise: 0.9, turn: 210, color: gold, cut: 1 }, { x: 0.43, rise: 0.72, turn: -170, color: red, cut: 0 }, { x: 0.26, rise: 0.84, turn: 60, color: blue, cut: 1 },
+  { x: -0.42, rise: 0.92, turn: 200, color: brown, cut: 0 }, { x: -0.33, rise: 0.7, turn: -150, color: white, cut: 1 }, { x: -0.26, rise: 0.98, turn: 120, color: gold, cut: 0 },
+  { x: -0.19, rise: 0.82, turn: -220, color: wood, cut: 1 }, { x: -0.38, rise: 0.8, turn: 90, color: white, cut: 0 }, { x: 0.22, rise: 0.96, turn: 170, color: white, cut: 1 },
+  { x: 0.3, rise: 0.76, turn: -120, color: brown, cut: 0 }, { x: 0.37, rise: 0.9, turn: 210, color: gold, cut: 1 }, { x: 0.43, rise: 0.72, turn: -170, color: wood, cut: 0 }, { x: 0.26, rise: 0.84, turn: 60, color: brown, cut: 1 },
 ];
 function Shard({ s, five, from }: { s: ShardSpec; five: boolean; from: number }) {
   const { c, enter, frame } = useStage();

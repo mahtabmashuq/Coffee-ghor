@@ -1,41 +1,43 @@
-/** Moka house tokens. mobile/DESIGN.md explains each one; tests/contrast.test.mjs holds them to WCAG. */
+/** The coffee look. mobile/DESIGN.md explains each one; tests/contrast.test.mjs holds them to WCAG. */
 export type Palette = { [K in keyof typeof light]: string };
 
 const light = {
-  // Interface
-  bg: "#D9EBDD", surface: "#FBFDFE", ink: "#16203A", muted: "#46526B", line: "#A8C8B2",
-  primary: "#1D3FA6", onPrimary: "#FFFFFF", soft: "#C4DFCC",
-  reward: "#F4B223", onReward: "#16203A", ok: "#14603A", warn: "#7F4300", bad: "#AE231B",
+  // Interface: the web app's own colours, so both feel like one product
+  bg: "#F9F2EB", surface: "#FEFBF7", ink: "#2B1B13", muted: "#6C594F", line: "#E4D8CD",
+  primary: "#6A3820", onPrimary: "#FEFBF7", soft: "#F2E6D9",
+  reward: "#F0AE2E", onReward: "#2B1B13", ok: "#2C6D3E", warn: "#894C06", bad: "#AC3031",
   // The enamel rim: filled part is `primary` on a plate, `mugRim` on a mug
-  rimOff: "#7F90AB", mugRim: "#1D3FA6", mugRimNew: "#8E9DB8",
-  // The kitchen
-  wall: "#A6D2B6", wallLow: "#8FC2A2", counter: "#B4432F", counterEdge: "#8A3021", onCounter: "#FFFFFF",
-  hob: "#1B2333", handle: "#1B2333", metal: "#E3E9F0", metalMid: "#C5CFDB", metal2: "#9FADBF",
-  water: "#7FC4E3", ice: "#E4F4FB", flame: "#F28A1F", flameBase: "#3C6BF0",
-  enamel: "#FBFDFE", enamelShade: "#AFC1DC", steam: "#FBFDFE", glass: "#DCEFF3",
-  // The mark
-  tile: "#8FCBA9", markRim: "#1D3FA6", markShade: "#142C78", door: "#B4432F",
+  rimOff: "#A08774", mugRim: "#6A3820", mugRimNew: "#B7A08A",
+  // The kitchen: latte wall, walnut counter, aluminium pot
+  wall: "#E6CFB3", wallLow: "#DABD9B", counter: "#93603D", counterEdge: "#74482B", onCounter: "#FFFFFF",
+  hob: "#2B1D16", handle: "#2B1D16", metal: "#E6E7E8", metalMid: "#C8CBCE", metal2: "#9FA4A9",
+  water: "#8CC3D9", ice: "#E6F2F6", flame: "#F28A1F", flameBase: "#3C6BF0",
+  enamel: "#FEFBF7", enamelShade: "#CBB299", steam: "#FEFBF7", glass: "#F1E8DC",
+  // The mark: a coffee house at night, with the light on
+  tile: "#3B2418", markRim: "#6A3820", markShade: "#4C2615", door: "#F0AE2E",
   // Real drinks: the same by day and night
   coffee: "#3E2317", crema: "#B87A3B", coffeeMilk: "#B98A5E", milk: "#F3E7D4", foam: "#FFF7EA", choc: "#5B2E1D",
 };
 
 const dark: Palette = {
-  bg: "#0E211C", surface: "#17302A", ink: "#EEF6F0", muted: "#A9C2B5", line: "#33544A",
-  primary: "#A3B6FF", onPrimary: "#0F1A3D", soft: "#234239",
-  reward: "#F6C24A", onReward: "#16203A", ok: "#7FD6A3", warn: "#F3B661", bad: "#FF9D90",
-  rimOff: "#6C86A0", mugRim: "#6F8BFF", mugRimNew: "#93A7BF",
-  wall: "#1D4238", wallLow: "#173A30", counter: "#7E3425", counterEdge: "#5B2419", onCounter: "#FFFFFF",
-  hob: "#8FA3AE", handle: "#8FA3AE", metal: "#C2CDD9", metalMid: "#9FADBE", metal2: "#7C8CA0",
-  water: "#5FAFD3", ice: "#C9E4EE", flame: "#FFA23A", flameBase: "#6C90FF",
-  enamel: "#FBFDFE", enamelShade: "#AFC1DC", steam: "#A9C2B5", glass: "#3A6158",
-  tile: "#8FCBA9", markRim: "#6F8BFF", markShade: "#4C66D6", door: "#B4432F",
+  bg: "#17100C", surface: "#221813", ink: "#EFE6DD", muted: "#B1A195", line: "#392E27",
+  primary: "#D59D70", onPrimary: "#17100C", soft: "#2F231D",
+  reward: "#E9B452", onReward: "#2B1B13", ok: "#69BA7C", warn: "#E5A059", bad: "#E97871",
+  rimOff: "#836E60", mugRim: "#D59D70", mugRimNew: "#9C8878",
+  wall: "#3A2A20", wallLow: "#302219", counter: "#6E4329", counterEdge: "#4C2C1A", onCounter: "#FFFFFF",
+  hob: "#A39488", handle: "#A39488", metal: "#C6C8CB", metalMid: "#A3A7AB", metal2: "#7F8489",
+  water: "#6AAAC4", ice: "#CFE2E9", flame: "#FFA23A", flameBase: "#6C90FF",
+  enamel: "#FBF5EC", enamelShade: "#C3AB93", steam: "#B1A195", glass: "#59483C",
+  tile: "#3B2418", markRim: "#D59D70", markShade: "#B57C4E", door: "#F0AE2E",
   coffee: "#3E2317", crema: "#B87A3B", coffeeMilk: "#B98A5E", milk: "#F3E7D4", foam: "#FFF7EA", choc: "#5B2E1D",
 };
 
 export const palettes = { light, dark };
 
 export const fonts = {
-  display: "AnekBangla_800ExtraBold",
+  display: "YoungSerif_400Regular",
+  /** Only for ঘর in the wordmark: Young Serif has no Bangla letters. */
+  bangla: "AnekBangla_800ExtraBold",
   text: "AtkinsonHyperlegibleNext_400Regular",
   semi: "AtkinsonHyperlegibleNext_600SemiBold",
   bold: "AtkinsonHyperlegibleNext_700Bold",
@@ -45,9 +47,9 @@ export const fonts = {
 export const type = {
   timer: { fontFamily: fonts.display, fontSize: 52, lineHeight: 58 },
   xp: { fontFamily: fonts.display, fontSize: 52, lineHeight: 60 },
-  title: { fontFamily: fonts.display, fontSize: 30, lineHeight: 36 },
-  plate: { fontFamily: fonts.display, fontSize: 26, lineHeight: 32 },
-  section: { fontFamily: fonts.display, fontSize: 22, lineHeight: 28 },
+  title: { fontFamily: fonts.display, fontSize: 27, lineHeight: 35 },
+  plate: { fontFamily: fonts.display, fontSize: 25, lineHeight: 32 },
+  section: { fontFamily: fonts.display, fontSize: 21, lineHeight: 28 },
   step: { fontFamily: fonts.text, fontSize: 21, lineHeight: 30 },
   button: { fontFamily: fonts.bold, fontSize: 19, lineHeight: 24 },
   body: { fontFamily: fonts.text, fontSize: 17, lineHeight: 24 },

@@ -1,33 +1,33 @@
 # Coffee Ghor for iPhone and Android: design system
 
-Source of truth for the native app. The web app keeps its own `../DESIGN.md` until it moves to this brand. Values live in `src/theme/tokens.ts`. If you change a token, change it there and run `npm test`: contrast is checked.
+Source of truth for the native app. The interface colours and the heading font are the web app's (`../DESIGN.md`), so both feel like one product. The drawings, the mark and the rim are new here. Values live in `src/theme/tokens.ts`. If you change a token, change it there and run `npm test`: contrast is checked.
 
 ## The idea
 
-**Ghor means home, and a moka pot is already built like a house.** The mark is one drawing of both: pitched lid, faceted walls, a door in the base, a chimney for a knob. The colour comes from the kitchen around the pot, not from the coffee: white enamel with a strong blue rim, a pistachio painted wall, a red oxide shelf. Brown is only ever real coffee.
+**Ghor means home, and a moka pot is already built like a house.** The mark is one drawing of both: pitched lid, faceted walls, a door in the base with the light on, a chimney for a knob. The colour is coffee, all the way through: cream paper, espresso brown for anything you press, caramel after dark. The kitchen is made of the same things: a latte wall, a walnut counter, cream enamel with a brown rim, a plain aluminium pot. Blue appears only in the gas flame, water and ice.
 
 It is read by a parent at the stove, a metre away, with wet hands. If a choice makes that harder, it loses.
 
 ## Signature: the rim
 
-The blue enamel rim is the only signature element, and it always counts something real.
+The brown enamel rim is the only signature element, and it always counts something real.
 
-- **On a plate it is progress.** The timer: how much time has gone. The XP plate: how close the next level is, with what you just earned shown in marigold before it settles to blue.
-- **On a mug or glass it is history.** Pale: not made yet. Blue: made. Gold: someone gave it five stars.
+- **On a plate it is progress.** The timer: how much time has gone. The XP plate: how close the next level is, with what you just earned shown in gold before it settles to brown.
+- **On a mug or glass it is history.** Pale: not made yet. Brown: made. Gold: someone gave it five stars.
 
 Rules: at most one plate on a screen. A rim never appears without the words or number that say the same thing. Never use it on buttons, fields, rows, sheets, notices, or as decoration.
 
 ## Colour rules
 
-- `primary` blue: actions, the chosen option, a filled rim.
-- `reward` marigold: XP, stars, the five star rim. Nothing else, and never as text. Do not set marigold on a blue field.
-- `counter` red oxide: shelves, counters and the door. Never a button. Errors use `bad`, always with an icon and plain words.
+- `primary` espresso (caramel in the dark): actions, the chosen option, a filled rim.
+- `reward` gold: XP, stars, the five star rim. Nothing else, and never as text. The one other gold thing is the lit door in the mark.
+- `counter` walnut: shelves and counters. Never a button. Errors use `bad`, always with an icon and plain words.
 - `ok`, `warn`, `bad`: status text on `bg` or `surface` only.
 - Text pairs that are allowed are listed in `tests/contrast.test.mjs`. Do not invent others.
 
 ## Type
 
-Anek Bangla 800 for titles, the timer and numbers: one family draws both Ghor and ঘর. Atkinson Hyperlegible Next for everything you read. Both SIL OFL. Numbers that change use tabular figures. Sentence case. No Latin letters styled to look Bangla. Text follows the phone's text size setting: display roles stop at 1.3x, reading roles at 2x, and layouts must survive that.
+Young Serif for titles, the timer and numbers, always with lining figures: its default old-style ones dip below the line. Anek Bangla 800 draws only ঘর, because Young Serif has no Bangla letters. Atkinson Hyperlegible Next for everything you read. Both SIL OFL. Numbers that change use tabular figures. Sentence case. No Latin letters styled to look Bangla. Text follows the phone's text size setting: display roles stop at 1.3x, reading roles at 2x, and layouts must survive that.
 
 ## Shape
 
@@ -38,7 +38,7 @@ Anek Bangla 800 for titles, the timer and numbers: one family draws both Ghor an
 
 ## Screens
 
-- **Make.** Name, streak in words, Today's Special, then Hot, Cold and Frappes as a three way choice, then drinks standing two to a red shelf in front of a wall panel, each with name, one line of description and its status in words. At large text sizes it becomes a list.
+- **Make.** Name, streak in words, Today's Special, then Hot, Cold and Frappes as a three way choice, then drinks standing two to a walnut shelf in front of a wall panel, each with name, one line of description and its status in words. At large text sizes it becomes a list.
 - **Recipe.** What to choose, what you need, then one big Start button fixed at the bottom.
 - **A step.** The kitchen from the very top of the screen, the counter, then enamel with the words. The timer plate stands on the counter front, directly under the pot it belongs to and far from Next. The scene gives up height first, the words scroll second, and Back, Next and the timer never move. Safety text is never shortened.
 - **Finish.** The drink, the XP plate, then each person rates their own cup.
@@ -60,4 +60,4 @@ A calm relative standing next to you at the stove. Say what to do, then why. "Fo
 
 - A native Bangla reader checks how ঘর is set, and the Banglish.
 - Someone who knows the motifs checks the badges.
-- Anek Bangla's vertical position on a real iPhone and a real Android phone.
+- The vertical position of Young Serif and ঘর on a real iPhone and a real Android phone.

@@ -1,6 +1,7 @@
 /** The fonts in the app. The licence asks for its text and the copyright lines to travel with them, in full. */
 export const FONTS: { name: string; use: string; copyright: string }[] = [
-  { name: "Anek Bangla", use: "Titles, numbers and ঘর", copyright: "Copyright 2021 The Anek Project Authors (https://github.com/EkType/Anek)" },
+  { name: "Young Serif", use: "Titles and numbers", copyright: "Copyright 2023 The Young Serif Project Authors (https://github.com/noirblancrouge/YoungSerif)" },
+  { name: "Anek Bangla", use: "ঘর", copyright: "Copyright 2021 The Anek Project Authors (https://github.com/EkType/Anek)" },
   { name: "Atkinson Hyperlegible Next", use: "Everything else you read", copyright: "Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next)" },
 ];
 

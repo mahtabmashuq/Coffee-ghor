@@ -36,7 +36,7 @@ export function Wordmark({ size = 22, bangla = false, color, heading = false }: 
         accessibilityLanguage={bangla ? "bn" : "en"}
         // ঘর has a dot below the letters, so it needs a taller line or Android cuts it off.
         style={{
-          fontFamily: fonts.display,
+          fontFamily: bangla ? fonts.bangla : fonts.display,
           fontSize: size,
           lineHeight: Math.round(size * (bangla ? 1.5 : 1.25)),
           letterSpacing: !bangla && size > 60 ? size * -0.007 : 0,

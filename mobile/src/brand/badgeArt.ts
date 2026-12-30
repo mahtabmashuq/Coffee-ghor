@@ -2,7 +2,7 @@ import type { BadgeId } from "../core/types.ts";
 import type { Palette } from "../theme/tokens.ts";
 
 /**
- * The eleven badges as data, in a 64 square. Each earned badge stands on a round pistachio wall, because
+ * The eleven badges as data, in a 64 square. Each earned badge stands on a round latte wall, because
  * white enamel needs a wall behind it. `facet` marks paint that adds shade or detail, which the
  * "not yet" outline leaves out. Order is back to front.
  */

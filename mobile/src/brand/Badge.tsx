@@ -32,7 +32,7 @@ export function Badge({ id, earned, size = 56, ground = "surface", label }: Prop
       aria-hidden={!label}
     >
       <Svg width={size} height={size} viewBox="0 0 64 64">
-        {earned && <Circle cx={32} cy={32} r={32} fill={paint.tile} />}
+        {earned && <Circle cx={32} cy={32} r={32} fill={paint.wall} />}
         {BADGE_ART[id].map((s, i) => {
           if (!earned) {
             return s.facet ? null : (

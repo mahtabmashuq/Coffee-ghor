@@ -55,6 +55,6 @@ function RimNote({ S, now }: { S: State; now: number }) {
   if (stats(S, now).cups !== 1 || !S.log.length) return null;
   const r = recipeById(S.log[0].d);
   return drinkStatus(S, r).rim === "five"
-    ? <Notice kind="tip" title={`Your ${r.name} has a gold rim`} text="Someone gave it five stars. A blue rim means you have made it." />
-    : <Notice kind="tip" title={`Your ${r.name} has a blue rim now`} text="Blue means you have made it. Five stars turn it gold." />;
+    ? <Notice kind="tip" title={`Your ${r.name} has a gold rim`} text="Someone gave it five stars. A brown rim means you have made it." />
+    : <Notice kind="tip" title={`Your ${r.name} has a brown rim now`} text="Brown means you have made it. Five stars turn it gold." />;
 }
