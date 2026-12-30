@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 
 import { goBack } from "@/lib/nav";
-import { radius, size, space } from "@/theme";
+import { corner, radius, size, space } from "@/theme";
 import { Icon, type IconName } from "./Icon";
 import { Press } from "./Press";
 import { useTextScale } from "./textScale";
@@ -31,9 +31,9 @@ export function Header({ title, onBack = () => goBack(), backIcon = "back", back
     <View style={{ minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.xs, paddingVertical: space.xs }}>
       {onBack && (
         <Press
-          onPress={onBack} haptic="select" accessibilityLabel={backLabel}
+          onPress={onBack} haptic="none" feedback="dim" accessibilityLabel={backLabel}
           // Pulled left so the arrow, not its touch area, lines up with the text below.
-          style={{ minWidth: size.touch, minHeight: size.touch, marginLeft: -space.md, paddingHorizontal: space.md, flexDirection: "row", alignItems: "center", gap: space.xs, borderRadius: radius.control }}
+          style={{ minWidth: size.touch, minHeight: size.touch, marginLeft: -space.md, paddingHorizontal: space.md, flexDirection: "row", alignItems: "center", gap: space.xs, ...corner(radius.touch) }}
         >
           <Icon name={backIcon} />
           {showBackLabel && <Txt type="strong">{backLabel}</Txt>}

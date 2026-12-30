@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { applyFix, draftIssue, draftNext, draftStar, newDraft, rateDrink, type AdviceItem, type CupRating, type IssueId, type LogEntry, type RatingDraft } from "@/core/index.ts";
 import { act, actRewarded } from "@/store/store";
@@ -25,6 +25,8 @@ export function useRating(entry: LogEntry): Rating {
   // The newest draft, for a second tap in the same frame.
   const now = useRef(draft);
   const moved = useRef(0);
+  // The page itself opens under the finger that pressed Finish.
+  useEffect(() => { moved.current = Date.now(); }, []);
   const justMoved = () => Date.now() - moved.current < 600;
   const put = (d: RatingDraft) => {
     now.current = d;

@@ -1,8 +1,8 @@
 import { Redirect, useLocalSearchParams } from "expo-router";
-import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { AccessibilityInfo, View, type ScrollView } from "react-native";
-import { useReducedMotion } from "react-native-reanimated";
+import { useEffect, useRef, useState } from "react";
+import { AccessibilityInfo, View } from "react-native";
 
+import { useStill } from "@/lib/access";
 import { CATS, finishQuiz, scoreQuiz, type Category } from "@/core/index.ts";
 import { Answer } from "@/features/learn/Answer";
 import { useDoubleTapGuard } from "@/lib/useDoubleTapGuard";
@@ -12,6 +12,7 @@ import { goBack } from "@/lib/nav";
 import { actRewarded, useAppState } from "@/store/store";
 import { space } from "@/theme";
 import { Button, ButtonRow, Group, Header, Icon, ProgressSteps, Screen, Tag, Txt } from "@/ui";
+import type { ScreenScroll } from "@/ui/Screen";
 
 export default function Quiz() {
   const { cat } = useLocalSearchParams<{ cat: string }>();
@@ -21,8 +22,8 @@ export default function Quiz() {
 }
 
 function Questions({ c }: { c: Category }) {
-  const reduced = useReducedMotion();
-  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const reduced = useStill();
+  const scroller = useRef<ScreenScroll>(null);
   const [picks, setPicks] = useState<number[]>([]);
   const [at, setAt] = useState(0);
   const [gained, setGained] = useState(0);
@@ -46,7 +47,7 @@ function Questions({ c }: { c: Category }) {
     if (answered) return;
     setPicks([...picks, k]);
     const ok = k === q.a;
-    if (ok) feel.press(); else feel.warn();
+    if (ok) feel.success(); else feel.warn();
     AccessibilityInfo.announceForAccessibility(ok ? `Correct. ${q.w}` : `Not quite. The answer is: ${q.o[q.a]}. ${q.w}`);
   };
   const next = () => {
@@ -61,7 +62,7 @@ function Questions({ c }: { c: Category }) {
 
   return (
     <Screen
-      scrollRef={scroller} header={<Header title={`${c.name} quiz`} />} contentStyle={{ gap: space.xl }}
+      scrollRef={scroller} nativeHeader header={<Header title={`${c.name} quiz`} />} contentStyle={{ gap: space.xl }}
       footer={<Button label={!answered ? "Pick an answer" : last ? "See your score" : "Next question"} iconAfter={answered ? "next" : undefined} disabled={!answered} onPress={next} />}
     >
       <View style={{ gap: space.md }}>
@@ -96,7 +97,7 @@ function Result({ c, picks, gained, again }: { c: Category; picks: number[]; gai
   const back = <Button key="back" kind={full ? "primary" : "soft"} label="Back to lessons" onPress={guard(leave)} style={{ flexGrow: 1, maxWidth: "100%" }} />;
   const retry = <Button key="again" kind={full ? "soft" : "primary"} label="Try again" icon="refresh" onPress={guard(again)} style={{ flexGrow: 1, maxWidth: "100%" }} />;
   return (
-    <Screen header={<Header title={`${c.name} quiz`} onBack={leave} />} contentStyle={{ gap: space.xl }} footer={<ButtonRow>{full ? [retry, back] : [back, retry]}</ButtonRow>}>
+    <Screen nativeHeader header={<Header title={`${c.name} quiz`} onBack={leave} />} contentStyle={{ gap: space.xl }} footer={<ButtonRow>{full ? [retry, back] : [back, retry]}</ButtonRow>}>
       <View style={{ gap: space.sm }}>
         <Txt type="title">{full ? `All ${total} right` : `You got ${score} of ${total} right`}</Txt>
         {!full && <Txt>Read the lessons again, then try once more for full marks.</Txt>}
@@ -111,7 +112,7 @@ function Result({ c, picks, gained, again }: { c: Category; picks: number[]; gai
           return (
             <View key={q.q} accessible style={{ flexDirection: "row", gap: space.md, padding: space.lg }}>
               <Icon name={ok ? "check" : "x"} color={ok ? "ok" : "bad"} />
-              <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flex: 1, gap: space.hair }}>
                 <Txt type="strong">{q.q}</Txt>
                 <Txt type="smallStrong" color={ok ? "ok" : "bad"}>{ok ? `Right: ${q.o[q.a]}` : `You said: ${q.o[picks[i]]}`}</Txt>
                 {!ok && <Txt type="small">{`Answer: ${q.o[q.a]}`}</Txt>}

@@ -1,7 +1,9 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSyncExternalStore } from "react";
 
-import { STORAGE_KEY, defaults, loadState, saveState, type Reward, type State } from "@/core/index.ts";
+import { STORAGE_KEY, defaults, loadState, resetSettings, saveState, type Reward, type State } from "@/core/index.ts";
+import { clearPlaces, followPlaces, openPlaces } from "./places";
+import { followRound, openRound } from "./rounds";
 
 /**
  * One store outside React, so an action always sees the newest state. A second tap in the same frame
@@ -31,6 +33,7 @@ export async function openStore(): Promise<void> {
   let json: string | null = null;
   // A second try, because opening as a new kitchen means the next save replaces the old one for good.
   try { json = await AsyncStorage.getItem(STORAGE_KEY).catch(() => AsyncStorage.getItem(STORAGE_KEY)); } catch { /* it cannot be read at all */ }
+  await Promise.all([openPlaces(), openRound()]);
   state = loadState(json);
   loaded = true;
   emit();
@@ -41,7 +44,15 @@ export const getState = (): State => state;
 /** Applies a pure action from src/core. Returns the new state. */
 export function act(change: (S: State) => State): State {
   const next = change(state);
-  if (next !== state) { state = next; persist(); emit(); }
+  if (next !== state) {
+    const before = state;
+    state = next;
+    persist();
+    followPlaces(before, next);
+    followRound(before, next);
+    if (change === resetSettings) clearPlaces();
+    emit();
+  }
   return state;
 }
 

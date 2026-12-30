@@ -5,7 +5,7 @@ import { plural, recipeById, whenText, type LogEntry } from "@/core/index.ts";
 import { Cup } from "@/drinks";
 import { goBack } from "@/lib/nav";
 import { useAppState } from "@/store/store";
-import { radius, space, usePalette } from "@/theme";
+import { corner, radius, space, usePalette } from "@/theme";
 import { Button, Header, Screen, Txt } from "@/ui";
 import { RatingBlock, RatingButtons } from "./RatingBlock";
 import { rimOf } from "./rim";
@@ -29,7 +29,7 @@ export function RateScreen({ entry }: { entry: LogEntry }) {
     >
       <View style={{ gap: space.sm }}>
         {/* The mug as it stands on the shelf: its rim turns gold when someone gives it five stars. */}
-        <View style={{ borderRadius: radius.group, overflow: "hidden", backgroundColor: p.wall, alignItems: "center", paddingTop: space.md }}>
+        <View style={{ ...corner(radius.group), overflow: "hidden", backgroundColor: p.wall, alignItems: "center", paddingTop: space.md }}>
           <Cup recipe={recipe} rim={rimOf(S, entry.d)} size={104} />
           <View style={{ alignSelf: "stretch", height: 14, backgroundColor: p.counter }}><View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 5, backgroundColor: p.counterEdge }} /></View>
         </View>

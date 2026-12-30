@@ -1,10 +1,11 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AccessibilityInfo, Platform, View } from "react-native";
-import Animated, { Easing, FadeOut, SlideInUp, useReducedMotion } from "react-native-reanimated";
+import Animated, { FadeInUp, FadeOutUp } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FullWindowOverlay } from "react-native-screens";
 
-import { motion, radius, size, space, usePalette } from "@/theme";
+import { useStill } from "@/lib/access";
+import { corner, motion, out, radius, size, space, usePalette } from "@/theme";
 import { Icon, type IconName } from "./Icon";
 import { Txt } from "./Txt";
 
@@ -21,11 +22,14 @@ const listeners = new Set<() => void>();
 const put = (next: Shown | null) => { shown = next; listeners.forEach((l) => l()); };
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 
-/** A short note at the top of the screen, over anything. A new one replaces the last. */
+/** A short note under the header, over anything. A new one replaces the last. */
 export function toast(text: string, opts: ToastOptions = {}): void {
   put({ ...opts, text, id: ++count });
   AccessibilityInfo.announceForAccessibility(text);
 }
+
+/** Every bar at the top is this high, ours and the phone's, so the title stays readable. */
+const BAR = 56;
 
 /** Mounted once, in the root layout. */
 export function ToastHost() {
@@ -50,16 +54,16 @@ export function ToastHost() {
 function ToastBody({ t }: { t: Shown | null }) {
   const p = usePalette();
   const inset = useSafeAreaInsets();
-  const reduced = useReducedMotion();
+  const still = useStill();
   return (
     // Already announced, so VoiceOver has nothing to find here.
-    <View pointerEvents="none" accessibilityElementsHidden style={{ position: "absolute", top: inset.top + space.sm, left: size.gutter, right: size.gutter, alignItems: "center", zIndex: 10 }}>
+    <View pointerEvents="none" accessibilityElementsHidden style={{ position: "absolute", top: inset.top + BAR + space.xs, left: size.gutter, right: size.gutter, alignItems: "center", zIndex: 10 }}>
       {t && (
         <Animated.View
           key={t.id}
-          entering={reduced ? undefined : SlideInUp.duration(motion.arrive).easing(Easing.bezier(0.22, 1, 0.36, 1))}
-          exiting={reduced ? undefined : FadeOut.duration(motion.change)}
-          style={{ maxWidth: size.maxWidth, minHeight: size.touch, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius.control, backgroundColor: t.reward ? p.reward : p.ink }}
+          entering={still ? undefined : FadeInUp.duration(motion.change).easing(out).withInitialValues({ opacity: 0, transform: [{ translateY: -28 }] })}
+          exiting={still ? undefined : FadeOutUp.duration(200)}
+          style={{ maxWidth: size.maxWidth, minHeight: size.touch, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.md, ...corner(radius.touch), backgroundColor: t.reward ? p.reward : p.ink, boxShadow: `0 6px 20px ${p.lift}` }}
         >
           {t.icon && <Icon name={t.icon} size={20} color={t.reward ? "onReward" : "bg"} />}
           <Txt type="strong" color={t.reward ? "onReward" : "bg"} tabular style={{ flexShrink: 1 }}>{t.text}</Txt>

@@ -1,7 +1,9 @@
+import { useEffect } from "react";
 import { View } from "react-native";
-import Animated, { isSharedValue, useAnimatedStyle, type SharedValue } from "react-native-reanimated";
+import Animated, { isSharedValue, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from "react-native-reanimated";
 
-import { space, usePalette } from "@/theme";
+import { useStill } from "@/lib/access";
+import { corner, radius, space, spring, usePalette } from "@/theme";
 import { Txt } from "./Txt";
 
 export type ProgressStepsProps = {
@@ -17,22 +19,32 @@ export type ProgressStepsProps = {
 };
 
 export function ProgressSteps({ total, index, current = 1, hideCount, label = "Recipe progress" }: ProgressStepsProps) {
-  const p = usePalette();
-  const fill = useAnimatedStyle(() => ({ width: `${Math.min(1, Math.max(0, isSharedValue<number>(current) ? current.value : current)) * 100}%` }));
+  const reduced = useStill();
+  const live = isSharedValue<number>(current), to = index + (live ? 0 : Math.min(1, Math.max(0, current)));
+  const at = useSharedValue(to);
+  useEffect(() => { at.value = reduced ? to : withSpring(to, spring.settle); }, [at, to, reduced]);
   return (
     <View
       accessible accessibilityRole="progressbar" accessibilityLabel={label}
       aria-valuemin={0} aria-valuemax={total} aria-valuenow={index + 1} aria-valuetext={`Step ${index + 1} of ${total}`}
       style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}
     >
-      <View style={{ flex: 1, flexDirection: "row", gap: total > 14 ? 2 : space.xs }}>
+      <View style={{ flex: 1, flexDirection: "row", gap: total > 14 ? space.hair : space.xs }}>
         {Array.from({ length: total }, (_, i) => (
-          <View key={i} style={{ flex: 1, height: 8, borderRadius: 3, overflow: "hidden", backgroundColor: i < index ? p.primary : p.rimOff }}>
-            {i === index && <Animated.View style={[{ height: "100%", backgroundColor: p.primary }, fill]} />}
-          </View>
+          <Part key={i} i={i} at={at} live={live && i === index ? current : null} />
         ))}
       </View>
       {!hideCount && <Txt type="smallStrong" tabular>{`${index + 1} of ${total}`}</Txt>}
+    </View>
+  );
+}
+
+function Part({ i, at, live }: { i: number; at: SharedValue<number>; live: SharedValue<number> | null }) {
+  const p = usePalette();
+  const fill = useAnimatedStyle(() => ({ transform: [{ translateX: `${(Math.min(1, Math.max(0, at.value - i, live ? live.value : 0)) - 1) * 100}%` }] }));
+  return (
+    <View style={{ flex: 1, height: 8, ...corner(radius.bar), overflow: "hidden", backgroundColor: p.rimOff }}>
+      <Animated.View style={[{ width: "100%", height: "100%", backgroundColor: p.primary }, fill]} />
     </View>
   );
 }

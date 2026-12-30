@@ -1,6 +1,6 @@
 import { View } from "react-native";
 
-import { radius, size, space, usePalette } from "@/theme";
+import { corner, radius, size, space, usePalette } from "@/theme";
 import { Icon, Press, Txt, type ColorToken } from "@/ui";
 
 export type AnswerState = "open" | "right" | "wrong" | "other";
@@ -17,7 +17,7 @@ export function Answer({ text, state, picked, onPress }: { text: string; state: 
       accessibilityLabel={marked ? `${text}, ${SAYS[state].toLowerCase()}` : text}
       style={{
         minHeight: size.button, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md,
-        borderRadius: radius.control, backgroundColor: state === "other" ? p.bg : p.surface,
+        ...corner(radius.group), backgroundColor: state === "other" ? p.bg : p.surface,
       }}
     >
       <View style={{ flex: 1 }}>

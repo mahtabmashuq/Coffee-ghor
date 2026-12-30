@@ -1,3 +1,5 @@
+import { SymbolView, type SFSymbol } from "expo-symbols";
+import { Platform, View } from "react-native";
 import Svg, { Circle, Ellipse, Path, Rect } from "react-native-svg";
 
 import { usePalette, type Palette } from "@/theme";
@@ -67,6 +69,18 @@ const ICONS = shapes({
 });
 
 export type IconName = keyof typeof ICONS;
+
+/**
+ * On iPhone the glyphs that belong to the system are the system's own, next to its tab bar and share sheet.
+ * The coffee set stays ours, and so do minus and plus: a symbol is fitted to its box, which would make the two uneven.
+ * The number is the size of the ink on a 24 point icon.
+ */
+const SF: Partial<Record<IconName, [SFSymbol, number]>> = {
+  back: ["chevron.backward", 17], next: ["chevron.forward", 14], x: ["xmark", 16], check: ["checkmark", 16],
+  share: ["square.and.arrow.up", 22], copy: ["doc.on.doc", 21], paste: ["doc.on.clipboard", 21], refresh: ["arrow.clockwise", 20],
+  clock: ["clock", 20], play: ["play.fill", 16], stop: ["stop.fill", 15],
+  warn: ["exclamationmark.triangle.fill", 22], bad: ["exclamationmark.circle.fill", 22], tip: ["lightbulb.fill", 22],
+};
 export type ColorToken = keyof Palette;
 
 /** Core gives icon names as plain strings. An unknown one falls back to a cup rather than drawing nothing. */
@@ -87,10 +101,20 @@ export function Icon({ name, size = 24, color = "ink", fill, fixed }: IconProps)
   const p = usePalette();
   const scale = Math.min(1.4, Math.max(1, useTextScale()));
   const side = fixed ? size : Math.round(size * scale);
+  const sf = Platform.OS === "ios" && !fill && SF[name];
+  if (sf) {
+    return (
+      <View aria-hidden style={{ width: side, height: side, flexShrink: 0, alignItems: "center", justifyContent: "center" }}>
+        <SymbolView name={sf[0]} size={(sf[1] * side) / 24} weight="bold" tintColor={p[color]} resizeMode="scaleAspectFit" type="monochrome" />
+      </View>
+    );
+  }
+  // The line keeps its weight against the words at every size, instead of growing with the drawing.
+  const points = side <= 24 ? 2.2 : side <= 48 ? 2.2 + (side - 24) * 0.04 : 3.2 + (side - 48) * 0.03;
   return (
     <Svg
       width={side} height={side} viewBox="0 0 24 24" aria-hidden style={{ flexShrink: 0 }}
-      fill={fill ? p[fill] : "none"} stroke={p[color]} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"
+      fill={fill ? p[fill] : "none"} stroke={p[color]} strokeWidth={(points * 24) / side} strokeLinecap="round" strokeLinejoin="round"
     >
       {ICONS[name].map((s, i) => {
         if (typeof s === "string") return <Path key={i} d={s} />;

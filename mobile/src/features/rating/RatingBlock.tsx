@@ -45,13 +45,13 @@ export function RatingButtons({ rating, later }: { rating: Rating; later?: () =>
     );
   }
   if (chosen) return <ButtonRow>{save}</ButtonRow>;
-  return later ? <Button label="Rate it later" kind="soft" haptic="select" onPress={later} /> : null;
+  return later ? <Button label="Rate it later" kind="soft" haptic="none" onPress={() => { if (!rating.justMoved()) later(); }} /> : null;
 }
 
 function StarRow({ value }: { value: number }) {
   const said = `${value} ${value === 1 ? "star" : "stars"}`;
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={said} style={{ flexDirection: "row", gap: 2 }}>
+    <View accessible accessibilityRole="image" accessibilityLabel={said} style={{ flexDirection: "row", gap: space.hair }}>
       {[1, 2, 3, 4, 5].map((n) => <Icon key={n} name="star" fixed color={n <= value ? "ink" : "muted"} fill={n <= value ? "reward" : undefined} />)}
     </View>
   );

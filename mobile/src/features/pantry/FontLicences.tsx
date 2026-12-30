@@ -1,13 +1,13 @@
 import { Modal, Platform, View } from "react-native";
-import { useReducedMotion } from "react-native-reanimated";
 
+import { useStill } from "@/lib/access";
 import { space } from "@/theme";
 import { Header, InTabs, Screen, Txt } from "@/ui";
 import { FONTS, OFL } from "./licences";
 
 /** Both fonts share one licence, so its text is shown once. */
 export function FontLicences({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const reduced = useReducedMotion();
+  const reduced = useStill();
   return (
     <Modal
       visible={open} onRequestClose={onClose} animationType={reduced ? "fade" : "slide"}

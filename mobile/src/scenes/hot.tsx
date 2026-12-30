@@ -139,7 +139,7 @@ function SmallCup() {
 export const creminaReach: Reach = { left: 70, right: 70, top: 112 };
 export function CreminaScene({ progress }: Part) {
   const { c, enter, clock, still } = useStage();
-  const t = useAlong(progress, 1, 300, 2600);
+  const t = useAlong(progress, 0.12, 300, 1400);
   const x0 = small.dx, fill = (color: string) => <G transform={`translate(${x0} 0)`}><Path d={slice(small.inner, small.floor, 34)} fill={color} /></G>;
   const level = () => { "worklet"; return mix(0.42, 1, t.value); };
   const box = [x0 - 24, -34, 48, 34 - small.floor + 0.5] as const;
@@ -185,11 +185,11 @@ export const brewReach: Reach = { left: 125, right: 212, top: 280 };
 const BREW = 42; // how high the coffee climbs in the chamber, in pot units
 export function BrewScene({ o, progress }: Part) {
   const { c, enter } = useStage();
-  const t = useAlong(progress, 0.55, 500, 3200);
+  const t = useAlong(progress, 0.12, 500, 1400);
   const mug = drinkOf(recipeById("moka"));
   const level = () => { "worklet"; return 0.05 + 0.95 * t.value; };
   const at = (y: number) => -GRATE + y * POT, floor = at(-90), w = 44 * POT;
-  const running = () => { "worklet"; return progress ? 1 : flow(enter.value, 350, 500); };
+  const running = () => { "worklet"; return flow(enter.value, 350, 500); };
   return (
     <>
       <Hob heat={o.low ? "low" : "med"} />
@@ -295,7 +295,7 @@ export function MilkScene({ recipe }: Part) {
 export const frothReach: Reach = { left: 98, right: 104, top: 216 };
 export function FrothScene({ o, progress }: Part) {
   const { c } = useStage();
-  const t = useAlong(progress, 1, 400, 2600), milk = 52, top = o.thick ? 104 : 72;
+  const t = useAlong(progress, 0.12, 400, 1400), milk = 52, top = o.thick ? 104 : 72;
   const tilt = o.thick ? -48 : -34;
   return (
     <>
@@ -333,7 +333,7 @@ function Mixer({ y }: { y: number }) {
 const PEAKS = `${tubFill(JUG, JUG.floor, 86)}M-37 -85.500V-90Q-28 -98 -18 -93T4 -94T22 -92T36.500 -89V-85.500z`;
 export function WhipScene({ progress }: Part) {
   const { c } = useStage();
-  const t = useAlong(progress, 1, 400, 2800), top = 96, box = [-46, -top, 92, top - JUG.floor + 0.5] as const;
+  const t = useAlong(progress, 0.12, 400, 1400), top = 96, box = [-46, -top, 92, top - JUG.floor + 0.5] as const;
   const level = () => { "worklet"; return mix(0.3, 1, t.value); };
   return (
     <>

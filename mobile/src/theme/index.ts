@@ -1,9 +1,14 @@
 import { useColorScheme } from "react-native";
-import { palettes, type Palette } from "./tokens";
 
+import { useAccess } from "@/lib/access";
+import { palettes, strongPalettes, type Palette } from "./tokens";
+
+export * from "./motion";
+export * from "./shape";
 export * from "./tokens";
 
-/** The colours for the phone's current light or dark setting. */
+/** The colours for the phone's current light or dark setting, and stronger ones when it asks for more contrast. */
 export function usePalette(): Palette {
-  return useColorScheme() === "dark" ? palettes.dark : palettes.light;
+  const mode = useColorScheme() === "dark" ? "dark" : "light";
+  return (useAccess().contrast ? strongPalettes : palettes)[mode];
 }

@@ -1,21 +1,22 @@
 import { useEffect } from "react";
-import { Easing, useReducedMotion, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
+import { useSharedValue, type SharedValue } from "react-native-reanimated";
 import { G, Path, Rect } from "react-native-svg";
 
 import { recipeById, type MokaSize } from "@/core/index.ts";
 import { INSIDE, Rim, VesselBack, brew, drinkOf, rimColor } from "@/drinks/vessel";
 import { JUG, JugBack, PotBack, PotFront, PotLid, tubAt, tubFill } from "@/scenes/parts";
 import { Kitchen, Move, Still, useStage, type KitchenProps } from "@/scenes/stage";
-import { motion } from "@/theme";
+import { useStill } from "@/lib/access";
+import { ease } from "@/theme";
 
 /** Real pots, about 13 cm to 30 cm high, as a share of the largest. */
 const POT: Record<MokaSize, number> = { 1: 0.44, 2: 0.52, 3: 0.58, 4: 0.64, 6: 0.75, 9: 0.87, 12: 1 };
 
 /** Goes to a new size without bouncing, or at once with Reduce Motion. */
 function useSize(to: number): SharedValue<number> {
-  const reduced = useReducedMotion();
+  const reduced = useStill();
   const k = useSharedValue(to);
-  useEffect(() => { k.value = reduced ? to : withTiming(to, { duration: motion.change, easing: Easing.bezier(0.22, 1, 0.36, 1) }); }, [k, to, reduced]);
+  useEffect(() => { k.value = reduced ? to : ease(to); }, [k, to, reduced]);
   return k;
 }
 

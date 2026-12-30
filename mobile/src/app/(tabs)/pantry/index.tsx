@@ -9,7 +9,8 @@ import { confirm } from "@/features/pantry/confirm";
 import { openPage } from "@/lib/nav";
 import { act, getState, useAppState } from "@/store/store";
 import { space } from "@/theme";
-import { Group, Row, Screen, Stepper, Txt, iconName, toast } from "@/ui";
+import { Group, Row, Screen, Stepper, iconName, toast } from "@/ui";
+import { TabTitle } from "@/ui/TabTitle";
 
 /** Steps small enough to match a measured pot. Holding the button covers the distance. */
 const TUNING: { key: TuneKey; step: number; unit: string; title: string; note: string }[] = [
@@ -32,8 +33,7 @@ export default function Pantry() {
   const S = useAppState();
   const [licences, setLicences] = useState(false);
   return (
-    <Screen contentStyle={{ gap: space.xl }}>
-      <Txt type="title">Pantry</Txt>
+    <Screen nativeHeader header={<TabTitle>Pantry</TabTitle>} contentStyle={{ gap: space.xl }}>
       {/* First, because this is what changes from day to day. */}
       <Group title="What's in the kitchen">
         {(Object.keys(INGREDIENTS) as IngredientId[]).map((id) => {

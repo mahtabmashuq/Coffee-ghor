@@ -12,9 +12,12 @@ export type RunningTimer = {
 export const secondsLeft = (t: RunningTimer, now: number): number => Math.min(t.total, Math.max(0, Math.ceil((t.endAt - now) / 1000)));
 export const progress = (t: RunningTimer, now: number): number => Math.min(1, Math.max(0, 1 - (t.endAt - now) / (t.total * 1000)));
 export const isDone = (t: RunningTimer, now: number): boolean => now >= t.endAt;
+/** A finished timer nobody came back to is old news after this long. */
+export const STALE = 600_000;
+export const isFresh = (t: RunningTimer | null, now: number): boolean => !!t && now - t.endAt <= STALE;
 export const mmss = (s: number): string => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-/** A saved timer is untrusted: rebuild it or drop it. One that ended over ten minutes ago is stale. */
+/** A saved timer is untrusted: rebuild it or drop it. */
 export function reviveTimer(raw: string | null, now: number, drinks: readonly string[]): RunningTimer | null {
   if (!raw) return null;
   try {
@@ -23,7 +26,7 @@ export function reviveTimer(raw: string | null, now: number, drinks: readonly st
     const { step, total, endAt } = x;
     if (!Number.isInteger(step) || !Number.isInteger(total) || typeof endAt !== "number" || !Number.isFinite(endAt)) return null;
     if ((step as number) < 0 || (step as number) > 60 || (total as number) < 1 || (total as number) > 7200) return null;
-    if (now - endAt > 600_000 || endAt - now > (total as number) * 1000) return null;
+    if (now - endAt > STALE || endAt - now > (total as number) * 1000) return null;
     return { drink: x.drink, step: step as number, total: total as number, endAt, alertId: typeof x.alertId === "string" ? x.alertId : null };
   } catch {
     return null;

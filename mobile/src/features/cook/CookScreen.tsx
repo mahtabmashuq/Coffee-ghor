@@ -1,16 +1,17 @@
 import { useKeepAwake } from "expo-keep-awake";
 import { router, useFocusEffect, useIsFocused, useNavigation } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
-import { AccessibilityInfo, BackHandler, ScrollView, useWindowDimensions, View } from "react-native";
+import { AccessibilityInfo, BackHandler, Platform, ScrollView, useWindowDimensions, View } from "react-native";
 import { GestureDetector, usePanGesture, type PanGestureActiveEvent } from "react-native-gesture-handler";
-import Animated, { Easing, FadeInLeft, FadeInRight, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, { FadeInLeft, FadeInRight, useAnimatedStyle, LinearTransition, useSharedValue, withSpring } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
 import { buildSteps, cookView, finishDrink, goView, moveStep, parseBold, plainText, recipeById, selectDrink, setLang, type DrinkId, type State } from "@/core/index.ts";
 import { feel } from "@/lib/feel";
 import { Kitchen, Scene } from "@/scenes";
 import { act, actRewarded, getState, useAppState } from "@/store/store";
-import { motion, size, space, type as roles, usePalette } from "@/theme";
+import { useStill } from "@/lib/access";
+import { corner, hairline, motion, out, radius, size, space, spring, type as roles, usePalette } from "@/theme";
 import { useTimer } from "@/timer/TimerProvider";
 import { Button, Header, IconButton, OnSurface, ProgressSteps, RichText, Segmented, Txt, toast, useScreenInsets, useTextScale } from "@/ui";
 import { drawsScene, shareHeight } from "./layout";
@@ -42,6 +43,8 @@ function StayAwake() {
 
 /** A second tap on the last Next lands on Finish. Finish waits this long before it counts. */
 const SETTLE = 600;
+/** The words slide down off the counter front when a step has a timer, and back up when it has none. Not on the web: there it scales the view, and useHeight would measure the scaled text for ever. */
+const drawer = LinearTransition.duration(motion.arrive).easing(out);
 
 export function CookScreen({ id }: { id: DrinkId }) {
   const live = useAppState();
@@ -81,7 +84,7 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
   const p = usePalette();
   const inset = useScreenInsets();
   const scale = useTextScale();
-  const reduced = useReducedMotion();
+  const reduced = useStill();
   const navigation = useNavigation();
   const frame = useWindowDimensions();
   const { timer, left, done, start, stop } = useTimer();
@@ -93,7 +96,7 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
   const progress = useTimerProgress(mine);
 
   /* ---------- Moving ---------- */
-  const way = useRef<1 | -1>(1);
+  const way = useRef<1 | -1 | 0>(0);
   const arrived = useRef(0);
   const leaving = useRef(false);
 
@@ -121,7 +124,7 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
     actRewarded(() => F, { quiet: true });
     keepWin(F);
     if (timer?.drink === id) stop();
-    feel.success();
+    feel.press();
     router.replace({ pathname: "/done/[t]", params: { t: String(F.entry.t) } });
   };
 
@@ -176,7 +179,7 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
   const pull = useSharedValue(0);
   const swiped = (by: 1 | -1 | 0) => {
     if (by && go(by)) { feel.press(); pull.value = 0; }
-    else pull.value = reduced ? 0 : withTiming(0, { duration: motion.change, easing: Easing.bezier(0.22, 1, 0.36, 1) });
+    else pull.value = reduced ? 0 : withSpring(0, spring.move);
   };
   // A running timer draws this screen four times a second. The gesture must stay the same object, or a swipe could be cut short.
   const latest = useRef(swiped);
@@ -184,8 +187,8 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
   const pan = usePanGesture(useMemo(() => {
     const onSwipe = (by: 1 | -1 | 0) => latest.current(by);
     return {
-      // The first points at each side belong to the phone's own back gesture.
-      hitSlop: { left: -24, right: -24 },
+      // The first points at each side belong to Android's back gesture. On iPhone it is off here, so a swipe from the edge is a step back.
+      hitSlop: Platform.OS === "android" ? { left: -24, right: -24 } : undefined,
       activeOffsetX: [-20, 20] as [number, number],
       failOffsetY: [-12, 12] as [number, number],
       maxPointers: 1,
@@ -224,7 +227,7 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
   const column = { width: "100%", maxWidth: size.maxWidth - size.gutter * 2, alignSelf: "center" } as const;
   const plateWidth = Math.min(box.w - inset.left - inset.right, size.maxWidth) - size.gutter * 2;
   const squeezed = scale >= 1.5 && box.w < 420;
-  const arrive = (way.current > 0 ? FadeInRight : FadeInLeft).duration(motion.change).easing(Easing.bezier(0.22, 1, 0.36, 1)).withInitialValues({ opacity: 0, transform: [{ translateX: way.current * 28 }] });
+  const arrive = (way.current >= 0 ? FadeInRight : FadeInLeft).duration(motion.change).easing(out).withInitialValues({ opacity: 0, transform: [{ translateX: way.current * 28 }] });
 
   return (
     <View style={{ flex: 1, backgroundColor: p.surface }} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setBox((b) => (b.w === width && b.h === height ? b : { w: width, h: height })); }}>
@@ -233,7 +236,7 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
           <View style={{ height: kitchen.height }}>
             <View style={{ position: "absolute", left: 0, top: 0 }}>
               {drawsScene(share.scene)
-                ? <Scene a={step.a} o={step.o} recipe={recipe} progress={mine ? progress : null} {...kitchen} />
+                ? <Scene a={step.a} o={step.o} recipe={recipe} progress={step.timer ? progress : null} way={way.current} {...kitchen} />
                 : <Kitchen reach={{ left: 1, right: 1, top: 1 }} {...kitchen}>{null}</Kitchen>}
             </View>
             <View {...head.props} style={[side, { paddingTop: inset.top, paddingBottom: space.sm }]}>
@@ -266,6 +269,7 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
             )}
           </View>
           <OnSurface value>
+            <Animated.View layout={reduced || !way.current || Platform.OS === "web" ? undefined : drawer} style={{ flex: 1, backgroundColor: p.surface }}>
             {other && place && (
               <View {...row.props} style={[side, { paddingTop: space.md }]}>
                 <View style={column}><TimerRow left={left} done={done} place={place} lang={S.lang} onOpen={openTimer} onStop={stop} /></View>
@@ -279,14 +283,15 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
                 </Animated.View>
               </Animated.View>
             </ScrollView>
+            </Animated.View>
           </OnSurface>
         </View>
       </GestureDetector>
       <OnSurface value>
-        <View {...foot.props} style={[side, { paddingTop: space.md, paddingBottom: Math.max(inset.bottom, space.lg), borderTopWidth: 2, borderTopColor: cut ? p.line : "transparent" }]}>
+        <View {...foot.props} style={[side, { paddingTop: space.md, paddingBottom: Math.max(inset.bottom, space.lg), borderTopWidth: hairline, borderTopColor: cut ? p.hair : "transparent" }]}>
           <View style={[column, { flexDirection: "row", gap: space.sm }]}>
             {squeezed
-              ? <IconButton icon="back" label="Back" kind="soft" haptic="press" disabled={index === 0} onPress={() => go(-1)} style={{ width: size.button, height: "auto", minHeight: size.button }} />
+              ? <IconButton icon="back" label="Back" kind="soft" haptic="press" disabled={index === 0} onPress={() => go(-1)} style={{ width: size.button, height: "auto", minHeight: size.button, ...corner(radius.button) }} />
               : <Button label="Back" kind="soft" icon="back" disabled={index === 0} onPress={() => go(-1)} />}
             <Button label={last ? "Finish" : "Next"} icon={last ? "check" : undefined} iconAfter={last ? undefined : "next"} haptic={last ? "none" : "press"} onPress={last ? finish : () => go(1)} style={{ flex: 1 }} />
           </View>

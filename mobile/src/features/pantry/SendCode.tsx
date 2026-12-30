@@ -24,7 +24,7 @@ export function SendCode() {
     if (again.current) clearTimeout(again.current);
     const ok = await Clipboard.setStringAsync(code).catch(() => false);
     setResult(ok ? "copied" : "failed");
-    if (!ok) return feel.warn();
+    if (!ok) return feel.error();
     feel.success();
     AccessibilityInfo.announceForAccessibility("Progress copied");
     again.current = setTimeout(() => setResult(null), 6000);

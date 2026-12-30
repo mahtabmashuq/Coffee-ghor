@@ -1,9 +1,10 @@
 import { useEffect, type ComponentRef, type Ref } from "react";
 import { View } from "react-native";
-import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, { FadeIn, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 
 import type { Lesson } from "@/core/index.ts";
-import { motion, space } from "@/theme";
+import { useStill } from "@/lib/access";
+import { ease, motion, space } from "@/theme";
 import { Button, Icon, Press, RichText, Tag, Txt } from "@/ui";
 import { useDoubleTapGuard } from "@/lib/useDoubleTapGuard";
 
@@ -20,21 +21,21 @@ type Props = {
 };
 
 export function LessonItem({ lesson, learned, open, onToggle, onLearned, after, ref }: Props) {
-  const reduced = useReducedMotion();
+  const reduced = useStill();
   const guard = useDoubleTapGuard(learned);
   const turn = useSharedValue(open ? 90 : 0);
-  useEffect(() => { turn.value = reduced ? (open ? 90 : 0) : withTiming(open ? 90 : 0, { duration: motion.change }); }, [open, reduced, turn]);
+  useEffect(() => { turn.value = reduced ? (open ? 90 : 0) : ease(open ? 90 : 0); }, [open, reduced, turn]);
   const arrow = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value}deg` }] }));
   return (
     <View ref={ref} collapsable={false}>
       <Press
-        onPress={onToggle} haptic="select" aria-expanded={open} accessibilityLabel={learned ? `${lesson.t}, learned` : lesson.t}
+        onPress={onToggle} feedback="row" haptic="none" aria-expanded={open} accessibilityLabel={learned ? `${lesson.t}, learned` : lesson.t}
         style={{ minHeight: 60, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md }}
       >
         <View style={{ flex: 1 }}>
           <Txt type="strong">{lesson.t}</Txt>
           {learned && (
-            <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs, marginLeft: -3 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs, marginLeft: -space.hair }}>
               <Icon name="check" size={18} color="ok" />
               <Txt type="smallStrong" color="ok">Learned</Txt>
             </View>

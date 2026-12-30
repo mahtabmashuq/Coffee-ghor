@@ -1,6 +1,5 @@
 import { router, useIsFocused } from "expo-router";
-import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { View, type ScrollView } from "react-native";
+import { useEffect, useRef, useState } from "react";
 
 import { Wordmark } from "@/brand/Wordmark";
 import { recipeById, special, stats, type State } from "@/core/index.ts";
@@ -11,7 +10,9 @@ import { Waiting, partWay } from "@/features/make/Waiting";
 import { drinkStatus, streakWords } from "@/features/make/words";
 import { useAppState } from "@/store/store";
 import { space } from "@/theme";
-import { Button, Notice, Screen, Segmented, Txt } from "@/ui";
+import { Button, Notice, Screen, Segmented } from "@/ui";
+import type { ScreenScroll } from "@/ui/Screen";
+import { TabNote, TabTitle } from "@/ui/TabTitle";
 
 const KINDS = [{ value: "hot", label: "Hot" }, { value: "cold", label: "Cold" }, { value: "frappes", label: "Frappes" }] as const;
 
@@ -20,7 +21,7 @@ export default function Make() {
   const now = useNow();
   const [kind, setKind] = useState<Kind>("hot");
   // Coming back from a recipe that is now part way: the row that resumes it is at the top, so start there.
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scroll = useRef<ScreenScroll>(null);
   const cooking = partWay(S) ? S.drink : null;
   const shown = useRef(cooking), focused = useIsFocused();
   useEffect(() => {
@@ -33,10 +34,10 @@ export default function Make() {
   return (
     <Screen
       scrollRef={scroll}
-      header={<View style={{ minHeight: 56, justifyContent: "center" }}><Wordmark size={24} heading /></View>}
+      nativeHeader header={<TabTitle><Wordmark size={24} heading /></TabTitle>}
       contentStyle={{ gap: space.lg }}
     >
-      <Txt style={{ marginTop: -space.sm }}>{streakWords(S, now)}</Txt>
+      <TabNote>{streakWords(S, now)}</TabNote>
       <Waiting S={S} now={now} />
       {special(S, now) ? <Special S={S} now={now} /> : (
         <Notice kind="tip" title="Nothing on the menu yet" text="Tick what you have in the kitchen, and the app shows what you can make.">

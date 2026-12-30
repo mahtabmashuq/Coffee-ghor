@@ -12,16 +12,18 @@ import * as SystemUI from "expo-system-ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Platform, useColorScheme } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { useReducedMotion } from "react-native-reanimated";
 import { SafeAreaProvider, initialWindowMetrics } from "react-native-safe-area-context";
 
-import { drinkIds } from "@/core/index.ts";
+import { CATS, RECIPES, drinkIds } from "@/core/index.ts";
+import { useStill } from "@/lib/access";
 import { getState, openStore, useLoaded } from "@/store/store";
-import { usePalette } from "@/theme";
+import { radius, usePalette } from "@/theme";
 import { TimerProvider } from "@/timer/TimerProvider";
 import { Celebrations, ToastHost } from "@/ui";
+import { useNativeHeader } from "@/ui/nativeHeader";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
+SplashScreen.setOptions({ fade: true, duration: 260 });
 
 /** Home is always underneath, whichever screen a link opens. */
 export const unstable_settings = { anchor: "(tabs)" };
@@ -31,6 +33,10 @@ function cookUrl(response: Notifications.NotificationResponse | null): string | 
   const url = response?.notification.request.content.data?.url;
   return drinkIds().map((id) => `/cook/${id}`).find((known) => known === url) ?? null;
 }
+
+/** A link can name a drink or a topic that is not there. The screen then goes home by itself. */
+const nameOf = (list: readonly { id: string; name: string }[], id: unknown) => list.find((x) => x.id === id)?.name ?? "";
+type Route = { route: { params?: { id?: string; cat?: string } } };
 
 export default function Root() {
   const [fonts, fontError] = useFonts({
@@ -66,7 +72,8 @@ export default function Root() {
 
 function Screens() {
   const p = usePalette();
-  const reduced = useReducedMotion();
+  const reduced = useStill();
+  const bar = useNativeHeader();
   const path = usePathname();
   const at = useRef(path);
   useEffect(() => { at.current = path; }, [path]);
@@ -118,21 +125,26 @@ function Screens() {
   }, []);
 
   const move = (animation: "default" | "fade" | "slide_from_bottom") => (opening !== "done" ? "none" : reduced ? "fade" : animation);
-  const sheet = { presentation: "formSheet", sheetGrabberVisible: true, sheetCornerRadius: 18, animation: reduced && Platform.OS === "android" ? "fade" : "default" } as const;
+  const ios = Platform.OS === "ios";
+  // iPhone rounds a sheet to match its own screen when it is not told how.
+  const sheet = { presentation: "formSheet", sheetGrabberVisible: true, sheetCornerRadius: ios ? undefined : radius.sheet, animation: reduced && Platform.OS === "android" ? "fade" : "default" } as const;
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: p.bg }, animation: move("default") }}>
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="drink/[id]" />
+      {/* The title is what the back button says to VoiceOver and in its long press list. */}
+      <Stack.Screen name="(tabs)" options={{ title: "Coffee Ghor" }} />
+      <Stack.Screen name="drink/[id]" options={({ route }: Route) => bar(nameOf(RECIPES, route.params?.id))} />
       {/* One stray swipe must not drop someone out of a recipe with a pot on the flame. */}
       <Stack.Screen name="cook/[id]" options={{ gestureEnabled: false, animation: move("slide_from_bottom") }} />
       <Stack.Screen name="done/[t]" options={{ gestureEnabled: false, animation: move("fade") }} />
-      <Stack.Screen name="learn/[cat]" />
-      <Stack.Screen name="quiz/[cat]" />
+      <Stack.Screen name="learn/[cat]" options={({ route }: Route) => bar(nameOf(CATS, route.params?.cat))} />
+      <Stack.Screen name="quiz/[cat]" options={({ route }: Route) => bar(`${nameOf(CATS, route.params?.cat)} quiz`)} />
+      <Stack.Screen name="equipment" options={bar("Equipment")} />
+      <Stack.Screen name="settings" options={bar("Settings")} />
       <Stack.Screen name="welcome" options={{ gestureEnabled: false, animation: move("fade") }} />
-      {/* One height each: with several, a footer sits below the visible part of the sheet on Android. */}
-      <Stack.Screen name="rate/[t]" options={{ ...sheet, sheetAllowedDetents: [0.92] }} />
-      <Stack.Screen name="xp" options={{ ...sheet, sheetAllowedDetents: [0.92] }} />
-      <Stack.Screen name="transfer" options={{ ...sheet, sheetAllowedDetents: [0.92] }} />
+      {/* One height each on Android: with several, a footer sits below the visible part of the sheet. */}
+      <Stack.Screen name="rate/[t]" options={{ ...sheet, sheetAllowedDetents: ios ? [1] : [0.92] }} />
+      <Stack.Screen name="xp" options={{ ...sheet, sheetAllowedDetents: ios ? [0.55, 1] : [0.92] }} />
+      <Stack.Screen name="transfer" options={{ ...sheet, sheetAllowedDetents: ios ? [1] : [0.92] }} />
     </Stack>
   );
 }

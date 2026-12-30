@@ -46,14 +46,14 @@
       "output": "single"
     },
     "plugins": [
-      "expo-router",
+      ["expo-router", { "asyncRoutes": false }],
       "expo-font",
       [
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",
           "imageWidth": 180,
-          "backgroundColor": "#F9F2EB",
+          "backgroundColor": "#F4E9DD",
           "dark": {
             "image": "./assets/splash-icon-dark.png",
             "backgroundColor": "#17100C"
@@ -74,7 +74,7 @@
           "icon": "./assets/notification-icon.png",
           "color": "#6A3820",
           "sounds": [
-            "./assets/sounds/timer_done.wav"
+            "./assets/sounds/timer_ring.wav"
           ]
         }
       ]

@@ -7,7 +7,7 @@ import { feel } from "@/lib/feel";
 import { goBack } from "@/lib/nav";
 import { useDoubleTapGuard } from "@/lib/useDoubleTapGuard";
 import { act, getState, useAppState } from "@/store/store";
-import { radius, space, type, usePalette } from "@/theme";
+import { corner, radius, space, type, usePalette } from "@/theme";
 import { Button, Group, GroupItem, Notice, Txt } from "@/ui";
 import { Steps } from "./Steps";
 import { checkCode } from "./code";
@@ -29,7 +29,7 @@ export function BringCode({ first, onDone }: { first: boolean; onDone: () => voi
   // A bad code is felt once when it arrives, not again with every letter.
   const bad = !!found && !found.ok;
   const wasBad = useRef(false);
-  useEffect(() => { if (bad && !wasBad.current) feel.warn(); wasBad.current = bad; }, [bad]);
+  useEffect(() => { if (bad && !wasBad.current) feel.error(); wasBad.current = bad; }, [bad]);
   const says = found?.ok ? holds(found.drinks) : null;
   useEffect(() => { if (says) AccessibilityInfo.announceForAccessibility(says); }, [says]);
 
@@ -37,8 +37,8 @@ export function BringCode({ first, onDone }: { first: boolean; onDone: () => voi
     setTrouble(null);
     try {
       const text = await Clipboard.getStringAsync();
-      if (text.trim()) setRaw(text); else { feel.warn(); setTrouble(NOTHING); }
-    } catch { feel.warn(); setTrouble(BLOCKED); }
+      if (text.trim()) setRaw(text); else { feel.error(); setTrouble(NOTHING); }
+    } catch { feel.error(); setTrouble(BLOCKED); }
   };
   const bring = () => {
     // Worked out on the newest state, not the one this screen was drawn with.
@@ -125,7 +125,7 @@ function CodeField({ value, bad, onChange }: { value: string; bad: boolean; onCh
         accessibilityLabel="Progress code" aria-invalid={bad} placeholder="CG1." placeholderTextColor={p.muted}
         multiline textAlignVertical="top" autoCapitalize="none" autoCorrect={false} autoComplete="off" spellCheck={false}
         maxFontSizeMultiplier={2} selectionColor={p.primary}
-        style={[type.body, { height: 104, padding: space.md, borderRadius: radius.control, borderWidth: 2, borderColor: bad ? p.bad : focused ? p.primary : p.muted, backgroundColor: p.surface, color: p.ink }]}
+        style={[type.body, { height: 104, padding: space.lg, ...corner(radius.group), borderWidth: 2, borderColor: bad ? p.bad : focused ? p.primary : p.muted, backgroundColor: p.surface, color: p.ink }]}
       />
     </View>
   );

@@ -8,6 +8,7 @@ import { drinkOf } from "@/drinks/vessel";
 import { RatingBlock, RatingButtons } from "@/features/rating/RatingBlock";
 import { rimOf } from "@/features/rating/rim";
 import { useRating } from "@/features/rating/useRating";
+import { feel } from "@/lib/feel";
 import { act, useAppState } from "@/store/store";
 import { size, space } from "@/theme";
 import { Button, ButtonRow, Header, Screen, Txt, useScreenInsets } from "@/ui";
@@ -72,7 +73,7 @@ export function DoneScreen({ entry }: { entry: LogEntry }) {
       scrollRef={scroll}
       hero={(
         <View>
-          <Pour recipe={recipe} rim={rim} {...kitchen} />
+          <Pour recipe={recipe} rim={rim} poured={!!win} onDone={win ? feel.success : undefined} {...kitchen} />
           <View style={{ position: "absolute", left: size.gutter, right: size.gutter, top: inset.top }}>
             <View style={{ width: "100%", maxWidth: size.maxWidth - size.gutter * 2, alignSelf: "center" }}><Header onBack={home} backIcon="x" backLabel="Close" /></View>
           </View>

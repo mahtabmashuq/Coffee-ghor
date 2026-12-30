@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { View, type LayoutRectangle } from "react-native";
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 
-import { motion, radius, size, space, usePalette } from "@/theme";
+import { useStill } from "@/lib/access";
+import { corner, radius, size, space, spring, usePalette } from "@/theme";
 import { Press } from "./Press";
-import { useControlFill } from "./Surface";
 import { useTextScale } from "./textScale";
 import { Txt } from "./Txt";
 
@@ -21,6 +21,7 @@ export type SegmentedProps<T extends string> = {
   onChange: (value: T) => void;
 };
 
+/** The track shows this much around the chosen block, and their corners share a centre: radius.track minus this is radius.thumb. */
 const PAD = 4;
 
 /** Most columns whose longest word still fits, skipping any that would leave one option alone on a row. */
@@ -32,12 +33,11 @@ function columnsFor(options: readonly { label: string }[], width: number, scale:
   return width / 2 >= need ? 2 : 1;
 }
 
-/** One choice out of a few. The chosen block slides, and rows wrap when the words need the room. */
+/** One choice out of a few. The chosen block slides, and rows wrap when the words need the room. A short last row shares its width. */
 export function Segmented<T extends string>({ label, hideLabel, fit, options, value, onChange }: SegmentedProps<T>) {
   const p = usePalette();
-  const track = p[useControlFill()];
   const scale = useTextScale();
-  const reduced = useReducedMotion();
+  const still = useStill();
   const [width, setWidth] = useState(0);
   const [boxes, setBoxes] = useState<Record<string, LayoutRectangle>>({});
   const placed = useRef(false);
@@ -47,10 +47,10 @@ export function Segmented<T extends string>({ label, hideLabel, fit, options, va
   useEffect(() => {
     if (!box) return;
     // The first position is not a change, so it does not slide in from the corner.
-    const to = (n: number) => (placed.current && !reduced ? withTiming(n, { duration: motion.change, easing: Easing.bezier(0.22, 1, 0.36, 1) }) : n);
+    const to = (n: number) => (placed.current && !still ? withSpring(n, spring.move) : n);
     x.value = to(box.x); y.value = to(box.y); w.value = to(box.width); h.value = to(box.height);
     placed.current = true;
-  }, [box, reduced, x, y, w, h]);
+  }, [box, still, x, y, w, h]);
   const slide = useAnimatedStyle(() => ({ width: w.value, height: h.value, transform: [{ translateX: x.value }, { translateY: y.value }] }));
 
   const columns = width && !fit ? columnsFor(options, width - PAD * 2, scale) : options.length;
@@ -59,20 +59,20 @@ export function Segmented<T extends string>({ label, hideLabel, fit, options, va
       {!hideLabel && <Txt type="strong">{label}</Txt>}
       <View
         accessibilityRole="radiogroup" accessibilityLabel={label} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-        style={{ backgroundColor: track, borderRadius: radius.control, padding: PAD }}
+        style={{ backgroundColor: p.soft, ...corner(radius.track), padding: PAD }}
       >
         <View style={{ flexDirection: "row", flexWrap: fit ? "nowrap" : "wrap" }}>
-          <Animated.View aria-hidden style={[{ position: "absolute", left: 0, top: 0, borderRadius: radius.control - PAD, backgroundColor: p.primary }, slide]} />
+          <Animated.View aria-hidden pointerEvents="none" style={[{ position: "absolute", left: 0, top: 0, ...corner(radius.thumb), backgroundColor: p.chosen, borderWidth: 2, borderColor: p.primary, overflow: "hidden", opacity: box ? 1 : 0 }, slide]} />
           {options.map((o) => {
             const on = o.value === value;
             return (
               <Press
-                key={o.value} haptic={on ? "none" : "select"} onPress={() => { if (!on) onChange(o.value); }}
+                key={o.value} feedback={on ? "none" : "dim"} haptic={on ? "none" : "select"} onPress={() => { if (!on) onChange(o.value); }}
                 accessibilityRole="radio" accessibilityLabel={o.accessibilityLabel ?? o.label} aria-checked={on}
                 onLayout={(e) => { const r = e.nativeEvent.layout; setBoxes((b) => ({ ...b, [o.value]: r })); }}
-                style={{ flexGrow: fit || columns === options.length ? 1 : 0, flexBasis: fit ? "auto" : columns === options.length ? `${Math.floor(100 / columns)}%` : `${Math.floor(10000 / columns) / 100}%`, minWidth: fit ? size.touch : 0, minHeight: size.touch, alignItems: "center", justifyContent: "center", paddingHorizontal: fit ? space.md : space.xs, paddingVertical: space.sm }}
+                style={{ flexGrow: 1, flexBasis: fit ? "auto" : `${Math.floor(10000 / columns) / 100}%`, minWidth: fit ? size.touch : 0, minHeight: size.touch, alignItems: "center", justifyContent: "center", paddingHorizontal: fit ? space.md : space.xs, paddingVertical: space.sm }}
               >
-                <Txt type={on ? "strong" : "body"} color={on ? "onPrimary" : "ink"} align="center">{o.label}</Txt>
+                <Txt type={on ? "strong" : "body"} color={on ? "onChosen" : "ink"} align="center">{o.label}</Txt>
               </Press>
             );
           })}

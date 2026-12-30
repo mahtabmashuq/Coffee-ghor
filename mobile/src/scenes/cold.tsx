@@ -110,7 +110,7 @@ export const chillReach: Reach = { left: 122, right: 122, top: 190 };
 const CAN: Tub = { foot: 38, mouth: 38, h: 124, wall: 6, floor: 6 };
 export function ChillScene({ progress, recipe }: Part) {
   const { c, clock } = useStage();
-  const t = useAlong(progress, 1, 300, 3200);
+  const t = useAlong(progress, 0.12, 300, 1400);
   const cubes = [[-88, -58, -12], [-58, -52, 22], [62, -57, 10], [90, -60, -20]] as const;
   const bob = (phase: number) => () => { "worklet"; return { y: 2.2 * sway(clock.value, 4, phase) }; };
   return (
@@ -140,10 +140,10 @@ export const blendReach: Reach = { left: 88, right: 140, top: 214 };
 const PITCHER: Tub = { foot: 38, mouth: 50, h: 122, wall: 5, floor: 6 };
 export function BlendScene({ progress, recipe }: Part) {
   const { c, clock, enter, still } = useStage();
-  const t = useAlong(progress, 1, 700, 3000);
+  const t = useAlong(progress, 0.12, 700, 1400);
   const frappe = recipe.frappe ? recipe : recipeById("fbutterscotch"), mixed = layersOf(frappe)[0].color, tall = drinkOf(frappe);
   const y0 = -52, at = `translate(-20 ${y0})`, top = 84;
-  const spinning = () => { "worklet"; return still ? 0 : progress ? 1 : enter.value > 600 && enter.value < 3200 ? 1 : 0; };
+  const spinning = () => { "worklet"; return still ? 0 : progress && progress.value > 0 && progress.value < 1 ? 1 : enter.value > 600 && enter.value < 3200 ? 1 : 0; };
   const ice = [[-22, 66, 12], [6, 74, -20], [24, 60, 34], [-8, 50, -8], [14, 38, 20]] as const;
   return (
     <>

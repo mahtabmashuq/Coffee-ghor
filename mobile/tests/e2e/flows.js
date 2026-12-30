@@ -232,9 +232,10 @@ const flows = {
     await a.wait(500);
     await a.tap("Back");
     await a.arrives("/");
-    await a.sees("Resume Cappuccino");
+    // The running timer is the way back in, so there is no second row for the same step.
+    await a.sees("Cappuccino timer");
     await a.wait(500);
-    await a.tap(/^Resume Cappuccino/);
+    await a.tap(/^Cappuccino timer/);
     await a.arrives("/cook/cappuccino");
     await a.twice("Stop the timer");
     await a.button("Start the timer").waitFor();
@@ -263,10 +264,10 @@ const flows = {
 
   async "a timer runs out on another screen"() {
     const a = await open(kitchen({ drink: "cappuccino", view: "setup", step: BREW }), "/learn", { timer: { drink: "cappuccino", step: BREW, total: 300, left: 3 } });
-    await a.sees(/Time is up/);
+    await a.sees(/time is up/i);
     await a.clean("time is up on Learn");
     await a.tap("Make", "tab");
-    await a.sees("Time is up, check it");
+    await a.sees("Cappuccino: time is up");
     await a.close();
   },
 
@@ -294,7 +295,9 @@ const flows = {
     await a.wait(600);
     await a.tap("Done");
     await a.arrives("/");
+    await a.wait(500);
     await a.tap("Learn", "tab");
+    await a.wait(500);
     await a.tap(/^Rate your Latte, plus 10 XP/);
     await a.arrives(`/rate/${old.t}`);
     await a.tap("5 stars", "radio");

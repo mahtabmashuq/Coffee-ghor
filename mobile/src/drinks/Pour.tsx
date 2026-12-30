@@ -6,13 +6,14 @@ import { scheduleOnRN } from "react-native-worklets";
 import type { Recipe } from "@/core/index.ts";
 import type { Palette } from "@/theme";
 import { Contact, Steam, streamPath } from "@/scenes/parts";
-import { flow, Kitchen, Move, Reveal, seg, Still, useStage, type KitchenProps, type Reach } from "@/scenes/stage";
+import { flow, Move, Reveal, Room, seg, Stand, Still, useStage, type KitchenProps, type Reach } from "@/scenes/stage";
 import { drinkOf, Extras, Liquid, Rim, rimBox, rimColor, Top, VesselBack, VesselFront, type Drink, type RimState } from "./vessel";
 
 type PourProps = KitchenProps & {
   recipe: Recipe;
   /** What the rim becomes once the drink is poured. */
   rim: Exclude<RimState, "new">;
+  poured?: boolean;
   /** Called once, when the drink is poured and its rim has turned. At once with Reduce Motion. */
   onDone?: () => void;
 };
@@ -22,20 +23,26 @@ export function Pour(props: PourProps) {
   return <FinishScene {...props} />;
 }
 
-export function FinishScene({ recipe, rim, onDone, ...kitchen }: KitchenProps & { recipe: Recipe; rim: RimState; onDone?: () => void }) {
+type FinishProps = KitchenProps & { recipe: Recipe; rim: RimState; onDone?: () => void; /** Already poured, on the last step: only the rim is left to turn. */ poured?: boolean };
+const finishReach = (d: Drink): Reach => { const side = Math.max(52, d.w * 0.72 + 20); return { left: side, right: side, top: d.h + (d.kind === "glass" ? 36 : 46) }; };
+export function FinishStand({ recipe, rim, onDone, poured, ...kitchen }: FinishProps) {
   const d = drinkOf(recipe);
-  const side = Math.max(52, d.w * 0.72 + 20), reach: Reach = { left: side, right: side, top: d.h + (d.kind === "glass" ? 36 : 46) };
-  return <Kitchen reach={reach} {...kitchen}><Finish d={d} rim={rim} onDone={onDone} /></Kitchen>;
+  return <Stand reach={finishReach(d)} {...kitchen}><Finish d={d} rim={rim} onDone={onDone} full={poured} /></Stand>;
+}
+export function FinishScene(props: FinishProps) {
+  const { width, height, counterHeight, topInset } = props;
+  return <Room {...{ width, height, counterHeight, topInset }}><FinishStand {...props} /></Room>;
 }
 
 const LAYER = 480, GAP = 120, FIRST = 250;
-function Finish({ d, rim, onDone }: { d: Drink; rim: RimState; onDone?: () => void }) {
+function Finish({ d, rim, onDone, full = false }: { d: Drink; rim: RimState; onDone?: () => void; full?: boolean }) {
   const { c, enter, frame, still } = useStage();
-  const n = d.bands.length, poured = FIRST + n * (LAYER + GAP), turned = poured + 700;
+  const n = d.bands.length, poured = full ? 60 : FIRST + n * (LAYER + GAP), turned = poured + 700;
   // Layers rise one after the other, with a breath between.
   const starts = d.bands.map((_, i) => FIRST + i * (LAYER + GAP)), marks = d.bands.map((b) => (b.to - d.floor) / (d.surface - d.floor));
   const level = () => {
     "worklet";
+    if (full) return 1;
     let v = 0;
     for (let i = 0; i < marks.length; i++) v += (marks[i] - (i ? marks[i - 1] : 0)) * flow(enter.value, starts[i], starts[i] + LAYER);
     return v;
@@ -53,9 +60,9 @@ function Finish({ d, rim, onDone }: { d: Drink; rim: RimState; onDone?: () => vo
     <>
       <Contact from={d.dx - d.w * 0.42} to={d.dx + d.w * 0.46} />
       <Still box={box}>{at(<VesselBack d={d} c={c} />)}</Still>
-      {!still && d.bands.map((b, i) => <Stream key={i} x={d.dx} top={frame.y} to={-d.floor} color={b.color} from={starts[i]} />)}
+      {!still && !full && d.bands.map((b, i) => <Stream key={i} x={d.dx} top={frame.y} to={-d.floor} color={b.color} from={starts[i]} />)}
       <Reveal box={inBox} from="bottom" amount={level}>{at(<Liquid d={d} />)}</Reveal>
-      <Move box={box} pose={() => { "worklet"; const t = seg(enter.value, poured - 120, poured + 380); return { y: -14 * (1 - t), o: t }; }}>{at(<><Extras d={d} c={c} /><Top d={d} c={c} /></>)}</Move>
+      <Move box={box} pose={() => { "worklet"; const t = full ? 1 : seg(enter.value, poured - 120, poured + 380); return { y: -14 * (1 - t), o: t }; }}>{at(<><Extras d={d} c={c} /><Top d={d} c={c} /></>)}</Move>
       <Still box={box}>{at(<><VesselFront d={d} /><Rim d={d} color={rimColor(c, "new")} /></>)}</Still>
       {rim !== "new" && (
         <Reveal box={[edge.x + d.dx, edge.y, edge.w, edge.h]} from="left" amount={() => { "worklet"; return flow(enter.value, poured + 300, turned); }}>

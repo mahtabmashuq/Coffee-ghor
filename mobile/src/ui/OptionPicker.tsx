@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 
-import { radius, size, space, usePalette } from "@/theme";
+import { corner, radius, size, space, usePalette } from "@/theme";
 import { Press } from "./Press";
 import { useControlFill } from "./Surface";
 import { useTextScale } from "./textScale";
@@ -48,10 +48,10 @@ export function OptionPicker<T extends string | number>({ label, hideLabel, opti
             <Press
               key={String(o.value)} haptic={on ? "none" : "select"} onPress={() => { if (!on) onChange(o.value); }}
               accessibilityRole="radio" accessibilityLabel={o.accessibilityLabel ?? [o.label, o.note].filter(Boolean).join(", ")} aria-checked={on}
-              style={{ width: cell, minHeight: size.button, borderRadius: radius.control, backgroundColor: on ? p.primary : fill, alignItems: "center", justifyContent: "center", padding: space.sm }}
+              style={{ width: cell, minHeight: size.button, ...corner(radius.tile), backgroundColor: on ? p.chosen : fill, borderWidth: 2, borderColor: on ? p.primary : "transparent", overflow: "hidden", alignItems: "center", justifyContent: "center", padding: space.xs }}
             >
-              <Txt type="section" heading={false} color={on ? "onPrimary" : "ink"} align="center">{o.label}</Txt>
-              {o.note && <Txt type="small" color={on ? "onPrimary" : "muted"} align="center">{o.note}</Txt>}
+              <Txt type="section" heading={false} maxFontSizeMultiplier={1.3} color={on ? "onChosen" : "ink"} align="center">{o.label}</Txt>
+              {o.note && <Txt type="small" color="muted" align="center">{o.note}</Txt>}
             </Press>
           );
         })}

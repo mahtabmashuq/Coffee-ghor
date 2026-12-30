@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 
 import { parseBold } from "@/core/index.ts";
-import { radius, space, usePalette } from "@/theme";
+import { corner, radius, space, usePalette } from "@/theme";
 import { Icon, type ColorToken } from "./Icon";
 import { OnSurface, useNoticeFill } from "./Surface";
 import { RichText, Txt } from "./Txt";
@@ -23,7 +23,7 @@ export function Notice({ kind, title, text, children }: NoticeProps) {
   const p = usePalette();
   const fill = useNoticeFill();
   return (
-    <View accessibilityRole={kind === "bad" ? "alert" : undefined} style={{ flexDirection: "row", gap: space.md, padding: space.lg, borderRadius: radius.group, backgroundColor: p[fill] }}>
+    <View accessibilityRole={kind === "bad" ? "alert" : undefined} style={{ flexDirection: "row", gap: space.md, padding: space.lg, ...corner(radius.group), backgroundColor: p[fill] }}>
       <Icon name={kind} color={COLOR[kind]} />
       <View style={{ flex: 1, gap: space.xs }}>
         <Txt type="strong" color={COLOR[kind]}>{title}</Txt>

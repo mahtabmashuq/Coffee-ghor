@@ -3,7 +3,7 @@ import { View, useWindowDimensions } from "react-native";
 
 import { RECIPES, type Recipe, type State } from "@/core/index.ts";
 import { Cup, Shelf, SHELF } from "@/drinks";
-import { radius, size, space, usePalette } from "@/theme";
+import { corner, hairline, radius, size, space, usePalette } from "@/theme";
 import { Press, Txt, useTextScale } from "@/ui";
 import { Nook } from "./Nook";
 import { openPage } from "@/lib/nav";
@@ -37,9 +37,9 @@ export function Drinks({ S, kind }: { S: State; kind: Kind }) {
           <View style={{ position: "absolute", left: 0, top: 0 }}><Shelf width={shelf} height={wall}>{null}</Shelf></View>
           <View style={{ flexDirection: "row" }}>
             {pair.map((x) => (
-              <Press key={x.r.id} onPress={() => openPage(`/drink/${x.r.id}`)} haptic="select" accessibilityLabel={said(x)} style={{ width: shelf / 2 }}>
+              <Press key={x.r.id} onPress={() => openPage(`/drink/${x.r.id}`)} feedback="give" haptic="none" accessibilityLabel={said(x)} style={{ width: shelf / 2 }}>
                 <View style={{ height: wall, alignItems: "center", justifyContent: "flex-end" }}><Cup recipe={x.r} rim={x.status.rim} size={CUP} /></View>
-                <View style={{ paddingTop: SHELF + space.sm, paddingHorizontal: space.xs, gap: 2 }}>
+                <View style={{ paddingTop: SHELF + space.sm, paddingHorizontal: space.xs, gap: space.hair }}>
                   <Txt type="strong" align="center">{x.r.name}</Txt>
                   <Txt type="small" color="muted" align="center">{SHELF_LINE[x.r.id]}</Txt>
                   <StatusLine status={x.status} center />
@@ -58,14 +58,14 @@ function DrinkList({ items, width }: { items: Item[]; width: number }) {
   const p = usePalette();
   const small = width < 330;
   return (
-    <View style={{ backgroundColor: p.surface, borderRadius: radius.group, overflow: "hidden" }}>
+    <View style={{ backgroundColor: p.surface, ...corner(radius.group), overflow: "hidden" }}>
       {items.map((x, i) => (
         <Press
-          key={x.r.id} onPress={() => openPage(`/drink/${x.r.id}`)} haptic="select" accessibilityLabel={said(x)}
+          key={x.r.id} onPress={() => openPage(`/drink/${x.r.id}`)} feedback="row" haptic="none" accessibilityLabel={said(x)}
           style={{ flexDirection: "row", alignItems: "center" }}
         >
           <Nook recipe={x.r} rim={x.status.rim} size={small ? 68 : 96} width={small ? 64 : 92} />
-          <View style={{ flex: 1, alignSelf: "stretch", justifyContent: "center", padding: small ? space.sm : space.md, gap: space.xs, borderTopWidth: i ? 2 : 0, borderTopColor: p.line }}>
+          <View style={{ flex: 1, alignSelf: "stretch", justifyContent: "center", padding: small ? space.sm : space.md, gap: space.xs, borderTopWidth: i ? hairline : 0, borderTopColor: p.hair }}>
             <Txt type="strong">{x.r.name}</Txt>
             <Txt type="small" color="muted">{SHELF_LINE[x.r.id]}</Txt>
             <StatusLine status={x.status} />

@@ -66,7 +66,7 @@ export default function Welcome() {
         {!large && web}
       </>}
     >
-      <Txt type={large ? "title" : "xp"} heading>Coffee Ghor</Txt>
+      <Txt type={large ? "title" : "hero"} heading>Coffee Ghor</Txt>
       <Txt type="step">Ghor means home. Make good coffee in yours, one step at a time, with the moka pot you already have.</Txt>
       <Txt color="muted">Three quick questions first, so every amount fits your kitchen.</Txt>
       {large && web}
@@ -79,7 +79,7 @@ export default function Welcome() {
       <IconButton icon={!first && at === POT ? "x" : "back"} label={!first && at === POT ? "Close" : "Back"} onPress={back} style={{ marginLeft: -space.md }} />
       {at < READY && <View style={{ flex: 1 }}><ProgressSteps label="Setup" total={QUESTIONS} index={at - 1} /></View>}
       {at < READY && first && (
-        <Press haptic="select" onPress={() => leave()} accessibilityLabel="Skip setup" accessibilityHint="Keeps the usual sizes. You can change them in Pantry." style={{ minHeight: size.touch, minWidth: size.touch, justifyContent: "center", alignItems: "flex-end", paddingLeft: space.sm }}>
+        <Press feedback="dim" haptic="none" onPress={() => leave()} accessibilityLabel="Skip setup" accessibilityHint="Keeps the usual sizes. You can change them in Pantry." style={{ minHeight: size.touch, minWidth: size.touch, justifyContent: "center", alignItems: "flex-end", paddingLeft: space.sm }}>
           <Txt type="strong">Skip</Txt>
         </Press>
       )}

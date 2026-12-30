@@ -11,8 +11,8 @@
 import { useIsFocused } from "expo-router";
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, { cancelAnimation, Easing, isSharedValue, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from "react-native-reanimated";
-import Svg, { Rect } from "react-native-svg";
+import Animated, { cancelAnimation, Easing, isSharedValue, LinearTransition, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from "react-native-reanimated";
+import Svg from "react-native-svg";
 import { isWorkletFunction } from "react-native-worklets";
 
 import { motion, usePalette, type Palette } from "@/theme";
@@ -52,7 +52,29 @@ export type KitchenProps = {
   topInset?: number;
 };
 
-export function Kitchen({ width, height, counterHeight, topInset = 0, reach, children }: KitchenProps & { reach: Reach; children: ReactNode }) {
+const glide = LinearTransition.duration(motion.arrive).easing(Easing.bezier(0.22, 1, 0.36, 1));
+
+/** The wall and the counter. They stay while the things on the counter change; with `moving` a new counter height slides there. */
+export function Room({ width, height, counterHeight, topInset = 0, moving = false, children }: KitchenProps & { moving?: boolean; children: ReactNode }) {
+  const c = usePalette();
+  const still = useReducedMotion();
+  const wall = Math.max(0, height - counterHeight);
+  const lip = Math.min(8, counterHeight * 0.3), slab = Math.min(counterHeight - lip, 22), band = wall - (wall - topInset) * 0.4;
+  const layout = moving && !still ? glide : undefined;
+  const bar = (top: number, h: number, color: string) => <Animated.View layout={layout} style={{ position: "absolute", left: 0, width, top, height: h, backgroundColor: color }} />;
+  return (
+    <View style={{ width, height, overflow: "hidden", backgroundColor: c.wall }} pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {/* Always the same height, so a move only slides them and never shows wall under the counter. */}
+      {bar(band, 1000, c.wallLow)}
+      {bar(wall, 1000, c.counter)}
+      {bar(wall + slab, lip, c.counterEdge)}
+      {children}
+    </View>
+  );
+}
+
+/** What stands on the counter, with its own clock. */
+export function Stand({ width, height, counterHeight, topInset = 0, reach, children }: KitchenProps & { reach: Reach; children: ReactNode }) {
   const c = usePalette();
   const still = useReducedMotion();
   const focused = useIsFocused();
@@ -82,18 +104,11 @@ export function Kitchen({ width, height, counterHeight, topInset = 0, reach, chi
     c, s, still, clock, enter,
     frame: { x: (right - left) / 2 - width / s / 2, y: -(wall + stand) / s, w: width / s, h: height / s },
   }), [c, s, still, clock, enter, left, right, width, height, wall, stand]);
+  return <Ctx.Provider value={v}>{children}</Ctx.Provider>;
+}
 
-  const lip = Math.min(8, counterHeight * 0.3), slab = Math.min(counterHeight - lip, 22), band = wall - (wall - topInset) * 0.4;
-  return (
-    <View style={{ width, height, overflow: "hidden", backgroundColor: c.wall }} pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} style={StyleSheet.absoluteFill}>
-        <Rect x={0} y={band} width={width} height={wall - band + 1} fill={c.wallLow} />
-        <Rect x={0} y={wall} width={width} height={counterHeight} fill={c.counter} />
-        <Rect x={0} y={wall + slab} width={width} height={lip} fill={c.counterEdge} />
-      </Svg>
-      <Ctx.Provider value={v}>{children}</Ctx.Provider>
-    </View>
-  );
+export function Kitchen({ reach, children, ...room }: KitchenProps & { reach: Reach; children: ReactNode }) {
+  return <Room {...room}><Stand {...room} reach={reach}>{children}</Stand></Room>;
 }
 
 function usePlace([x, y, w, h]: Box) {
@@ -203,14 +218,10 @@ export function saw(clock: number, turns: number, phase = 0): number {
  * a moment that shows what the step looks like, and waits there.
  */
 export function useAlong(progress: SharedValue<number> | null, rest: number, from = 300, to = 2300): SharedValue<number> {
-  const { enter, still } = useStage();
-  const live = useSharedValue(progress ? 1 : 0);
-  useEffect(() => {
-    const to = progress ? 1 : 0;
-    live.value = still ? to : withTiming(to, { duration: motion.arrive });
-  }, [live, progress, still]);
+  const { enter } = useStage();
+  // Never backwards: pressing Start must not take away what the drawing has already shown.
   return useDerivedValue(() => {
     const demo = rest * flow(enter.value, from, to);
-    return progress ? mix(demo, Math.min(1, Math.max(0, progress.value)), live.value) : demo;
+    return progress ? Math.max(demo, Math.min(1, Math.max(0, progress.value))) : demo;
   }, [progress, rest, from, to]);
 }

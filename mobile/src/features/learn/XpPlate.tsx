@@ -4,15 +4,14 @@ import { View } from "react-native";
 
 import { LEVELS, levelPct, type Stats } from "@/core/index.ts";
 import { openPage } from "@/lib/nav";
-import { motion, radius, size, space, usePalette } from "@/theme";
-import { Icon, Plate, Press, Txt } from "@/ui";
+import { motion, size, space } from "@/theme";
+import { Hairline, Icon, Plate, Press, Txt } from "@/ui";
 import { toNextLevel } from "./words.ts";
 
 /** How far through this level `xp` is, 0 to 1. */
 const share = (s: Stats, xp: number): number => (s.to ? Math.min(1, Math.max(0, (xp - s.from) / (s.to - s.from))) : 1);
 
 export function XpPlate({ s }: { s: Stats }) {
-  const p = usePalette();
   // XP earned on another screen is gold when you come back, then settles to brown.
   const [seen, setSeen] = useState(s.xp);
   useFocusEffect(useCallback(() => {
@@ -32,10 +31,10 @@ export function XpPlate({ s }: { s: Stats }) {
           <Txt tabular>{toNextLevel(s)}</Txt>
         </View>
       </View>
-      <View style={{ height: 2, marginHorizontal: space.lg, backgroundColor: p.line }} />
+      <Hairline />
       <Press
-        onPress={() => openPage("/xp")} haptic="select" accessibilityLabel="How XP works"
-        style={{ minHeight: size.touch + space.xs, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius.control }}
+        onPress={() => openPage("/xp")} feedback="row" haptic="none" accessibilityLabel="How XP works"
+        style={{ minHeight: size.touch + space.xs, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md }}
       >
         <View style={{ flex: 1 }}><Txt type="strong" color="primary">How XP works</Txt></View>
         <Icon name="next" size={20} color="muted" />

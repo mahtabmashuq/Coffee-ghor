@@ -23,14 +23,14 @@ function Topic({ S, c }: { S: State; c: Category }) {
   return (
     <Press
       onPress={() => openPage({ pathname: "/learn/[cat]", params: { cat: c.id } })}
-      haptic="select" accessibilityLabel={`${c.name}. ${c.sub}. ${where}`}
+      feedback="row" haptic="none" accessibilityLabel={`${c.name}. ${c.sub}. ${where}`}
       style={{ minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md }}
     >
       <Icon name={iconName(c.icon)} />
-      <View style={{ flex: 1, gap: 2 }}>
+      <View style={{ flex: 1, gap: space.hair }}>
         <Txt type="strong">{c.name}</Txt>
         <Txt type="small" color="muted">{c.sub}</Txt>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs, paddingTop: 2, marginLeft: all ? -3 : 0 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs, paddingTop: space.hair, marginLeft: all ? -space.hair : 0 }}>
           {all && <Icon name="check" size={18} color="ok" />}
           <View style={{ flexShrink: 1 }}><Txt type="smallStrong" color={all ? "ok" : "ink"} tabular>{where}</Txt></View>
         </View>

@@ -1,6 +1,5 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { View } from "react-native";
 
 import { earned, freshBadges, markBadgesSeen, nextMove, stats, unrated, type BadgeId } from "@/core/index.ts";
 import { Badges } from "@/features/learn/Badges";
@@ -12,7 +11,8 @@ import { XpPlate } from "@/features/learn/XpPlate";
 import { summary } from "@/features/learn/words.ts";
 import { act, getState, useAppState } from "@/store/store";
 import { space } from "@/theme";
-import { Screen, Txt } from "@/ui";
+import { Screen } from "@/ui";
+import { TabNote, TabTitle } from "@/ui/TabTitle";
 
 export default function Learn() {
   const S = useAppState();
@@ -28,11 +28,8 @@ export default function Learn() {
   const waiting = todo.length > 1 ? todo.slice(0, 10) : [];
   const recent = S.log.slice(-5).reverse().filter((x) => !waiting.includes(x));
   return (
-    <Screen contentStyle={{ gap: space.xl }}>
-      <View style={{ gap: space.xs }}>
-        <Txt type="title">Learn</Txt>
-        <Txt color="muted">{summary(s)}</Txt>
-      </View>
+    <Screen nativeHeader header={<TabTitle>Learn</TabTitle>} contentStyle={{ gap: space.xl }}>
+      <TabNote>{summary(s)}</TabNote>
       <XpPlate s={s} />
       <NextMove move={move} />
       {!S.seenLearn && <Intro />}

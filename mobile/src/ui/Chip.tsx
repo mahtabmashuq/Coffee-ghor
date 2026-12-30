@@ -1,6 +1,6 @@
 import { View } from "react-native";
 
-import { radius, size, space, usePalette } from "@/theme";
+import { corner, radius, size, space, usePalette } from "@/theme";
 import { Icon } from "./Icon";
 import { Press } from "./Press";
 import { useControlFill } from "./Surface";
@@ -15,13 +15,17 @@ export function Chip({ label, selected, onPress }: ChipProps) {
   return (
     <Press
       haptic="select" onPress={onPress} accessibilityRole="checkbox" accessibilityLabel={label} aria-checked={selected}
-      style={{ minHeight: size.touch, maxWidth: "100%", flexDirection: "row", alignItems: "center", gap: space.sm, borderRadius: radius.control, backgroundColor: selected ? p.primary : fill, paddingHorizontal: space.md, paddingVertical: space.sm }}
+      style={{ minHeight: size.touch, maxWidth: "100%", flexDirection: "row", alignItems: "center", gap: space.sm, ...corner(radius.touch), backgroundColor: selected ? p.chosen : fill, borderWidth: 2, borderColor: selected ? p.primary : "transparent", overflow: "hidden", paddingHorizontal: space.md, paddingVertical: space.sm }}
     >
-      {/* The box keeps its place, so ticking one chip never moves the others. */}
-      <View style={{ width: 20, height: 20, borderRadius: 5, borderWidth: 2, borderColor: selected ? p.onPrimary : p.muted, alignItems: "center", justifyContent: "center" }}>
+      {/* The box and the ring keep their place, so ticking one chip never moves the others. */}
+      <View style={{ width: 20, height: 20, ...corner(radius.check), borderWidth: 2, borderColor: selected ? p.primary : p.muted, backgroundColor: selected ? p.primary : "transparent", alignItems: "center", justifyContent: "center" }}>
         {selected && <Icon name="check" fixed size={16} color="onPrimary" />}
       </View>
-      <Txt color={selected ? "onPrimary" : "ink"} style={{ flexShrink: 1 }}>{label}</Txt>
+      <View style={{ flexShrink: 1 }}>
+        {/* Bold words are wider, so their room is kept from the start. */}
+        <Txt type="strong" aria-hidden style={{ height: 0, opacity: 0 }}>{label}</Txt>
+        <Txt type={selected ? "strong" : "body"} color={selected ? "onChosen" : "ink"}>{label}</Txt>
+      </View>
     </Press>
   );
 }

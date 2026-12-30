@@ -12,7 +12,7 @@ export default function WebTabs() {
       <Tabs style={{ flex: 1 }}>
         <TabSlot style={{ flex: 1 }} />
         <TabList style={{ backgroundColor: p.surface, justifyContent: "center", paddingBottom: space.sm }}>
-          <TabTrigger name="index" href="/" asChild><Item icon="moka" label="Make" /></TabTrigger>
+          <TabTrigger name="(make)" href="/" asChild><Item icon="moka" label="Make" /></TabTrigger>
           <TabTrigger name="pantry" href="/pantry" asChild><Item icon="jar" label="Pantry" /></TabTrigger>
           <TabTrigger name="learn" href="/learn" asChild><Item icon="book" label="Learn" /></TabTrigger>
         </TabList>

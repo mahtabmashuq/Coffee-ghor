@@ -1,16 +1,16 @@
 import { useEffect, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
-import { Easing, useDerivedValue, useReducedMotion, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
+import { useDerivedValue, useSharedValue, withDelay } from "react-native-reanimated";
 
 import { Badge } from "@/brand/Badge";
 import { aAn, LEVELS, type Badge as BadgeInfo, type Stats } from "@/core/index.ts";
-import { motion, radius, space, usePalette } from "@/theme";
+import { useStill } from "@/lib/access";
+import { corner, ease, hairline, motion, radius, space, usePalette } from "@/theme";
 import { Icon, Plate, Tag, Txt, useTextScale } from "@/ui";
 
 const level = (s: Stats): number => (s.to ? (s.xp - s.from) / (s.to - s.from) : 1);
-const ease = Easing.bezier(0.22, 1, 0.36, 1);
 /** The number starts while the drink is pouring, so nobody waits for it. */
-const WAIT = 700, COUNT = 900, REST = 1200;
+const { wait: WAIT, count: COUNT, rest: REST } = motion.finish;
 
 type XpPlateProps = {
   /** Null when the app was closed since: then the plate only says where you are. */
@@ -21,7 +21,7 @@ type XpPlateProps = {
 /** What the drink earned. The gold part of the rim is new, and settles to brown. */
 export function XpPlate({ win, now }: XpPlateProps) {
   const p = usePalette();
-  const reduced = useReducedMotion();
+  const reduced = useStill();
   // Too narrow for the number and the level side by side: the level goes under it, from the same left edge.
   const { width } = useWindowDimensions(), scale = useTextScale();
   const beside = !!win && width >= 360 * scale;
@@ -31,15 +31,15 @@ export function XpPlate({ win, now }: XpPlateProps) {
   const earned = useDerivedValue(() => Math.max(0, all.value - settled.value));
   useEffect(() => {
     if (reduced) { all.value = target; return; }
-    all.value = withDelay(WAIT, withTiming(target, { duration: COUNT, easing: ease }));
-    settled.value = withDelay(WAIT + COUNT + REST, withTiming(target, { duration: motion.moment, easing: ease }));
+    all.value = withDelay(WAIT, ease(target, COUNT));
+    settled.value = withDelay(WAIT + COUNT + REST, ease(target, motion.moment));
   }, [target, reduced, all, settled]);
   const count = useCount(win?.gained ?? 0, reduced);
 
   return (
     <Plate progress={all} earned={earned} style={{ gap: space.md }}>
       {win?.up && (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, borderRadius: radius.tag, backgroundColor: p.reward, padding: space.md }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, ...corner(radius.inset), backgroundColor: p.reward, padding: space.md }}>
           <Icon name={now.li >= LEVELS.length - 1 ? "trophy" : "medal"} color="onReward" />
           <Txt type="strong" color="onReward" style={{ flexShrink: 1 }}>{`Level up. You're now ${aAn(now.level)}!`}</Txt>
         </View>
@@ -47,7 +47,7 @@ export function XpPlate({ win, now }: XpPlateProps) {
       <View style={{ flexDirection: beside ? "row" : "column", alignItems: beside ? "center" : "flex-start", justifyContent: "space-between", columnGap: space.lg }}>
         {win && (
           <View accessible accessibilityLabel={`${win.gained} XP earned`} style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-            <Txt type="xp" heading={false} tabular>{`+${count}`}</Txt>
+            <Txt type="figure" heading={false} tabular>{`+${count}`}</Txt>
             <Tag style={{ alignSelf: "center" }}>XP</Tag>
           </View>
         )}
@@ -57,7 +57,7 @@ export function XpPlate({ win, now }: XpPlateProps) {
         </View>
       </View>
       {win && (
-        <View style={{ gap: space.sm, borderTopWidth: 2, borderTopColor: p.line, paddingTop: space.md }}>
+        <View style={{ gap: space.sm, borderTopWidth: hairline, borderTopColor: p.hair, paddingTop: space.md }}>
           {win.lines.map((l) => (
             <View key={l.text} accessible accessibilityLabel={`${l.text}, ${l.xp} XP`} style={{ flexDirection: "row", justifyContent: "space-between", gap: space.md }}>
               <Txt style={{ flexShrink: 1 }}>{l.text}</Txt>

@@ -1,8 +1,8 @@
 import { Redirect, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { View, type ScrollView } from "react-native";
-import { useReducedMotion } from "react-native-reanimated";
+import { View } from "react-native";
 
+import { useStill } from "@/lib/access";
 import { CATS, learnLesson, type Category } from "@/core/index.ts";
 import { LessonItem } from "@/features/learn/LessonItem";
 import { bestScore, lessonsDone } from "@/features/learn/words.ts";
@@ -10,6 +10,7 @@ import { openPage } from "@/lib/nav";
 import { actRewarded, getState, useAppState } from "@/store/store";
 import { space } from "@/theme";
 import { Button, Group, GroupItem, Header, Screen, Txt } from "@/ui";
+import type { ScreenScroll } from "@/ui/Screen";
 
 export default function Lessons() {
   const { cat, lesson } = useLocalSearchParams<{ cat: string; lesson?: string }>();
@@ -21,11 +22,11 @@ export default function Lessons() {
 /** `first`: a lesson to arrive at, already open. */
 function Topic({ c, first }: { c: Category; first: string | null }) {
   const S = useAppState();
-  const reduced = useReducedMotion();
+  const reduced = useStill();
   const [open, setOpen] = useState<string[]>(first ? [first] : []);
   // The lesson to bring to the top once it is laid out. The first one is there already.
   const [goal, setGoal] = useState(first === c.lessons[0].id ? null : first);
-  const scroller = useRef<ComponentRef<typeof ScrollView>>(null), page = useRef<ComponentRef<typeof View>>(null), items = useRef<Record<string, ComponentRef<typeof View> | null>>({});
+  const scroller = useRef<ScreenScroll>(null), page = useRef<ComponentRef<typeof View>>(null), items = useRef<Record<string, ComponentRef<typeof View> | null>>({});
 
   useEffect(() => {
     if (!goal) return;
@@ -42,9 +43,9 @@ function Topic({ c, first }: { c: Category; first: string | null }) {
   const done = lessonsDone(S, c), best = bestScore(S, c.id), total = c.quiz.length;
 
   return (
-    <Screen scrollRef={scroller} header={<Header title={c.name} />}>
+    <Screen scrollRef={scroller} nativeHeader header={<Header title={c.name} />}>
       <View ref={page} collapsable={false} style={{ gap: space.xl }}>
-        <View style={{ gap: 2 }}>
+        <View style={{ gap: space.hair }}>
           <Txt color="muted">{c.sub}</Txt>
           <Txt type="strong" tabular>{done === c.lessons.length ? `All ${done} lessons learned` : `${done} of ${c.lessons.length} lessons learned`}</Txt>
         </View>

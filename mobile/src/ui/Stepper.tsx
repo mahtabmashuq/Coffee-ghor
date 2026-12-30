@@ -1,10 +1,10 @@
 import { useEffect, useRef } from "react";
-import { View } from "react-native";
+import { Platform, View, type ViewProps } from "react-native";
 
 import { feel } from "@/lib/feel";
 import { space } from "@/theme";
 import { IconButton } from "./Button";
-import { Txt } from "./Txt";
+import { Rolling } from "./Rolling";
 
 export type StepperProps = {
   /** What is being counted: "People". Read out with the value. */
@@ -21,7 +21,12 @@ export type StepperProps = {
   moreLabel?: string;
 };
 
-/** A number with a minus and a plus. Hold either one to keep going. */
+const IOS = Platform.OS === "ios";
+
+/**
+ * A number with a minus and a plus. Hold either one to keep going.
+ * VoiceOver gets one control that swipes up and down, as Apple's stepper row does. TalkBack, switches and keyboards get the two buttons.
+ */
 export function Stepper({ label, value, min, max, step = 1, onChange, format = String, lessLabel = `Less, ${label}`, moreLabel = `More, ${label}` }: StepperProps) {
   const now = useRef(value);
   useEffect(() => { now.current = value; }, [value]);
@@ -43,13 +48,19 @@ export function Stepper({ label, value, min, max, step = 1, onChange, format = S
       onPress={() => by(d)} onLongPress={() => { release(); hold.current = setInterval(() => by(d), 110); }} onPressOut={release}
     />
   );
+  const said: ViewProps = IOS
+    ? {
+      accessible: true, accessibilityRole: "adjustable", accessibilityLabel: label, accessibilityValue: { min, max, now: value, text: format(value) },
+      accessibilityActions: [{ name: "increment" }, { name: "decrement" }], onAccessibilityAction: (e) => by(e.nativeEvent.actionName === "increment" ? 1 : -1),
+    }
+    : { accessible: true, accessibilityLabel: `${label}: ${format(value)}`, accessibilityLiveRegion: "polite" };
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
-      {button(-1)}
-      <View accessible accessibilityLabel={`${label}: ${format(value)}`} accessibilityLiveRegion="polite" style={{ minWidth: 44, flexShrink: 1 }}>
-        <Txt type="section" heading={false} tabular align="center">{format(value)}</Txt>
+      <View accessibilityElementsHidden={IOS}>{button(-1)}</View>
+      <View {...said} style={{ minWidth: 44, flexShrink: 1 }}>
+        <Rolling type="section" heading={false} maxFontSizeMultiplier={1.3} text={format(value)} value={value} />
       </View>
-      {button(1)}
+      <View accessibilityElementsHidden={IOS}>{button(1)}</View>
     </View>
   );
 }

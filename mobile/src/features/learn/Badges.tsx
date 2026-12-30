@@ -27,7 +27,7 @@ export function Badges({ got, fresh }: { got: BadgeId[]; fresh: BadgeId[] }) {
                 <View style={beside ? { flex: 1 } : { alignItems: "center" }}>
                   <Txt type="smallStrong" align={beside ? "left" : "center"}>{b.name}</Txt>
                   <Txt type="small" color="muted" align={beside ? "left" : "center"}>{b.desc}</Txt>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 2, paddingTop: 2 }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: space.hair, paddingTop: space.hair }}>
                     {has && <Icon name="check" size={16} color={status === "New" ? "primary" : "ok"} />}
                     <Txt type="smallStrong" color={status === "New" ? "primary" : has ? "ok" : "muted"}>{status}</Txt>
                   </View>

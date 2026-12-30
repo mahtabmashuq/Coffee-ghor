@@ -1,7 +1,7 @@
 import { View, useWindowDimensions } from "react-native";
 
 import { SPECIAL_XP, special, type State } from "@/core/index.ts";
-import { radius, space, usePalette } from "@/theme";
+import { corner, radius, space, usePalette } from "@/theme";
 import { Icon, Press, Tag, Txt, useTextScale } from "@/ui";
 import { Nook } from "./Nook";
 import { openPage } from "@/lib/nav";
@@ -17,9 +17,9 @@ export function Special({ S, now }: { S: State; now: number }) {
   const { r, done } = sp, status = drinkStatus(S, r);
   return (
     <Press
-      onPress={() => openPage(`/drink/${r.id}`)} haptic="select"
+      onPress={() => openPage(`/drink/${r.id}`)} haptic="none"
       accessibilityLabel={`Today's Special: ${r.name}. ${statusText(status)}. ${done ? "Done for today, a new one tomorrow" : `Make it today for ${SPECIAL_XP} extra XP`}`}
-      style={{ flexDirection: "row", alignItems: "center", backgroundColor: p.surface, borderRadius: radius.group, overflow: "hidden" }}
+      style={{ flexDirection: "row", alignItems: "center", backgroundColor: p.surface, ...corner(radius.group), overflow: "hidden" }}
     >
       <Nook recipe={r} rim={status.rim} size={small ? 68 : 108} width={small ? 64 : 112} />
       <View style={{ flex: 1, paddingHorizontal: small ? space.md : space.lg, paddingVertical: space.md, gap: space.xs }}>
