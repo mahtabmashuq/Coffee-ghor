@@ -9,7 +9,7 @@ def plate(a,w=1170):
 def webp(im,path,kb,qmax=82,qmin=30):
     p=Image.fromarray((np.clip(im,0,1)*255+.5).astype(np.uint8)); lo,hi=qmin,qmax; best=None
     while lo<=hi:
-        q=(lo+hi)//2; b=io.BytesIO(); p.save(b,'WEBP',quality=q,method=6)
+        q=(lo+hi)//2; b=io.BytesIO(); p.save(b,"WEBP",quality=q,method=4)
         if b.tell()<=kb*1024: best=(q,b.getvalue()); lo=q+1
         else: hi=q-1
     if best is None: b=io.BytesIO(); p.save(b,'WEBP',quality=qmin,method=6); best=(qmin,b.getvalue())

@@ -190,7 +190,7 @@ def dollop(R,H,m,loc,rot=(0,0,0),seed=1):
 def creaset(end):
     cupstage(); smallcup(); st=steel(.22)
     if not end:
-        m=liquid('w',[(.5,(.10,.012,.002)),(1.6,(.22,.030,.004)),(2.5,(.62,.14,.018)),(2.75,(1,.50,.14))],emit=1.7,trans=.5); filling(SM,.52,2.75,m); su=grit('su',(.85,.45,.17),9,rough=.4,var=.35,emit=.15); mound(2.6,.85,su,loc=(-1.2,-.3,2.45),seed=3,grains=900,size=.16)
+        m=liquid('w',[(.5,(.09,.010,.0015)),(1.6,(.16,.020,.003)),(2.45,(.34,.055,.008)),(2.62,(.34,.055,.008)),(2.75,(.62,.20,.04))],emit=.9,trans=.5); filling(SM,.52,2.75,m); su=grit('su',(1,.72,.42),9,rough=.4,var=.3,emit=.35); mound(2.3,1.25,su,loc=(-1.2,-.3,2.45),seed=3,grains=900,size=.16)
         spoon(st,L=13,scale=1.0,loc=(-1.2,-1.0,2.6),rot=(0,math.radians(-58),math.radians(4)))
     else:
         c=[(.5,(.52,.15,.025)),(3.2,(.84,.35,.09)),(6.0,(1.0,.62,.27))]; m=liquid('w',c,emit=.85,trans=.55); filling(SM,.52,5.5,m,meniscus=.05); mt=principled('cr',(1,.62,.30),rough=.42,emit=(1,.56,.22),est=.30); cream_top(4.62,5.5,mt,amp=.42,seed=2,peak=.35)
@@ -222,12 +222,12 @@ def pitcher(kind,end):
             for _ in range(46): r=rn.uniform(.08,.24); a=rn.uniform(0,6.28); d=4.0*rn.random()**.5; q=lathe('b',[(0,-r)]+[(r*math.cos(t),r*math.sin(t)) for t in (-1,-.4,.2,.8)]+[(0,r)],fm,12); q.location=(d*math.cos(a),d*math.sin(a),L+.2)
         w=3.6 if not end else 8.2
     else:
-        if not end: L=2.5; filling(PI,.52,L,liquid('m',[(.5,(.08,.009,.001)),(L*.55,(.20,.028,.004)),(L*.9,(.55,.13,.02)),(L,(1,.5,.14))],emit=1.8,trans=.5))
+        if not end: L=2.5; filling(PI,.52,L,liquid('m',[(.5,(.07,.008,.001)),(L*.55,(.14,.018,.003)),(L-.12,(.26,.042,.006)),(L,(.50,.15,.03))],emit=.8,trans=.5))
         else:
             L=7.8; filling(PI,.52,L,liquid('m',[(.5,(.30,.06,.008)),(3.5,(.60,.17,.028)),(L,(.90,.38,.10))],emit=.72,trans=.5,swirl=.9)); cm=principled('cm',(.80,.30,.075),rough=.42,emit=(.95,.32,.07),est=.20); cream_top(4.22,L-.05,cm,amp=.75,seed=7,peak=1.3)
         w=1.5 if not end else 6.4
     # the frother: grip, shaft, whisk ring
-    P=[lathe('shaft',[(0,0),(.16,0),(.16,13),(0,13)],st,24),lathe('col',fillet([(0,12.6),(.45,12.6,.1),(.8,13.6,.4),(1.35,14.6,.6),(1.45,24,.4),(0,24)],.3,6),S,96),lathe('bnd',[(1.38,14.9),(1.52,14.9),(1.52,15.25),(1.38,15.25)],brass(),96,closed=True)]
+    P=[lathe('shaft',[(0,0),(.16,0),(.16,13),(0,13)],st,24),lathe('col',fillet([(0,12.6),(.45,12.6,.1),(.8,13.6,.4),(1.35,14.6,.6),(1.45,34,.4),(0,34)],.3,6),S,96),lathe('bnd',[(1.38,14.9),(1.52,14.9),(1.52,15.25),(1.38,15.25)],brass(),96,closed=True)]
     P.append(tube('ring',[(.95*math.cos(t*math.pi/4),.95*math.sin(t*math.pi/4),(.12 if t%2 else -.12)) for t in range(8)],.13,st,cyclic=True))
     grp('fr',P,(x,-.6,w),(math.radians(-4),lean,0))
 @sc
@@ -240,20 +240,21 @@ def whip(): pitcher('whip',0)
 def whip_end(): pitcher('whip',1)
 @sc
 def spoons():
-    t=principled('table',(.060,.030,.017),rough=.5,bump=.06,bscale=.6)
-    table_stage(z=66,to=0,w=27,front=-22,edge=418,mat_=t); st=steel(.24); rn=random.Random(8); y=-9.5
-    cof=grit('cof',(.24,.075,.020),5,bump=.9,var=.6); su=grit('su',(1,.82,.58),9,rough=.5,bump=.35,var=.2,emit=.18); w=seethru('w',(1,.66,.28),.75,.55,.45)
-    for x,k in ((-8.4,0),(0,1),(8.4,2)):
-        spoon(st,L=11.5,scale=1.45,loc=(x,y,1.3),rot=(0,0,math.radians(90+(-x)*1.0)),fill=[cof,su,None][k],fh=1.5,seed=3+k,liq=w if k==2 else None)
-    steam(8.4,2.2,10,3,y=y-1,st=1.3,seed=4)
-    halo(0,8,7000,4000); rims(6,1.0,4600); q=area((0,11,24),(0,-8,0),16,5,(1,.60,.28),4600,80); q.visible_glossy=False
-    for m_,x in ((principled('c1',(.16,.05,.015),rough=.8),-8.4),(principled('c2',(1,.82,.6),rough=.5),0)): crumbs([(x+rn.gauss(0,2.2),y-3.6+rn.gauss(0,1.0),.06) for _ in range(70)],.17,m_,rn)
+    """From above, on the table: three equal spoons, light falling from the top left."""
+    t=principled('table',(.16,.070,.032),rough=.55,bump=.10,bscale=.5); box('table',-90,90,-90,90,-4,0,t); st=steel(.24); rn=random.Random(8)
+    cof=grit('cof',(.24,.075,.020),5,bump=.9,var=.6); su=grit('su',(1,.82,.58),9,rough=.5,bump=.35,var=.2,emit=.18); w=seethru('w',(1,.66,.28),.95,.45,.4)
+    for x,k in ((-8.6,0),(0,1),(8.6,2)):
+        spoon(st,L=9.6,scale=1.5,loc=(x-.9,-6.2,1.35),rot=(0,0,math.radians(78)),fill=[cof,su,None][k],fh=1.5,seed=3+k,liq=w if k==2 else None)
+    q=steam(7.6,0,9,3.0,st=.8,seed=4); q.location=(7.9,-5.6,4.0); q.rotation_euler=(math.radians(-62),0,0)
+    for m_,x in ((principled('c1',(.10,.03,.009),rough=.8),-9.4),(principled('c2',(1,.82,.6),rough=.5),-.8)): crumbs([(x+rn.gauss(0,1.9),-11.3+rn.gauss(0,.7),.08) for _ in range(60)],.18,m_,rn)
+    point((-7,14,15),(1,.44,.11),13000,2.2); point((5,16,11),(1,.36,.08),6000,2); area((-14,-16,30),(0,-4,0),8,8,(1,.58,.28),4200,90)
+    y,z=-34,62; c=camera((0,y,z),(0,-1.5,0),lens=24*(y*y+z*z)**.5/30.5,shift=(0,.07))
 # ================= the cold table: the same wall, a paler light
 PALE=(1,.56,.24)
 def coldhalo(x,z,k=1): point((x,9.5,z),PALE,7800*k,2.4); point((x,9,max(2,z-8)),(1,.36,.09),4200*k,2)
 TG=[(0,0),(4.1,0,.5),(5.1,15.4)]
 def milkglass(loc,fill=11.2,seed=1,scale=1,cream=False,emit=.85,pokes=3,topping=0):
-    P=glassware(TG,15.4,t=.26); rn=random.Random(seed); im=icemat()
+    P=glassware(TG,15.4,t=.26); rn=random.Random(seed); im=iceglow(.13,.9)
     P.append(filling(TG,.52,fill,liquid('mk',[(.5,(.40,.13,.03)),(fill*.4,(.80,.42,.17)),(fill,(1.1,.90,.64))],emit=emit,trans=.55)))
     for i in range(pokes): a=i*2.5+seed; r=1.75 if i<5 else 1.3; P.append(ice(2.75,(r*math.cos(a),r*math.sin(a)*.9,fill+.2+1.15*(i//2)+.4*(i%2)),rr(rn),im))
     return grp('mg',P,loc,(0,0,0),scale)
@@ -264,25 +265,25 @@ def glass():
 @sc
 def creamtop():
     table_stage(z=16,to=9.6,w=31); milkglass((-1.4,0,0),fill=10.4,seed=2,pokes=0); cm=principled('cm',(.66,.22,.045),rough=.42,emit=(.9,.28,.05),est=.16)
-    f=liquid('cf',[(10.0,(.40,.09,.012)),(12.0,(.62,.18,.03)),(15.0,(.85,.34,.08))],emit=.7,trans=.5); o=filling(TG,10.35,14.7,f,meniscus=0); o.location.x=-1.4; o=cream_top(4.80,14.65,cm,amp=.75,seed=3,peak=2.6); o.location.x=-1.4
-    spoon(steel(.22),L=12,scale=1.12,loc=(1.2,-.6,20.9),rot=(math.radians(16),math.radians(-20),math.radians(-8)))
-    dollop(2.5,2.6,cm,(1.0,-.7,20.9),(math.radians(10),math.radians(-20),0),seed=2)
-    dollop(1.15,2.2,cm,(-2.0,-.9,17.9),(0,math.radians(24),0),seed=5)
+    f=liquid('cf',[(10.0,(.40,.09,.012)),(12.0,(.62,.18,.03)),(15.0,(.85,.34,.08))],emit=.7,trans=.5); o=filling(TG,10.35,14.4,f,meniscus=0); o.location.x=-1.4; o=cream_top(4.78,14.35,cm,amp=.6,seed=3); o.location.x=-1.4
+    spoon(steel(.22),L=12,scale=1.12,loc=(1.6,-.6,21.6),rot=(math.radians(16),math.radians(-20),math.radians(-8)))
+    dollop(2.4,2.3,cm,(1.4,-.7,21.6),(math.radians(10),math.radians(-20),0),seed=2)
+    dollop(3.9,3.7,cm,(-1.4,-.2,15.0),seed=4)
     halo_=0
     coldhalo(-1.2,9.5,.95); rims(10,1.1,3000)
 @sc
 def chill(): chillset(0)
 @sc
 def chill_end(): chillset(1)
-def iceglow():
-    m=icemat(); b=m.node_tree.nodes['Principled BSDF']; b.inputs['Emission Color'].default_value=(1,.74,.42,1); b.inputs['Emission Strength'].default_value=.20; b.inputs['Transmission Weight'].default_value=.86; return m
+def iceglow(e=.20,t=.86):
+    m=icemat(); b=m.node_tree.nodes['Principled BSDF']; b.inputs['Emission Color'].default_value=(1,.74,.42,1); b.inputs['Emission Strength'].default_value=e; b.inputs['Transmission Weight'].default_value=t; return m
 def chillset(end):
     table_stage(z=20,to=7.4,w=30); rn=random.Random(5); im=iceglow()
     B=[(0,0),(5.6,0,1.8),(10.2,4.2,4),(11.2,8.0)]; 
     b=fillet(B,.5,14); lathe('bowl',b+[(11.1,8.12),(10.95,8.12)]+[(max(0,r-.26),z+.3 if r<6 else z+.05) for r,z in b[::-1]],gl(),160)
     wl=6.3; w=seethru('w',(1,.80,.52),.42,.24,.3,ramp=[(.5,(.45,.17,.04)),(wl-.8,(.95,.60,.28)),(wl,(1.15,.9,.6))]); lathe('w',[(0,.6)]+[(r-.34,z+.1) for r,z in b if .5<z<wl]+[(10.35,wl),(0,wl)],w,128)
     J=[(0,0),(3.7,0,.5),(3.7,13.6)]; L=8.6
-    c=[(.5,(.10,.010,.001)),(L*.5,(.26,.034,.004)),(L*.9,(.60,.13,.016)),(L-.12,(.95,.36,.07)),(L,(1,.62,.26))] if not end else [(.5,(.07,.009,.002)),(L*.5,(.17,.03,.005)),(L*.88,(.36,.09,.02)),(L,(.72,.34,.12))]
+    c=[(.5,(.10,.010,.001)),(L*.5,(.26,.034,.004)),(L*.9,(.42,.075,.010)),(L-.12,(.60,.15,.022)),(L,(.72,.25,.06))] if not end else [(.5,(.07,.009,.002)),(L*.5,(.17,.03,.005)),(L*.88,(.36,.09,.02)),(L,(.72,.34,.12))]
     P=glassware(J,13.6,t=.24,handle=[(3.7,0,12.2),(5.0,0,12.9),(7.3,0,12.3),(7.2,0,9.6),(5.8,0,8.4),(3.7,0,8.2)],hr=.42,spoutlip=1.2); P.append(filling(J,.52,L,liquid('c',c,emit=1.5 if not end else .75,trans=.5))); grp('jug',P,(0,.6,.75))
     spoon(steel(.22),L=15,scale=.9,loc=(-.6,.2,7.6),rot=(0,math.radians(-70),math.radians(6)))
     n=15 if not end else 10; s0=3.0 if not end else 2.1
@@ -316,7 +317,8 @@ def blendset(end):
 def cool():
     cx=-6.4; table_stage(z=15,to=8.6,w=38,x=-1.6); rn=random.Random(5); st=steel(.2)
     B=[(0,0),(9.4,0,1.2),(11.4,3.8)]; b=fillet(B,.5,12); lathe('basin',b+[(11.32,3.94),(11.15,3.94)]+[(max(0,r-.28),z+.3 if r<8.6 else z+.03) for r,z in b[::-1]],gl(),160,loc=(cx,0,0))
-    wl=2.3; wt=(1,.86,.62); w=seethru('w',(1,.86,.62),.45,.40,.3,ramp=[(.4,(.40,.17,.05)),(wl-.4,(.95,.66,.36)),(wl,(1.3,1.05,.78))]); lathe('w',[(0,.45)]+[(r-.36,z+.1) for r,z in b if .4<z<wl]+[(10.25,wl),(0,wl)],w,128,loc=(cx,0,0))
+    bpy.data.materials['glass'].node_tree.nodes['Principled BSDF'].inputs['IOR'].default_value=1.10; bpy.data.materials['glass'].name='bowlglass'
+    wl=2.3; wt=(1,.86,.62); w=seethru('w',(1,.80,.50),.55,.20,.45,ramp=[(.4,(.34,.12,.03)),(wl-.4,(.85,.46,.19)),(wl,(1.5,1.15,.8))]); lathe('w',[(0,.45)]+[(r-.36,z+.1) for r,z in b if .4<z<wl]+[(10.25,wl),(0,wl)],w,128,loc=(cx,0,0))
     phi=math.radians(22); moka(.80,door=0,lit=.5,loc=(-.6,.3,2.5),rot=(0,phi,0),lean=phi)
     tx=-2.9; zt=12.6; hit=7.5
     tube('tap',[(-23,0,-1),(-23,0,10),(-22.6,0,17.6),(-17,0,19.2),(-9,0,18.4),(tx-.05,0,16.6),(tx,0,13.8)],.9,st); lathe('noz',fillet([(0,0),(1.12,0,.1),(1.12,1.7,.2),(0,1.8)],.2,5),st,64,loc=(tx,0,zt))
@@ -327,7 +329,10 @@ def cool():
     for _ in range(90):
         a=rn.uniform(.7,3.7); d=rn.random()**.8*3.6; r=rn.uniform(.05,.16); q=lathe('dr',[(0,-r),(r*.8,-r*.5),(r,0),(r*.7,r*.7),(0,r)],bb,10); q.location=(tx+d*math.cos(a),-1.6+rn.gauss(0,.9),hit+.2+d*math.sin(a)*.75-d*d*.09)
     for _ in range(70): r=rn.uniform(.08,.26); q=lathe('fo',[(0,-r),(r*.8,-r*.5),(r,0),(r*.7,r*.7),(0,r)],bb,12); q.location=(-5.9+rn.gauss(0,1.3),-1.6+rn.gauss(0,1.8),wl+.03)
-    halo(3.2,13.0,8600,4600); rims(8,1.0,2600); point((-7,-11,8),(1,.75,.45),620,1)
+    halo(3.2,13.0,8600,4600); rims(8,1.0,2600)
+    for o in bpy.context.scene.objects:
+        if o.type=='LIGHT': o.visible_transmission=False
+    point((-7,-11,8),(1,.75,.45),620,1)
 @sc
 def again():
     hob_stage(1.10,x=-3.4); 

@@ -1,0 +1,129 @@
+{
+ "brew": {
+  "x": 45,
+  "y": 54,
+  "w": 300,
+  "h": 300
+ },
+ "page": "#0B0403",
+ "sizes": {
+  "scene": [
+   390,
+   430
+  ],
+  "brew": [
+   300,
+   300
+  ]
+ },
+ "focus": {
+  "scene-kettle": [
+   0.48,
+   0.62
+  ],
+  "scene-crank": [
+   0.5,
+   0.62
+  ],
+  "scene-grind": [
+   0.5,
+   0.64
+  ],
+  "scene-measure": [
+   0.55,
+   0.7
+  ],
+  "scene-water": [
+   0.5,
+   0.66
+  ],
+  "scene-water-cold": [
+   0.5,
+   0.66
+  ],
+  "scene-basket": [
+   0.49,
+   0.5
+  ],
+  "scene-sugar": [
+   0.5,
+   0.58
+  ],
+  "scene-heat": [
+   0.52,
+   0.6
+  ],
+  "scene-brew": [
+   0.5,
+   0.56
+  ],
+  "scene-brew-end": [
+   0.5,
+   0.56
+  ],
+  "scene-cool": [
+   0.55,
+   0.6
+  ],
+  "scene-cremina": [
+   0.55,
+   0.62
+  ],
+  "scene-cremina-end": [
+   0.55,
+   0.62
+  ],
+  "scene-again": [
+   0.52,
+   0.66
+  ],
+  "scene-chill": [
+   0.5,
+   0.66
+  ],
+  "scene-chill-end": [
+   0.5,
+   0.66
+  ],
+  "scene-blend": [
+   0.5,
+   0.62
+  ],
+  "scene-blend-end": [
+   0.5,
+   0.62
+  ],
+  "scene-milk": [
+   0.52,
+   0.66
+  ],
+  "scene-froth": [
+   0.5,
+   0.62
+  ],
+  "scene-froth-end": [
+   0.5,
+   0.62
+  ],
+  "scene-spoons": [
+   0.5,
+   0.52
+  ],
+  "scene-whip": [
+   0.5,
+   0.62
+  ],
+  "scene-whip-end": [
+   0.5,
+   0.62
+  ],
+  "scene-glass": [
+   0.5,
+   0.62
+  ],
+  "scene-creamtop": [
+   0.45,
+   0.55
+  ]
+ }
+}
