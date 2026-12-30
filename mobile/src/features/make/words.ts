@@ -1,5 +1,5 @@
 import { missing, stats, type DrinkId, type LogEntry, type Recipe, type SetupView, type State } from "../../core/index.ts";
-import { capital, inWords } from "@/lib/words";
+import { capital, inWords } from "../../lib/words.ts";
 
 /** The days in a row as a relative would say it. A gap is never called a loss. `short` stands next to the app's name, `full` is what a screen reader says. */
 export function streakWords(S: State, now: number): { short: string; full: string } | null {
