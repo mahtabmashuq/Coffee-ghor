@@ -4,7 +4,7 @@ import type { Lang } from "@/core/index.ts";
 export const timerWords = (lang: Lang) => (lang === "bn" ? {
   timer: "timer", ready: "Timer", left: "baki", of: (total: string) => `mot ${total}`, done: "Shesh", check: "Ekhon dekho", next: "Tarpor",
   start: "Start", stop: "Stop", again: "Abar", up: "Shomoy shesh", started: "Timer shuru", otherStopped: "Onno timer ta bondho hoyeche",
-  off: "Pot namiyechi", forgot: "Pot ki chula te?", pot: (n: number, of: number) => `Brew ${n}/${of} shuru`,
+  off: "Pot namiyechi", forgot: "Pot ki chula te?", pot: (n: number, of: number) => `Brew ${n}/${of}`,
   skip: (milk: boolean) => (milk ? "Shorashori dudh e jao" : "Porer step e jao"),
 } : {
   timer: "timer", ready: "Timer", left: "left", of: (total: string) => `of ${total}`, done: "Done", check: "Check it now", next: "Next",

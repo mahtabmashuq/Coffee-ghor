@@ -24,8 +24,8 @@ export const studio: Look = {
   palette,
   strong: { ...palette, muted: palette.ink, accent: "#7C3210", dim: "#4F3322", off: "#4F3322", line: palette.muted, hair: palette.muted, rimOff: palette.muted, soft: "#D8C3A8", softOver: "#F6E8D1", veil: "rgba(20, 8, 4, 0.86)", onArtQuiet: palette.onArt },
   bar: {
-    light: { quiet: "#6B4630", chosen: "#1F0E08", fill: "rgba(255, 246, 230, 0.92)", spot: "rgba(58, 24, 10, 0.1)" },
-    dark: { quiet: "#D9B690", chosen: "#FBF0DC", fill: "rgba(58, 30, 18, 0.9)", spot: "rgba(251, 226, 190, 0.15)" },
+    light: { quiet: "#6B4630", chosen: "#1F0E08", fill: "#FFF6E6", spot: "rgba(58, 24, 10, 0.1)" },
+    dark: { quiet: "#D9B690", chosen: "#FBF0DC", fill: "#3A1E12", spot: "rgba(251, 226, 190, 0.15)" },
   },
   words: "above", shelf: "standing", rows: "photo", foot: true, finish: "under",
 };

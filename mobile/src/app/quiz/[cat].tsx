@@ -1,17 +1,18 @@
 import { Redirect, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, View } from "react-native";
+import { AccessibilityInfo, Platform, useWindowDimensions, View } from "react-native";
 
 import { useStill } from "@/lib/access";
 import { CATS, finishQuiz, scoreQuiz, type Category } from "@/core/index.ts";
 import { Answer } from "@/features/learn/Answer";
+import { Enter } from "@/features/learn/Enter";
 import { useDoubleTapGuard } from "@/lib/useDoubleTapGuard";
 import { bestScore } from "@/features/learn/words.ts";
 import { feel } from "@/lib/feel";
 import { goBack } from "@/lib/nav";
 import { actRewarded, useAppState } from "@/store/store";
-import { space } from "@/theme";
-import { Button, ButtonRow, Group, Header, Icon, ProgressSteps, Screen, Tag, Txt } from "@/ui";
+import { size, space } from "@/theme";
+import { Bar, Button, ButtonRow, Display, Group, Header, Icon, ProgressSteps, Screen, Tag, Txt, useScreenInsets, useTextScale } from "@/ui";
 import type { ScreenScroll } from "@/ui/Screen";
 
 export default function Quiz() {
@@ -22,7 +23,10 @@ export default function Quiz() {
 }
 
 function Questions({ c }: { c: Category }) {
-  const reduced = useStill();
+  const reduced = useStill(), large = useTextScale() >= 1.5;
+  // With a native bar the page is only as high as what is on it, so there the room for the answers to stand low is worked out: the screen without the bar and the buttons.
+  const window = useWindowDimensions(), inset = useScreenInsets();
+  const least = Platform.OS === "ios" ? window.height - inset.top - inset.bottom - 200 : undefined;
   const scroller = useRef<ScreenScroll>(null);
   const [picks, setPicks] = useState<number[]>([]);
   const [at, setAt] = useState(0);
@@ -31,10 +35,10 @@ function Questions({ c }: { c: Category }) {
   const picked = picks.at(at);
   const answered = at < total && picks.length > at;
 
-  // On a small phone or at a large text size the reason lands below the fold.
+  // The reason comes in under the question. When you had scrolled down to the last answer, it is above you.
   useEffect(() => {
     if (!answered) return;
-    const id = requestAnimationFrame(() => scroller.current?.scrollToEnd({ animated: !reduced }));
+    const id = requestAnimationFrame(() => scroller.current?.scrollTo({ y: 0, animated: !reduced }));
     return () => cancelAnimationFrame(id);
   }, [answered, reduced]);
 
@@ -62,29 +66,34 @@ function Questions({ c }: { c: Category }) {
 
   return (
     <Screen
-      scrollRef={scroller} nativeHeader header={<Header title={`${c.name} quiz`} />} contentStyle={{ gap: space.xl }}
-      footer={<Button label={!answered ? "Pick an answer" : last ? "See your score" : "Next question"} iconAfter={answered ? "next" : undefined} disabled={!answered} onPress={next} />}
+      scrollRef={scroller} nativeHeader header={<Header title={`${c.name} quiz`} />} contentStyle={{ gap: space.xl, minHeight: large ? undefined : least }}
+      footer={answered
+        ? <Button label={last ? "See your score" : "Next question"} iconAfter="next" onPress={next} />
+        // Not a button that does nothing: a line that says what comes first, in the same place.
+        : <View style={{ minHeight: size.button, alignItems: "center", justifyContent: "center" }}><Txt type="step" align="center">Pick an answer</Txt></View>}
     >
-      <View style={{ gap: space.md }}>
+      <Enter id={at} way={1} style={{ gap: space.md }}>
         <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <ProgressSteps total={total} index={at} current={answered ? 1 : 0} hideCount />
         </View>
-        <View style={{ gap: space.xs }}>
-          <Txt type="smallStrong" color="muted" tabular>{`Question ${at + 1} of ${total}`}</Txt>
-          <Txt type="section">{q.q}</Txt>
+        <Txt color="muted">{`Question ${at + 1} of ${total}`}</Txt>
+        <Display max={38} min={28} lines={5}>{q.q}</Display>
+        {answered && (
+          <Enter id="why" way={0} first style={{ gap: space.xs, paddingTop: space.xs }}>
+            <Txt type="section" heading={false} color={right ? "ok" : "bad"}>{right ? "Correct" : "Not quite"}</Txt>
+            <Txt>{q.w}</Txt>
+          </Enter>
+        )}
+      </Enter>
+      {/* The answers stand low, near the thumb. Large words need the room themselves. */}
+      {!large && <View style={{ flexGrow: 1 }} />}
+      <Enter id={at} way={1}>
+        <View accessibilityRole="radiogroup" accessibilityLabel={q.q} style={{ gap: space.sm }}>
+          {q.o.map((o, k) => (
+            <Answer key={o} text={o} picked={picked === k} onPress={() => pick(k)} state={!answered ? "open" : k === q.a ? "right" : k === picked ? "wrong" : "other"} />
+          ))}
         </View>
-      </View>
-      <View accessibilityRole="radiogroup" accessibilityLabel={q.q} style={{ gap: space.sm }}>
-        {q.o.map((o, k) => (
-          <Answer key={o} text={o} picked={picked === k} onPress={() => pick(k)} state={!answered ? "open" : k === q.a ? "right" : k === picked ? "wrong" : "other"} />
-        ))}
-      </View>
-      {answered && (
-        <View style={{ gap: space.xs }}>
-          <Txt type="section" heading={false} color={right ? "ok" : "bad"}>{right ? "Correct" : "Not quite"}</Txt>
-          <Txt>{q.w}</Txt>
-        </View>
-      )}
+      </Enter>
     </Screen>
   );
 }
@@ -98,22 +107,23 @@ function Result({ c, picks, gained, again }: { c: Category; picks: number[]; gai
   const retry = <Button key="again" kind={full ? "soft" : "primary"} label="Try again" icon="refresh" onPress={guard(again)} style={{ flexGrow: 1, maxWidth: "100%" }} />;
   return (
     <Screen nativeHeader header={<Header title={`${c.name} quiz`} onBack={leave} />} contentStyle={{ gap: space.xl }} footer={<ButtonRow>{full ? [retry, back] : [back, retry]}</ButtonRow>}>
-      <View style={{ gap: space.sm }}>
-        <Txt type="title">{full ? `All ${total} right` : `You got ${score} of ${total} right`}</Txt>
-        {!full && <Txt>Read the lessons again, then try once more for full marks.</Txt>}
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm }}>
-          <Txt type="strong" tabular>{`Your best: ${best} of ${total}`}</Txt>
-          {gained > 0 && <Tag style={{ alignSelf: "center" }}>{`+${gained} XP`}</Tag>}
+      <View style={{ paddingTop: space.lg, paddingBottom: space.md, gap: space.sm }}>
+        <Display max={96} label={full ? `All ${total} right` : `You got ${score} of ${total} right`}>{`${score} of ${total}`}</Display>
+        <Bar progress={score / total} height={8} style={{ marginBottom: space.sm }} />
+        <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: space.md }}>
+          <Txt type="step">{full ? "Full marks." : "Read the lessons again, then try once more for full marks."}</Txt>
+          {gained > 0 && <Tag>{`+${gained} XP`}</Tag>}
         </View>
+        {best > score && <Txt color="muted">{`Your best: ${best} of ${total}`}</Txt>}
       </View>
       <Group title="Your answers">
         {c.quiz.map((q, i) => {
           const ok = picks[i] === q.a;
           return (
-            <View key={q.q} accessible style={{ flexDirection: "row", gap: space.md, padding: space.lg }}>
+            <View key={q.q} accessible style={{ flexDirection: "row", gap: space.md, paddingVertical: space.lg }}>
               <Icon name={ok ? "check" : "x"} color={ok ? "ok" : "bad"} />
               <View style={{ flex: 1, gap: space.hair }}>
-                <Txt type="strong">{q.q}</Txt>
+                <Txt type="row">{q.q}</Txt>
                 <Txt type="smallStrong" color={ok ? "ok" : "bad"}>{ok ? `Right: ${q.o[q.a]}` : `You said: ${q.o[picks[i]]}`}</Txt>
                 {!ok && <Txt type="small">{`Answer: ${q.o[q.a]}`}</Txt>}
               </View>

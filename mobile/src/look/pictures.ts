@@ -7,7 +7,7 @@ import { looks, type LookId } from "./looks";
 export type { ArtName };
 
 /** The kinds of picture and their size in points. */
-const POINTS: Record<string, [number, number]> = { home: [390, 560], recipe: [390, 440], finish: [390, 500], scene: [390, 430], ing: [56, 56], pantry: [390, 300], learn: [390, 300], level: [390, 300] };
+const POINTS: Record<string, [number, number]> = { home: [390, 560], recipe: [390, 440], finish: [390, 500], scene: [390, 430], ing: [56, 56], pantry: [390, 300], learn: [390, 300], level: [390, 300], badge: [112, 146], size: [390, 300] };
 const CUP: Record<"standing" | "arch", [number, number]> = { standing: [120, 160], arch: [112, 146] };
 /** What stays in view when a look says nothing about it: the cup, and for a cup on the shelf its foot. */
 const FOCUS: Record<string, [number, number]> = { home: [0.5, 0.55], recipe: [0.6, 0.5], finish: [0.5, 0.4], scene: [0.5, 0.55], cup: [0.5, 1], pantry: [0.75, 0.4], learn: [0.75, 0.4], level: [0.5, 0.5] };

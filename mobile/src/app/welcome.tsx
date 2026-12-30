@@ -1,48 +1,63 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
-import { AccessibilityInfo, BackHandler, View, useWindowDimensions, type ScrollView } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AccessibilityInfo, BackHandler, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 
-import { Wordmark } from "@/brand/Wordmark";
-import { GRINDERS, RECIPES, aAn, finishSetup, missing, recipe, selectDrink, setGrinderType, type GrinderType, type Recipe, type State } from "@/core/index.ts";
-import { ChoiceList } from "@/features/pantry/ChoiceList";
+import { GRINDERS, RECIPES, finishSetup, missing, recipe, selectDrink, setGrinderType, setupView, type DrinkId, type GrinderType, type Recipe, type SceneId, type State } from "@/core/index.ts";
+import { LangSwitch } from "@/features/LangSwitch";
+import { Choice } from "@/features/make/Choice";
+import { DrinkThumb } from "@/features/make/Thumb";
 import { MokaPicker, PitcherPicker, pitcherNote } from "@/features/pantry/Equipment";
-import { KitchenPage } from "@/features/pantry/KitchenPage";
-import { JugSizeScene, PotSizeScene } from "@/features/pantry/SizeScenes";
-import { Kitchen, Scene, type KitchenProps } from "@/scenes";
+import { JugSizeArt, PotSizeArt } from "@/features/pantry/SizeArt";
+import { useStill } from "@/lib/access";
 import { goBack, moveOnce, openPage } from "@/lib/nav";
+import { capital } from "@/lib/words";
+import { ArtWords, HeroArt, SceneArt, prefetchArt, useArtHeight, useLook } from "@/look";
+import { LookPicker } from "@/look/LookPicker";
 import { act, getState, useAppState } from "@/store/store";
-import { size, space } from "@/theme";
-import { Button, ButtonRow, Group, IconButton, Press, ProgressSteps, Row, Txt, iconName, useTextScale } from "@/ui";
+import { corner, motion, out, radius, size, space, usePalette } from "@/theme";
+import { Button, Display, Group, Header, Press, Row, Screen, Txt, useControlFill, useTextScale } from "@/ui";
+import type { ScreenScroll } from "@/ui/Screen";
 
-const HELLO = 0, POT = 1, GRINDER = 2, PITCHER = 3, READY = 4;
-const QUESTIONS = 3;
-const TITLES = ["Coffee Ghor", "Which moka pot do you have?", "How do you grind your coffee?", "What size is your milk pitcher?", "Your kitchen is ready"];
-/** The scene that shows each answer: a grinder at work, a hand crank, or a bag of ground coffee. */
-const GRIND_SCENE = { electric: "grind", manual: "crank", none: "measure" } as const;
+type Page = "hello" | "pot" | "grinder" | "look" | "drink" | "pitcher" | "ready";
+/** The first time: two questions, how the app looks, and a drink. Again from Equipment: the three questions, and what it now says. */
+const FIRST: Page[] = ["hello", "pot", "grinder", "look", "drink"], AGAIN: Page[] = ["pot", "grinder", "pitcher", "ready"];
+const TITLES: Record<Page, string> = {
+  hello: "Coffee Ghor", pot: "Which moka pot do you have?", grinder: "How do you grind your coffee?", look: "How should it look?",
+  drink: "What shall we make first?", pitcher: "What size is your milk pitcher?", ready: "Your kitchen is ready",
+};
+/** What each answer looks like: a grinder at work, a hand crank, or a bag of ground coffee. */
+const GRIND = { electric: "grind", manual: "crank", none: "measure" } as const satisfies Record<GrinderType, SceneId>;
+const answers = (Object.keys(GRINDERS) as GrinderType[]).map((value) => ({ value, title: GRINDERS[value][1], note: GRINDERS[value][2] }));
 
-/** The drink that was picked, if this kitchen can make it, or else the first one it can. */
-const firstDrink = (S: State): Recipe => [recipe(S), ...RECIPES].find((r) => !missing(S, r).length) ?? recipe(S);
+/** Three to begin with, from easy to not so easy, and why you might want each. */
+const STARTERS: Partial<Record<DrinkId, string>> = { moka: "The easiest", americano: "Black, bigger cup", cappuccino: "Needs a milk frother" };
+function starters(S: State): Recipe[] {
+  const can = RECIPES.filter((r) => !missing(S, r).length);
+  return [...can.filter((r) => STARTERS[r.id]), ...can.filter((r) => !STARTERS[r.id])].slice(0, 3);
+}
 
 export default function Welcome() {
   const S = useAppState();
-  // Remembered from when it opened. From Pantry there is no hello, no skip, and closing it changes nothing.
+  // Remembered from when it opened. From Equipment there is no hello, no skip, and closing it changes nothing.
   const [first] = useState(() => !getState().setupDone);
-  const start = first ? HELLO : POT;
-  const [at, setAt] = useState(start);
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const pages = first ? FIRST : AGAIN;
+  const [at, setAt] = useState(0), page = pages[at];
+  const scroll = useRef<ScreenScroll>(null);
+  const look = useLook(), still = useStill(), large = useTextScale() >= 1.4;
+  const tall = useArtHeight(large ? 380 : 520), low = useArtHeight(large ? 170 : 270), melts = !look.foot;
 
   // The next question has its button in the same place, so a double tap would skip it unread.
-  const go = (to: number) => moveOnce(() => {
-    setAt(to);
-    AccessibilityInfo.announceForAccessibility(TITLES[to]);
-  });
+  const next = () => moveOnce(() => { setAt(at + 1); AccessibilityInfo.announceForAccessibility(TITLES[pages[at + 1]]); });
   // After the new words are in place, or the old scroll position survives.
   useEffect(() => { scroll.current?.scrollTo({ y: 0, animated: false }); }, [at]);
-  const back = useCallback(() => { if (at > start) setAt(at - 1); else if (!first) goBack(); }, [at, start, first]);
+  const back = useCallback(() => { if (at > 0) setAt(at - 1); else if (!first) goBack(); }, [at, first]);
   useEffect(() => {
-    const sub = BackHandler.addEventListener("hardwareBackPress", () => { if (at === start) return false; back(); return true; });
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => { if (at === 0) return false; back(); return true; });
     return () => sub.remove();
-  }, [at, start, back]);
+  }, [at, back]);
+  // The pictures of the next pages, so that they are there when their page is.
+  useEffect(() => { prefetchArt(look.id, ["size-table", "size-pot", "size-cup", `scene-${GRIND[S.grinderType]}`, "recipe-moka"]); }, [look.id, S.grinderType]);
 
   // A code brought in from the web already holds the equipment, so there is nothing left to ask.
   useFocusEffect(useCallback(() => { if (first && getState().setupDone) router.replace("/"); }, [first]));
@@ -53,103 +68,101 @@ export default function Welcome() {
     if (drink) router.push(`/drink/${drink.id}`);
   });
 
-  // With very large words the second choice scrolls with the page, so the footer never crowds it out.
-  const large = useTextScale() >= 1.5;
-
-  if (at === HELLO) {
-    const web = <Button kind="quiet" label="I already use Coffee Ghor on the web" onPress={() => openPage("/transfer")} style={{ paddingHorizontal: 0 }} />;
+  if (page === "hello") {
+    const web = <Button kind="quiet" haptic="none" label="I already use it on the web" accessibilityLabel="I already use Coffee Ghor on the web" onPress={() => openPage("/transfer")} />;
+    const above = look.words === "above";
+    const name = <Display max={64}>Coffee Ghor</Display>;
     return (
-    <KitchenPage
-      scrollRef={scroll} scene={(box) => <Hello {...box} />}
-      footer={<>
-        <Button label="Set up my kitchen" onPress={() => go(POT)} />
-        {!large && web}
-      </>}
-    >
-      <Txt type={large ? "title" : "hero"} heading>Coffee Ghor</Txt>
-      <Txt type="step">Ghor means home. Make good coffee in yours, one step at a time, with the moka pot you already have.</Txt>
-      <Txt color="muted">Three quick questions first, so every amount fits your kitchen.</Txt>
-      {large && web}
-    </KitchenPage>
+      <Screen
+        scrollRef={scroll} hero={<HeroArt name="home-cappuccino" height={tall} foot={90}>{above && !large && <ArtWords top={tall * 0.15}>{name}</ArtWords>}</HeroArt>}
+        contentStyle={{ gap: space.lg, marginTop: !above ? -tall * 0.21 : large ? -tall * 0.1 : -space.xxxl }}
+        footer={<><Button label="Set up my kitchen" onPress={next} />{!large && web}</>}
+      >
+        {(!above || large) && name}
+        <Txt type="step">Ghor means home. Make good coffee in yours, one step at a time, with the moka pot you already have.</Txt>
+        <LangSwitch />
+        {large && web}
+      </Screen>
     );
   }
 
   const top = (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-      <IconButton icon={!first && at === POT ? "x" : "back"} label={!first && at === POT ? "Close" : "Back"} onPress={back} style={{ marginLeft: -space.md }} />
-      {at < READY && <View style={{ flex: 1 }}><ProgressSteps label="Setup" total={QUESTIONS} index={at - 1} /></View>}
-      {at < READY && first && (
-        <Press feedback="dim" haptic="none" onPress={() => leave()} accessibilityLabel="Skip setup" accessibilityHint="Keeps the usual sizes. You can change them in Pantry." style={{ minHeight: size.touch, minWidth: size.touch, justifyContent: "center", alignItems: "flex-end", paddingLeft: space.sm }}>
-          <Txt type="strong">Skip</Txt>
-        </Press>
-      )}
+    <Header
+      onBack={back} backIcon={!first && at === 0 ? "x" : "back"} backLabel={!first && at === 0 ? "Close" : "Back"}
+      right={first && page !== "drink" && <Skip onPress={() => leave()} />}
+    />
+  );
+  // Words that come in with their page; the picture dissolves by itself.
+  const fade = still ? undefined : FadeIn.duration(motion.arrive).easing(out);
+  const count = page === "ready" || page === "drink" ? null : `${first ? at : at + 1} of 3`;
+  const title = (
+    <View>
+      {count && <Txt type="strong" color="muted" accessibilityLabel={`Question ${count}`}>{count}</Txt>}
+      <Display max={38} min={30} lines={3}>{TITLES[page]}</Display>
     </View>
   );
+  const go = <Button label="Next" iconAfter="next" onPress={next} />;
 
-  if (at === READY) {
-    const drink = firstDrink(S);
-    const all = <Button kind="quiet" label={`See all ${RECIPES.length} drinks`} onPress={() => leave()} />;
+  if (page === "look") {
     return (
-      <KitchenPage
-        top={top} scrollRef={scroll} scene={(box) => <Scene {...box} a="serve" recipe={drink} progress={null} />}
-        footer={first ? <>
-          <Button label={`Start with ${aAn(drink.name)}`} onPress={() => leave(drink)} />
-          {!large && all}
-        </> : <Button label="Done" icon="check" onPress={() => goBack()} />}
-      >
-        <View style={{ gap: space.xs }}>
-          <Txt type="title">{TITLES[READY]}</Txt>
-          <Txt>Every recipe now fits what you have. You can change it any time in Pantry.</Txt>
-        </View>
-        <Group>
-          <Row icon="moka" title="Moka pot" value={`${S.mokaSize} cup, ${S.mokaWater} ml`} />
-          <Row icon={iconName(GRINDERS[S.grinderType][0])} title="Grinder" value={{ electric: "Electric", manual: "Manual", none: "None" }[S.grinderType]} />
-          <Row icon="pitcher" title="Milk pitcher" value={`${S.pitcher} ml`} />
-        </Group>
-        {first && large && all}
-      </KitchenPage>
+      <Screen key="look" scrollRef={scroll} header={top} footer={go} contentStyle={{ gap: space.xl }}>
+        {title}
+        <LookPicker />
+        <Txt type="small" color="muted">You can change it any time, in Pantry under Settings.</Txt>
+      </Screen>
     );
   }
 
+  const art = { height: low, foot: melts ? 90 : 0 };
+  const hero = page === "drink" || page === "ready" ? <HeroArt name={`recipe-${page === "drink" ? "moka" : recipe(S).id}`} {...art} />
+    : page === "pot" ? <PotSizeArt size={S.mokaSize} height={low} edge />
+    : page === "pitcher" ? <JugSizeArt ml={S.pitcher} height={low} edge />
+    : <SceneArt scene={GRIND[S.grinderType]} drink={S.drink} {...art} />;
+  const list = page === "drink" ? starters(S) : [];
   return (
-    <KitchenPage
-      top={top} scrollRef={scroll}
-      scene={(box) => at === POT ? <PotSizeScene {...box} size={S.mokaSize} />
-        : at === GRINDER ? <Scene {...box} a={GRIND_SCENE[S.grinderType]} recipe={recipe(S)} progress={null} />
-        : <JugSizeScene {...box} ml={S.pitcher} />}
-      footer={<ButtonRow><Button label="Next" iconAfter="next" onPress={() => go(at + 1)} style={{ flex: 1 }} /></ButtonRow>}
+    <Screen
+      key="ask" scrollRef={scroll} hero={hero} header={top}
+      footer={page === "drink" ? <Button kind="soft" haptic="none" label={`See all ${RECIPES.length} drinks`} onPress={() => leave()} />
+        : page === "ready" ? <Button label="Done" icon="check" onPress={() => goBack()} /> : go}
+      contentStyle={{ marginTop: melts ? -space.xl : space.lg }}
     >
-      <Txt type="title">{TITLES[at]}</Txt>
-      {at === POT && <>
-        <MokaPicker />
-        <Txt color="muted">The number of cups is usually stamped on the bottom. Not sure? Fill the base to just below the valve and measure the water.</Txt>
-      </>}
-      {at === GRINDER && (
-        <ChoiceList<GrinderType>
-          label="Grinder" value={S.grinderType} onChange={(v) => act((s) => setGrinderType(s, v, true))}
-          choices={(Object.keys(GRINDERS) as GrinderType[]).map((k) => ({ value: k, icon: iconName(GRINDERS[k][0]), title: GRINDERS[k][1], note: GRINDERS[k][2] }))}
-        />
-      )}
-      {at === PITCHER && <>
-        <PitcherPicker hideLabel />
-        <Txt color="muted">{`${pitcherNote(S.pitcher)} No pitcher? Pick 350 ml and use a tall mug.`}</Txt>
-      </>}
-    </KitchenPage>
+      <Animated.View key={page} entering={fade} style={{ gap: space.xl }}>
+        {title}
+        {page === "pot" && <>
+          <MokaPicker />
+          <Txt color="muted">A moka pot is the metal pot that makes coffee on the stove. The number of cups is usually stamped on the bottom. Not sure? Keep 6 and check it later in Pantry.</Txt>
+        </>}
+        {page === "grinder" && <Choice label="Grinder" answers={answers} value={S.grinderType} onChange={(v) => act((s) => setGrinderType(s, v, true))} />}
+        {page === "pitcher" && <>
+          <PitcherPicker hideLabel />
+          <Txt color="muted">{`${pitcherNote(S.pitcher)} No pitcher? Pick 350 ml and use a tall mug.`}</Txt>
+        </>}
+        {page === "drink" && (
+          <Group>
+            {list.map((r) => <Row key={r.id} lead={<DrinkThumb drink={r.id} />} title={r.name} note={capital([STARTERS[r.id], `about ${setupView(S, r).plan.minutes} min`].filter(Boolean).join(", "))} onPress={() => leave(r)} />)}
+          </Group>
+        )}
+        {page === "ready" && <>
+          <Txt>Every recipe now fits what you have. You can change it any time in Pantry.</Txt>
+          <Group>
+            <Row title="Moka pot" value={`${S.mokaSize} cup, ${S.mokaWater} ml`} />
+            <Row title="Grinder" value={{ electric: "Electric", manual: "Manual", none: "None" }[S.grinderType]} />
+            <Row title="Milk pitcher" value={`${S.pitcher} ml`} />
+          </Group>
+        </>}
+      </Animated.View>
+    </Screen>
   );
 }
 
-/** The pot and the word for home, painted on the kitchen wall and standing on its counter. */
-function Hello(box: Required<KitchenProps>) {
-  const scale = Math.min(1.3, useTextScale());
-  const { width } = useWindowDimensions();
-  // The lockup is about 3.2 letters wide and 1.5 high, and it grows with the text setting by itself.
-  // There are no buttons on this wall, so the pot can use the space they would take.
-  const tall = box.height - box.counterHeight - (box.topInset - size.touch);
-  const letters = Math.floor(Math.min((width - size.gutter * 2) / 3.3, tall / 1.55, 150) / scale);
+function Skip({ onPress }: { onPress: () => void }) {
+  const p = usePalette(), fill = p[useControlFill()];
   return (
-    <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Kitchen {...box} reach={{ left: 100, right: 100, top: 200 }}>{null}</Kitchen>
-      <View style={{ position: "absolute", left: 0, right: 0, bottom: box.counterHeight - 8, alignItems: "center" }}><Wordmark bangla size={letters} /></View>
-    </View>
+    <Press
+      feedback="dim" haptic="none" onPress={onPress} accessibilityLabel="Skip setup" accessibilityHint="Keeps the usual sizes. You can change them in Pantry."
+      style={{ minHeight: size.touch, justifyContent: "center", paddingHorizontal: space.lg, ...corner(radius.touch), backgroundColor: fill }}
+    >
+      <Txt type="strong">Skip</Txt>
+    </Press>
   );
 }

@@ -7,10 +7,11 @@ import {
 } from "@/core/index.ts";
 import { act, useAppState } from "@/store/store";
 import { space } from "@/theme";
-import { Group, OptionPicker, Row, Segmented, iconName, type IconName } from "@/ui";
+import { OptionPicker, Segmented, Txt } from "@/ui";
+import { JugSizeArt, PotSizeArt } from "./SizeArt";
 
 const keys = <K extends string>(o: Record<K, unknown>) => Object.keys(o) as K[];
-const GRINDER_SHORT: Record<GrinderType, string> = { electric: "Electric", manual: "Manual", none: "None" };
+export const GRINDER_SHORT: Record<GrinderType, string> = { electric: "Electric", manual: "Manual", none: "None" };
 
 /** Recipes fall back to ground coffee until the grinder is marked as working. */
 function grinderAdvice(S: State): string {
@@ -41,12 +42,16 @@ export function PitcherPicker({ hideLabel }: { hideLabel?: boolean }) {
 /** How much milk to pour in before frothing. */
 export const pitcherNote = (ml: number): string => { const m = pitcherMarks(ml); return `Pour milk up to the ${m.thick} ml mark for thick foam, ${m.light} ml at most for silky foam.`; };
 
-/** A row that says what you have, with the choice right under it. */
-function Item({ icon, title, note, children }: { icon?: IconName; title: string; note: string; children: ReactNode }) {
+/** One thing you own: its name, what the app makes of it, and the choice right under it. */
+function Item({ title, note, art, children }: { title: string; note: string; art?: ReactNode; children?: ReactNode }) {
   return (
-    <View>
-      <Row icon={icon} title={title} note={note} />
-      <View style={{ paddingHorizontal: space.lg, paddingBottom: space.lg }}>{children}</View>
+    <View style={{ gap: space.lg }}>
+      <View style={{ gap: space.hair }}>
+        <Txt type="title" heading>{title}</Txt>
+        <Txt color="muted">{note}</Txt>
+      </View>
+      {art}
+      {children}
     </View>
   );
 }
@@ -54,24 +59,28 @@ function Item({ icon, title, note, children }: { icon?: IconName; title: string;
 export function Equipment() {
   const S = useAppState();
   return (
-    <Group title="Equipment">
-      <Item icon="moka" title="Moka pot" note={`${S.mokaWater} ml water and ${S.mokaCoffee} g coffee per brew`}><MokaPicker /></Item>
-      <Item icon={iconName(GRINDERS[S.grinderType][0])} title="Grinder" note={GRINDERS[S.grinderType][2]}>
+    <>
+      <Item title="Moka pot" note={`${S.mokaWater} ml water and ${S.mokaCoffee} g coffee for each brew.`} art={<PotSizeArt size={S.mokaSize} />}><MokaPicker /></Item>
+      <Item title="Grinder" note={`${GRINDERS[S.grinderType][2]}.`}>
         <Segmented<GrinderType>
           label="Grinder type" hideLabel value={S.grinderType} onChange={(v) => act((s) => setGrinderType(s, v))}
           options={keys(GRINDERS).map((k) => ({ value: k, label: GRINDER_SHORT[k], accessibilityLabel: GRINDERS[k][1] }))}
         />
+        {S.grinderType !== "none" && (
+          <View style={{ gap: space.md, paddingTop: space.sm }}>
+            <View style={{ gap: space.hair }}>
+              <Txt type="row">Is it working?</Txt>
+              <Txt type="small" color="muted">{grinderAdvice(S)}</Txt>
+            </View>
+            <Segmented<GrinderStatus>
+              label="Grinder status" hideLabel value={S.grinder} onChange={(v) => act((s) => setGrinderStatus(s, v))}
+              options={keys(GRINDER_STATUS_LBL).map((k) => ({ value: k, label: GRINDER_STATUS_LBL[k] }))}
+            />
+          </View>
+        )}
       </Item>
-      {S.grinderType !== "none" && (
-        <Item title="Is the grinder working?" note={grinderAdvice(S)}>
-          <Segmented<GrinderStatus>
-            label="Grinder status" hideLabel value={S.grinder} onChange={(v) => act((s) => setGrinderStatus(s, v))}
-            options={keys(GRINDER_STATUS_LBL).map((k) => ({ value: k, label: GRINDER_STATUS_LBL[k] }))}
-          />
-        </Item>
-      )}
-      <Item icon="pitcher" title="Milk pitcher" note={pitcherNote(S.pitcher)}><PitcherPicker hideLabel /></Item>
-      <Row icon="frother" title="Milk frother" note="Handheld, with fast and medium speeds. The recipes count on you having one." />
-    </Group>
+      <Item title="Milk pitcher" note={pitcherNote(S.pitcher)} art={<JugSizeArt ml={S.pitcher} />}><PitcherPicker hideLabel /></Item>
+      <Item title="Milk frother" note="Handheld, with fast and medium speeds. The recipes count on you having one." />
+    </>
   );
 }

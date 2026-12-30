@@ -6,7 +6,7 @@ const NUMBERS = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eig
 export function summary(s: Stats): string {
   if (!s.cups) return "Finish your first drink to start earning XP.";
   const made = `${plural(s.cups, "drink", "drinks")} made${s.avg ? `, ${s.avg.toFixed(1)} stars on average` : ""}.`;
-  if (s.streak >= 2) return `${made} ${NUMBERS[s.streak] ?? s.streak} days in a row.`;
+  if (s.streak >= 2) return `${made} ${NUMBERS[s.streak] ?? s.streak}\u00a0days\u00a0in\u00a0a\u00a0row.`;
   return s.streak ? made : `${made} Start a new row today.`;
 }
 

@@ -5,6 +5,7 @@
  * Names and sizes are in the look contract; art.json in each folder holds the place of the brew levels and what must stay in view.
  */
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { BADGES } from "../src/core/progress.ts";
 import { INGREDIENTS, RECIPES, TOOLS } from "../src/core/recipes.ts";
 import { LOOK_IDS, looks } from "../src/look/looks.ts";
 
@@ -28,6 +29,11 @@ const KINDS = {
   ing: [things.map((t) => `ing-${t}`), [56, 56], 25],
   page: [["pantry", "learn"], [390, 300], 170],
   card: [["level"], [390, 300], 170],
+  // An earned badge: a square photograph in Studio, a window in Ember. See src/features/learn/BadgeArt.tsx.
+  badge: [BADGES.map((b) => `badge-${b.id}`), null, 28],
+  // How large your pot and pitcher are: an empty table, and things cut out to stand on it. See src/features/pantry/SizeArt.tsx.
+  table: [["size-table"], [390, 300], 170],
+  size: [["size-pot", "size-jug", "size-cup"], [200, 240], 60],
 };
 const CUP = { standing: [120, 160], arch: [112, 146] };
 const names = Object.values(KINDS).flatMap(([n]) => n);

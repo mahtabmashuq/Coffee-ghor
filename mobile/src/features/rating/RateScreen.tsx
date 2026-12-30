@@ -1,41 +1,43 @@
-import { useEffect, useRef, type ComponentRef } from "react";
-import { View, type ScrollView } from "react-native";
+import { useEffect, useRef } from "react";
+import { Platform, View } from "react-native";
 
 import { plural, recipeById, whenText, type LogEntry } from "@/core/index.ts";
-import { Cup } from "@/drinks";
 import { goBack } from "@/lib/nav";
-import { useAppState } from "@/store/store";
-import { corner, radius, space, usePalette } from "@/theme";
-import { Button, Header, Screen, Txt } from "@/ui";
+import { ArtWords, HeroArt, useArtHeight } from "@/look";
+import { corner, space, usePalette } from "@/theme";
+import { Button, Display, Header, Screen, Txt, useTextScale } from "@/ui";
+import type { ScreenScroll } from "@/ui/Screen";
 import { RatingBlock, RatingButtons } from "./RatingBlock";
-import { rimOf } from "./rim";
 import { useRating } from "./useRating";
 
 /** Rate a drink later, from home or Learn. */
 export function RateScreen({ entry }: { entry: LogEntry }) {
   const p = usePalette();
-  const S = useAppState();
   const recipe = recipeById(entry.d);
   const rating = useRating(entry);
   const { saved, done } = rating.draft;
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const height = useArtHeight(useTextScale() >= 1.5 ? 300 : 260);
+  const scroll = useRef<ScreenScroll>(null);
   useEffect(() => { scroll.current?.scrollTo({ y: 0, animated: false }); }, [saved, done.length]);
   return (
     <Screen
       sheet scrollRef={scroll}
-      header={<Header title={saved ? recipe.name : `Rate your ${recipe.name}`} backIcon="x" />}
+      hero={(
+        <HeroArt name={`recipe-${recipe.id}`} height={height} foot={0} shade={height * 0.4}>
+          {/* The words stand on the dark lower part, whatever the drink. */}
+          <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: height * 0.75, backgroundImage: `linear-gradient(to top, ${p.scrim}, ${p.scrim} 40%, transparent)` }} />
+          <ArtWords bottom={space.lg}>
+            <Display max={38}>{saved ? recipe.name : `Rate your ${recipe.name}`}</Display>
+            <Txt color="muted">{`Made ${lowerFirst(whenText(entry.t))} for ${plural(entry.n, "person", "people")}`}</Txt>
+          </ArtWords>
+          <ArtWords top={space.md}><Header backIcon="x" /></ArtWords>
+          {Platform.OS === "android" && <View aria-hidden style={{ position: "absolute", top: space.sm, alignSelf: "center", width: 32, height: 4, ...corner(2), backgroundColor: p.onArt }} />}
+        </HeroArt>
+      )}
       footer={saved ? <Button label="Done" onPress={() => { if (!rating.justMoved()) goBack(); }} /> : <RatingButtons rating={rating} later={() => goBack()} />}
-      contentStyle={{ gap: space.xl }}
+      contentStyle={{ paddingTop: space.xl }}
     >
-      <View style={{ gap: space.sm }}>
-        {/* The mug as it stands on the shelf: its rim turns gold when someone gives it five stars. */}
-        <View style={{ ...corner(radius.group), overflow: "hidden", backgroundColor: p.wall, alignItems: "center", paddingTop: space.md }}>
-          <Cup recipe={recipe} rim={rimOf(S, entry.d)} size={104} />
-          <View style={{ alignSelf: "stretch", height: 14, backgroundColor: p.counter }}><View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 5, backgroundColor: p.counterEdge }} /></View>
-        </View>
-        <Txt color="muted">{`Made ${lowerFirst(whenText(entry.t))} for ${plural(entry.n, "person", "people")}`}</Txt>
-      </View>
-      <RatingBlock rating={rating} recipe={recipe} />
+      <RatingBlock rating={rating} recipe={recipe} sheet />
     </Screen>
   );
 }

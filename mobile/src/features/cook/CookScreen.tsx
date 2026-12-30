@@ -4,22 +4,24 @@ import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { AccessibilityInfo, BackHandler, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { GestureDetector, usePanGesture, type PanGestureActiveEvent } from "react-native-gesture-handler";
-import Animated, { FadeInLeft, FadeInRight, useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { buildSteps, cookView, finishDrink, goView, moveStep, parseBold, plan, recipeById, setLang, type DrinkId, type State } from "@/core/index.ts";
+import { buildSteps, cookView, finishDrink, goView, moveStep, plan, recipeById, setLang, type DrinkId, type State } from "@/core/index.ts";
 import { useStill } from "@/lib/access";
 import { feel } from "@/lib/feel";
 import { cover, finishName, FootArt, Grain, prefetchArt, sceneName, shot, useLook } from "@/look";
 import { openDrink } from "@/store/places";
 import { setRound, useRound } from "@/store/rounds";
 import { act, actRewarded, getState, useAppState } from "@/store/store";
-import { clear, corner, ease, motion, out, radius, size, space, spring, usePalette } from "@/theme";
+import { clear, corner, ease, motion, radius, size, space, spring, usePalette } from "@/theme";
 import { useTimer } from "@/timer/TimerProvider";
 import { Bar, Button, Display, IconButton, On, Segmented, Txt, toast, useScreenInsets, useTextScale } from "@/ui";
 import { pictureHeight, SHAPE, slideOf, twoPanes } from "./layout";
 import { Picture, type Shot } from "./Picture";
 import { nextPot, nextStop, titleIn, type Stop } from "./route";
+import { Slide } from "./Slide";
+import { StepText } from "./StepText";
 import { TimerPanel } from "./TimerPanel";
 import { ForgotRow, TimerRow } from "./TimerRow";
 import { useHeight } from "./useHeight";
@@ -27,7 +29,6 @@ import { useTimerProgress } from "./useTimerProgress";
 import { useTimerVoice } from "./useTimerVoice";
 import { keepWin } from "./win";
 import { timerWords } from "./words";
-import { StepText } from "./StepText";
 
 /** Moves inside the drink that is being made. */
 function toStep(S: State, step: number): State {
@@ -234,7 +235,8 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
   const wide = twoPanes(box.w, box.h);
   const half = Math.round(box.w / 2);
   const head = useHeight(), clock = useHeight(), row = useHeight(), text = useHeight(), foot = useHeight();
-  const air = step.timer ? space.xs : space.xl, end = space.xl;
+  // The foot of the page begins to fade in this far above the buttons.
+  const air = step.timer ? space.md : space.xl, end = 40;
   const need = air + text.height + end;
   const over = clock.height + row.height;
   const strip = Math.max(head.height, inset.top + 60);
@@ -275,7 +277,6 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
   const room = Math.min((wide ? box.w - half : box.w - inset.left) - inset.right - gutter * 2, size.maxWidth - size.gutter * 2);
   const large = scale >= 1.5, squeezed = large && room < 380;
   const still: Shot = { id: here, step, drink: id, timer: mine };
-  const arrive = (way.current >= 0 ? FadeInRight : FadeInLeft).duration(motion.change).easing(out).withInitialValues({ opacity: 0, transform: [{ translateX: way.current * 28 }] });
   const dark = look.scheme === "dark" ? p.bg : p.ink;
   const timing = step.timer !== undefined;
 
@@ -294,7 +295,7 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
             <Animated.View style={film}><Picture shot={still} width={picture.w} height={picture.h} /></Animated.View>
             {wide && line}
           </View>
-          <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: picture.w, height: Math.round(strip * 1.3), backgroundImage: `linear-gradient(to bottom, ${clear(dark, 0.62)}, ${clear(dark, 0.4)} 55%, ${clear(dark)})` }} />
+          <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: picture.w, height: Math.round(strip * 1.45), backgroundImage: `linear-gradient(to bottom, ${clear(dark, 0.66)}, ${clear(dark, 0.58)} 60%, ${clear(dark)})` }} />
 
           <Animated.View style={[{ position: "absolute", left: wide ? half : 0, right: 0, top: 0, height: tall }, panel]}>
             <View style={[StyleSheet.absoluteFill, { backgroundColor: p.bg }]}><Grain /></View>
@@ -319,15 +320,15 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
                 />
               )}
             </View>
-            <ScrollView key={here} ref={words} style={{ flex: 1 }} contentContainerStyle={[side, { paddingTop: air, paddingBottom: foot.height + (cut ? space.xxl : 0) }]} persistentScrollbar>
+            <ScrollView key={here} ref={words} style={{ flex: 1 }} contentContainerStyle={[side, { paddingTop: air, paddingBottom: foot.height + end }]} persistentScrollbar>
               <Animated.View style={[column, pulled]}>
-                <Animated.View entering={reduced || !way.current ? undefined : arrive}>
+                <Slide x={way.current * 28}>
                   <View {...text.props} style={{ gap: timing ? space.xs : space.md }}>
                     <Display max={timing ? 34 : 42} min={timing ? 23 : 31} lines={large ? 4 : 3}>{title}</Display>
                     <StepText text={step.d} strong={step.a === "brew"} />
                     {again && <Button label={w.skip(steps[index + 1]?.a === "milk")} kind="soft" iconAfter="next" onPress={() => go(1)} style={{ alignSelf: "flex-start", marginTop: space.md }} />}
                   </View>
-                </Animated.View>
+                </Slide>
               </Animated.View>
             </ScrollView>
           </Animated.View>
@@ -346,7 +347,7 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
               ? <IconButton icon="back" label="Back" kind="soft" haptic="press" disabled={index === 0} onPress={() => go(-1)} style={{ width: size.button, height: "auto", minHeight: size.button, ...corner(radius.button) }} />
               : <Button label="Back" kind="soft" icon="back" disabled={index === 0} onPress={() => go(-1)} />}
             {again
-              ? <Button label={w.pot(round + 1, brews)} icon={large ? undefined : "refresh"} accessibilityLabel={`Start brew ${round + 1} of ${brews}`} onPress={nextPotNow} style={{ flex: 1, minWidth: 0 }} />
+              ? <Button label={w.pot(round + 1, brews)} icon={large || room < 340 ? undefined : "refresh"} accessibilityLabel={`Start brew ${round + 1} of ${brews}`} onPress={nextPotNow} style={{ flex: 1, minWidth: 0 }} />
               : <Button label={last ? "Finish" : "Next"} kind={waiting ? "soft" : "primary"} icon={last ? "check" : undefined} iconAfter={last ? undefined : "next"} haptic={last ? "none" : "press"} onPress={last ? finish : () => go(1)} style={{ flex: 1, minWidth: 0 }} />}
           </View>
         </On>
@@ -363,10 +364,10 @@ function Top({ drink, people, index, total, pot, lang, width, onExit }: { drink:
   const under = width - size.gutter * 2 - size.touch - space.md * 2 - (Math.max(size.touch, 24 + 22 * Math.min(2, scale)) * 2 + 8) < longest * 8.4 * big;
   const words = (
     <View style={{ flexShrink: 1, flexGrow: 1, flexBasis: 0 }}>
-      <Txt type="smallStrong" maxFontSizeMultiplier={1.3}>{`${drink} for ${people}`}</Txt>
+      <Txt type="smallStrong" maxFontSizeMultiplier={1.3}>{`${drink} for\u00a0${people}`}</Txt>
       <View accessible accessibilityRole="progressbar" accessibilityLabel="Recipe progress" aria-valuemin={0} aria-valuemax={total} aria-valuenow={index + 1} aria-valuetext={`Step ${index + 1} of ${total}${pot ? `. ${pot}` : ""}`} style={{ flexDirection: "row", flexWrap: "wrap", columnGap: space.md }}>
-        <Txt type="small" color="muted" maxFontSizeMultiplier={1.3} tabular>{`${index + 1} of ${total}`}</Txt>
-        {pot && <Txt type="small" color="muted" maxFontSizeMultiplier={1.3} tabular>{pot}</Txt>}
+        <Txt type="small" maxFontSizeMultiplier={1.3} tabular>{`${index + 1} of ${total}`}</Txt>
+        {pot && <Txt type="small" maxFontSizeMultiplier={1.3} tabular>{pot}</Txt>}
       </View>
     </View>
   );

@@ -5,6 +5,7 @@ import { useEffect } from "react";
 
 import { Wordmark } from "@/brand/Wordmark";
 import { SPECIAL_XP, setupView, type Recipe, type State } from "@/core/index.ts";
+import { useLiveTimer } from "@/features/LiveTimer";
 import { openPage } from "@/lib/nav";
 import { ArtWords, HeroArt, cover, prefetchArt, shot, useArtHeight, useLook, type ArtName } from "@/look";
 import { size, space, widthOf } from "@/theme";
@@ -20,8 +21,10 @@ const FOOT = { above: 0.83, below: 0.75 };
 
 /** How the top of Home is laid out: the picture's height, how much of the page lies on its foot, and whether the name fits on the picture above the cup. */
 export function useTopOfHome(name: ArtName): { height: number; over: number; above: boolean } {
-  const look = useLook(), { width } = useWindowDimensions();
-  const large = useTextScale() >= 1.3, height = useArtHeight(large ? 400 : look.words === "above" ? 534 : 560);
+  const look = useLook(), { width, height: glass } = useWindowDimensions();
+  // On a small phone the picture gives way to a running timer, which would otherwise be under the tab bar.
+  const timer = !!useLiveTimer() && glass < 740;
+  const large = useTextScale() >= 1.3 || timer, height = useArtHeight(large ? 400 : look.words === "above" ? 534 : 560);
   const s = shot(look.id, name), at = cover(width, height, s);
   // The page begins just under the cup, whatever part of the picture this screen shows.
   const foot = at.top + at.height * FOOT[look.words];

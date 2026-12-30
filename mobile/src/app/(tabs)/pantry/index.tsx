@@ -1,70 +1,70 @@
-import Constants from "expo-constants";
-import { useState } from "react";
+import { useEffect, useRef } from "react";
+import { AccessibilityInfo, Platform, View } from "react-native";
 
-import { INGREDIENTS, TOOLS, TUNE, resetSettings, setPantry, setTune, type IngredientId, type ToolId, type TuneKey } from "@/core/index.ts";
-import { Equipment } from "@/features/pantry/Equipment";
-import { FontLicences } from "@/features/pantry/FontLicences";
-import { TimerAlerts } from "@/features/pantry/TimerAlerts";
-import { confirm } from "@/features/pantry/confirm";
+import { GRINDER_STATUS_LBL, MOKA, setPantry } from "@/core/index.ts";
+import { GRINDER_SHORT } from "@/features/pantry/Equipment";
+import { TabPage } from "@/features/pantry/TabPage";
+import { useTrouble } from "@/features/pantry/TimerAlerts";
+import { SHELF, canMake, info } from "@/features/pantry/shelf.ts";
+import { useLook } from "@/look";
 import { openPage } from "@/lib/nav";
-import { act, getState, useAppState } from "@/store/store";
+import { act, useAppState } from "@/store/store";
 import { space } from "@/theme";
-import { Group, Row, Screen, Stepper, iconName, toast } from "@/ui";
-import { TabTitle } from "@/ui/TabTitle";
-
-/** Steps small enough to match a measured pot. Holding the button covers the distance. */
-const TUNING: { key: TuneKey; step: number; unit: string; title: string; note: string }[] = [
-  { key: "mokaWater", step: 5, unit: " ml", title: TUNE.mokaWater.label, note: "Up to just below the valve" },
-  { key: "mokaCoffee", step: 1, unit: " g", title: TUNE.mokaCoffee.label, note: "Filled level" },
-  { key: "yieldPct", step: 1, unit: "%", title: TUNE.yieldPct.label, note: "How much of the water comes out as coffee, usually 80 to 90%" },
-];
-
-function askReset() {
-  const halfway = getState().step > 0;
-  confirm({
-    title: "Reset settings?",
-    text: `Pantry, equipment and drink settings go back to how they started. Your drinks, ratings, lessons and badges are kept.${halfway ? " The recipe you left halfway starts again from step 1." : ""}`,
-    yes: "Reset settings",
-    onYes: () => { act(resetSettings); toast("Settings reset", { icon: "check" }); },
-  });
-}
+import { Button, Group, Notice, Row, Txt, iconName } from "@/ui";
 
 export default function Pantry() {
   const S = useAppState();
-  const [licences, setLicences] = useState(false);
+  const [trouble] = useTrouble();
+  // Where a list has light instead of photographs, an icon in the only rows without a switch would be the odd one out.
+  const icons = useLook().rows === "photo";
+  const equipment = () => openPage("/equipment");
   return (
-    <Screen header={<TabTitle>Pantry</TabTitle>} contentStyle={{ gap: space.xl }}>
-      {/* First, because this is what changes from day to day. */}
-      <Group title="What's in the kitchen">
-        {(Object.keys(INGREDIENTS) as IngredientId[]).map((id) => {
-          const [icon, title, note] = INGREDIENTS[id];
-          return <Row key={id} icon={iconName(icon)} title={title} note={note || undefined} on={S.inv[id]} onToggle={(on) => act((s) => setPantry(s, id, on))} />;
-        })}
+    <TabPage title="Pantry" art="pantry" words={<Live {...canMake(S)} />}>
+      {trouble === "off" && (
+        <Notice kind="warn" title="Timer alerts are off" text="A timer can't ring while your phone is locked.">
+          <Button kind="soft" label="Open Settings" onPress={() => openPage("/settings")} />
+        </Notice>
+      )}
+      {SHELF.map((g) => (
+        <View key={g.title} style={{ gap: space.md }}>
+          {/* Over the list, because in Ember the dark of a first row that is off reaches up a little. */}
+          <View style={{ zIndex: 1 }}>
+            <Txt type="title" heading>{g.title}</Txt>
+            {g.note && <Txt type="small" color="muted">{g.note}</Txt>}
+          </View>
+          <Group>
+            {g.ids.map((id) => {
+              const [icon, title, note] = info(id);
+              return <Row key={id} thing={id} icon={iconName(icon)} title={title} note={note || undefined} on={S.inv[id]} onToggle={(on) => act((s) => setPantry(s, id, on))} />;
+            })}
+          </Group>
+        </View>
+      ))}
+      <Group title="Equipment">
+        <Row icon={icons ? "moka" : undefined} title="Moka pot" value={`${S.mokaSize} cup, ${MOKA[S.mokaSize][0]} ml`} onPress={equipment} />
+        <Row icon={icons ? (S.grinderType === "manual" ? "crank" : "grinder") : undefined} title="Grinder" value={S.grinderType === "none" || S.grinder === "ok" ? GRINDER_SHORT[S.grinderType] : GRINDER_STATUS_LBL[S.grinder]} onPress={equipment} />
+        <Row icon={icons ? "pitcher" : undefined} title="Milk pitcher" value={`${S.pitcher} ml`} onPress={equipment} />
       </Group>
-      <Equipment />
-      <Group title="Tools">
-        {(Object.keys(TOOLS) as ToolId[]).map((id) => {
-          const [icon, title, note] = TOOLS[id];
-          return <Row key={id} icon={iconName(icon)} title={title} note={note || undefined} on={S.inv[id]} onToggle={(on) => act((s) => setPantry(s, id, on))} />;
-        })}
+      <Group>
+        <Row title="Settings" note="Look, timers, your progress" onPress={() => openPage("/settings")} />
       </Group>
-      <Group title="Fine tune your moka pot" note="Optional. Picking a pot size fills these in. If yours is different, measure once and adjust.">
-        {TUNING.map(({ key, step, unit, title, note }) => (
-          <Row
-            key={key} title={title} note={note}
-            trailing={<Stepper label={title} value={S[key]} min={TUNE[key].min} max={TUNE[key].max} step={step} format={(v) => `${v}${unit}`} onChange={(v) => act((s) => setTune(s, key, v))} />}
-          />
-        ))}
-      </Group>
-      <TimerAlerts />
-      <Group title="App and progress">
-        <Row icon="copy" title="Move your progress" note="To or from another phone, or the web app" onPress={() => openPage("/transfer")} />
-        <Row icon="moka" title="Set up equipment again" note="The three questions from the start. Nothing is lost" onPress={() => openPage("/welcome")} />
-        <Row icon="refresh" title="Reset settings" note="Your progress and ratings are kept" onPress={askReset} />
-        <Row icon="book" title="Font licences" onPress={() => setLicences(true)} />
-        <Row icon="cup" title="Version" value={Constants.expoConfig?.version ?? "Unknown"} />
-      </Group>
-      <FontLicences open={licences} onClose={() => setLicences(false)} />
-    </Screen>
+    </TabPage>
+  );
+}
+
+/** Changes under your finger as you flip a switch, so it is also said. iPhone has no live regions: there it waits for the switch to be read first. */
+function Live({ count, hint }: { count: string; hint: string | null }) {
+  const said = hint ? `${count}. ${hint}` : count, last = useRef(said);
+  useEffect(() => {
+    if (last.current === said) return;
+    last.current = said;
+    if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibilityWithOptions(said, { queue: true });
+  }, [said]);
+  return (
+    <View accessible accessibilityLiveRegion="polite" aria-live="polite" accessibilityLabel={said}>
+      <Txt type="step">{count}</Txt>
+      {/* The line stays when it is empty, so the list never moves while you use it. */}
+      <Txt>{hint ?? " "}</Txt>
+    </View>
   );
 }

@@ -6,14 +6,15 @@ import Animated, { useAnimatedStyle, useSharedValue, withDelay, withRepeat, with
 import { buildSteps, recipeById, type DrinkId } from "@/core/index.ts";
 import { alertWords, spoken, timerWords } from "@/features/cook/words";
 import { useTimerProgress } from "@/features/cook/useTimerProgress";
-import { useAccess, useStill } from "@/lib/access";
+import { useStill } from "@/lib/access";
 import { moveOnce } from "@/lib/nav";
+import { Paint } from "@/look";
 import { openDrink } from "@/store/places";
 import { act, useAppState } from "@/store/store";
-import { corner, ease, motion, radius, size, space, usePalette } from "@/theme";
+import { corner, ease, motion, radius, size, space, type, usePalette } from "@/theme";
 import { mmss, type RunningTimer } from "@/timer/clock";
 import { showsTimer, useFreshTimer, useTimer } from "@/timer/TimerProvider";
-import { Icon, InTabs, Press, Txt, useTextScale } from "@/ui";
+import { Bar, Icon, InTabs, Press, Txt, useTextScale } from "@/ui";
 
 /** iPhones from iOS 26 have a place above the tab bar for something that is going on: TimerAccessory. Elsewhere the timer is in the screen. */
 export const TIMER_IN_BAR = Platform.OS === "ios" && !Platform.isPad && parseInt(String(Platform.Version), 10) >= 26;
@@ -33,7 +34,7 @@ export function useLiveTimer(): RunningTimer | null {
 
 /**
  * The running timer, for the top of every screen that is not a recipe step: put it first and it takes care of itself.
- * It draws nothing when there is no timer. Its line fills as the time goes, and it turns espresso when the time is up.
+ * It draws nothing when there is no timer. Its line fills as the time goes, and it turns into the look's own strong colour when the time is up.
  */
 export function LiveTimer() {
   const timer = useLiveTimer();
@@ -41,11 +42,9 @@ export function LiveTimer() {
 }
 
 function Pot({ timer }: { timer: RunningTimer }) {
-  const p = usePalette();
   const large = useTextScale() >= 1.5;
   const { left, done, ringing } = useTimer();
   const S = useAppState();
-  const { contrast } = useAccess();
   const w = timerWords(S.lang);
   const { name } = recipeById(timer.drink as DrinkId);
   const step = useMemo(() => buildSteps(S, recipeById(timer.drink as DrinkId))[timer.step]?.t, [S, timer.drink, timer.step]);
@@ -58,35 +57,32 @@ function Pot({ timer }: { timer: RunningTimer }) {
   useFocusEffect(useCallback(() => showsTimer(row), []));
 
   const gone = useTimerProgress(timer);
-  const fill = useAnimatedStyle(() => ({ transform: [{ translateX: `${(gone.value - 1) * 100}%` }] }));
-  const time = <Txt type="title" color={text} heading={false} tabular>{mmss(left)}</Txt>;
+  const time = <Txt type="title" color={text} heading={false} tabular style={TIME}>{mmss(left)}</Txt>;
   return (
     <Press
-      ref={row} haptic="none" onPress={() => openPot(timer)}
+      ref={row} haptic="none" feedback={done ? "button" : "row"} onPress={() => openPot(timer)}
       accessibilityLabel={done ? `${title}. ${note}` : [title, `${spoken(left, S.lang)} ${w.left}`, note].filter(Boolean).join(", ")} accessibilityHint="Opens that step"
-      style={{ ...corner(radius.group), overflow: "hidden", minHeight: size.button + space.sm, justifyContent: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, backgroundColor: p.surface, ...(contrast && { borderWidth: 1, borderColor: p.muted }) }}
+      style={{ minHeight: size.row, justifyContent: "center", gap: space.sm, paddingVertical: space.md, ...(done && { ...corner(radius.group), overflow: "hidden", paddingHorizontal: space.xl, paddingVertical: space.lg }) }}
     >
       {done && <Up glow={ringing} />}
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-        {!large && <Icon name="clock" color={text} />}
         <View style={{ flex: 1, gap: space.hair }}>
-          <Txt type={done ? "section" : "strong"} heading={false} color={text}>{title}</Txt>
+          <Txt type={done ? "section" : "row"} heading={false} color={text}>{title}</Txt>
           {!!note && <Txt type="small" color={quiet}>{note}</Txt>}
           {large && !done && time}
         </View>
         {!large && !done && time}
         <Icon name="next" size={20} color={quiet} />
       </View>
-      {!done && (
-        <View style={{ height: 4, borderRadius: radius.bar / 2, overflow: "hidden", backgroundColor: p.soft }}>
-          <Animated.View style={[{ flex: 1, borderRadius: radius.bar / 2, backgroundColor: p.primary }, fill]} />
-        </View>
-      )}
+      {!done && <Bar progress={gone} />}
     </Press>
   );
 }
 
-/** Time is up: espresso runs across, and glows for as long as the phone rings. Seen from the other side of the kitchen. */
+/** Between a heading and the timer of a step: it can be read in passing. */
+const TIME = { fontSize: type.hero.fontSize * 0.8, lineHeight: type.hero.lineHeight * 0.8 };
+
+/** Time is up: the colour of what to press runs across, and glows for as long as the phone rings. Seen from the other side of the kitchen. */
 function Up({ glow }: { glow: boolean }) {
   const p = usePalette();
   const still = useStill();
@@ -101,7 +97,7 @@ function Up({ glow }: { glow: boolean }) {
   const lit = useAnimatedStyle(() => ({ opacity: light.value }));
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: "hidden" }]}>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: p.primary }, across]} />
+      <Animated.View style={[StyleSheet.absoluteFill, across]}><Paint radius={radius.group} /></Animated.View>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: p.onPrimary }, lit]} />
     </View>
   );

@@ -7,12 +7,11 @@ import { Drinks } from "@/features/learn/Drinks";
 import { Intro } from "@/features/learn/Intro";
 import { NextMove } from "@/features/learn/NextMove";
 import { Topics } from "@/features/learn/Topics";
-import { XpPlate } from "@/features/learn/XpPlate";
+import { XpBlock } from "@/features/learn/XpBlock";
 import { summary } from "@/features/learn/words.ts";
+import { TabPage } from "@/features/pantry/TabPage";
 import { act, getState, useAppState } from "@/store/store";
-import { space } from "@/theme";
-import { Screen } from "@/ui";
-import { TabNote, TabTitle } from "@/ui/TabTitle";
+import { Txt } from "@/ui";
 
 export default function Learn() {
   const S = useAppState();
@@ -24,21 +23,20 @@ export default function Learn() {
   }, []));
 
   const s = stats(S), todo = unrated(S), move = nextMove(S);
-  // A single drink waiting is already the button above, so it stays in the recent list.
+  // A single drink waiting is already the next move, so it stays in the recent list.
   const waiting = todo.length > 1 ? todo.slice(0, 10) : [];
   const recent = S.log.slice(-5).reverse().filter((x) => !waiting.includes(x));
   return (
-    <Screen header={<TabTitle>Learn</TabTitle>} contentStyle={{ gap: space.xl }}>
-      <TabNote>{summary(s)}</TabNote>
-      <XpPlate s={s} />
+    <TabPage title="Learn" art="learn" words={<Txt type="step">{summary(s)}</Txt>}>
+      <XpBlock s={s} />
       <NextMove move={move} />
       {!S.seenLearn && <Intro />}
       {waiting.length > 0 && (
         <Drinks title="Waiting for your rating" note={todo.length > waiting.length ? `${todo.length} drinks. These are the newest ${waiting.length}.` : undefined} entries={waiting} />
       )}
       <Topics S={S} />
-      <Badges got={earned(S, Date.now(), s)} fresh={fresh} />
       {recent.length > 0 && <Drinks title="Recent drinks" entries={recent} />}
-    </Screen>
+      <Badges got={earned(S, Date.now(), s)} fresh={fresh} />
+    </TabPage>
   );
 }

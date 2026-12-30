@@ -18,7 +18,12 @@ type Item = { r: Recipe; status: Status };
 const said = ({ r, status }: Item): string => `${r.name}. ${SHELF_LINE[r.id]}. ${statusText(status)}`;
 
 /** Air above the tallest cup of a kind, in Studio's cut-outs of 120 by 160. The big words above may stand in it. */
-const AIR: Record<Kind, number> = { hot: 28, cold: 28, frappes: 10 };
+const AIR: Record<Kind, number> = { hot: 34, cold: 34, frappes: 12 };
+
+/** More than the cup is wide, for the longer names: "Whipped Coffee", "Cookies & Creme". */
+const ROOM: Record<Kind, number> = { hot: 0, cold: space.md, frappes: space.lg };
+/** Under the word Frappes there is no need to say it again. The whole name is said, and stands on the recipe. */
+const short = (r: Recipe): string => r.name.replace(/ Frappe$/, "");
 
 /** The drinks of one kind, side by side, to swipe through. With large text they are a list, so the words get the width. */
 export function Drinks({ S, kind }: { S: State; kind: Kind }) {
@@ -59,13 +64,13 @@ export function Drinks({ S, kind }: { S: State; kind: Kind }) {
 
   const arch = look.shelf === "arch";
   // A tablet has the room, so its cups are larger. Five fit a phone's width and a half: the next one always shows at the edge.
-  const cup = (arch ? 112 : 120) * (window.width > 500 ? 1.25 : 1), cell = arch ? cup : cup + space.hair;
+  const cup = (arch ? 112 : 120) * (window.width > 500 ? 1.25 : 1), cell = cup + (arch ? ROOM[kind] : Math.max(space.hair, ROOM[kind]));
   // The strip runs to both edges of the glass, and its first cup stands in line with the words.
   const reach = Math.min(0, (size.maxWidth - window.width) / 2);
   return (
     <ScrollView
       ref={strip} horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast" snapToInterval={arch ? cell + space.md : cell} snapToAlignment="start"
-      style={{ marginHorizontal: reach, marginTop: arch ? space.xs : -AIR[kind] }} contentContainerStyle={{ paddingHorizontal: size.gutter - reach }}
+      style={{ flexGrow: 0, marginHorizontal: reach, marginTop: arch ? space.xs : -AIR[kind] }} contentContainerStyle={{ paddingHorizontal: size.gutter - reach }}
     >
       <Animated.View key={kind} entering={enter} style={{ flexDirection: "row", alignItems: arch ? "flex-end" : "flex-start", gap: arch ? space.md : 0 }}>
         {items.map((x) => (
@@ -76,7 +81,7 @@ export function Drinks({ S, kind }: { S: State; kind: Kind }) {
             {(picture) => arch ? (
               <>
                 <View style={{ paddingBottom: space.sm }}>
-                  <Txt type="strong">{x.r.name}</Txt>
+                  <Txt type="strong">{short(x.r)}</Txt>
                   <Words status={x.status} />
                 </View>
                 {picture}
@@ -87,7 +92,7 @@ export function Drinks({ S, kind }: { S: State; kind: Kind }) {
                 {picture}
                 <Light mark={x.status.mark} wide={cup} />
                 <View style={{ paddingTop: space.xs, paddingHorizontal: space.hair }}>
-                  <Txt type="strong" align="center">{x.r.name}</Txt>
+                  <Txt type="strong" align="center">{short(x.r)}</Txt>
                   <Words status={x.status} center />
                 </View>
               </>
@@ -108,12 +113,12 @@ function Words({ status, center }: { status: Status; center?: boolean }) {
     </View>
   );
 }
-const One = () => <View style={{ width: 16, overflow: "hidden" }}><StarRow value={1} size={16} spoken={false} /></View>;
+const One = () => <View style={{ width: 16, overflow: "hidden" }}><View style={{ width: 120 }}><StarRow value={1} size={16} spoken={false} /></View></View>;
 
 /** A line of light at the foot of a cup you have made, bright when someone gave it five stars. The words next to it say the same. */
 function Light({ mark, wide }: { mark: Status["mark"]; wide: number }) {
   const p = usePalette(), arch = useLook().shelf === "arch";
   const colour = mark === "five" ? p.barHigh : p.accent;
   const paint = mark === "new" ? undefined : `linear-gradient(to right, ${clear(colour)}, ${colour} ${arch ? 12 : 30}%, ${colour} ${arch ? 88 : 70}%, ${clear(colour)})`;
-  return <View aria-hidden pointerEvents="none" style={{ alignSelf: "center", width: arch ? wide : wide * 0.72, height: 3, marginTop: arch ? space.xs : 0, backgroundImage: paint }} />;
+  return <View aria-hidden pointerEvents="none" style={{ alignSelf: arch ? "flex-start" : "center", width: arch ? wide : wide * 0.72, height: 3, marginTop: arch ? space.xs : -space.md, backgroundImage: paint }} />;
 }

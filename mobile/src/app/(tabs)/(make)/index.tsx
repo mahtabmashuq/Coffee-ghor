@@ -10,13 +10,13 @@ import { Usual, Waiting, partWay } from "@/features/make/Waiting";
 import { streakWords } from "@/features/make/words";
 import { ShelfArt, useLook } from "@/look";
 import { useAppState } from "@/store/store";
-import { size, space, usePalette } from "@/theme";
+import { clear, size, space, usePalette } from "@/theme";
 import { On, Screen, Words, useScreenInsets } from "@/ui";
 import type { ScreenScroll } from "@/ui/Screen";
 
 const KINDS = [{ value: "hot", label: "Hot" }, { value: "cold", label: "Cold" }, { value: "frappes", label: "Frappes" }] as const;
 /** The dark shelf goes from the page's cream to near black in this many points, starting under the big words. */
-const SHELF = 330, START = 26;
+const SHELF = 330, START = 26, FADE = 130;
 
 export default function Make() {
   const S = useAppState();
@@ -24,6 +24,8 @@ export default function Make() {
   const p = usePalette(), look = useLook(), dark = look.shelf === "standing";
   const [kind, setKind] = useState<Kind>("hot");
   const today = special(S, now);
+  // Large text puts the kinds on two lines. The shelf waits for the last of them, so no word stands on the dark.
+  const [words, setWords] = useState<number>(size.touch), start = START + Math.max(0, words - size.touch);
   const { over } = useTopOfHome(`home-${today?.r.id ?? "moka"}`);
   // What <Screen> leaves under the page. The shelf has to be dark down there too, and past it when an iPhone lets the page bounce.
   const end = useScreenInsets().bottom + space.xl, past = Platform.OS === "web" ? end : end + 400;
@@ -47,9 +49,12 @@ export default function Make() {
         <Waiting S={S} now={now} />
       </View>
       <View style={{ flexGrow: 1, paddingTop: space.xs }}>
-        {dark && <View pointerEvents="none" style={{ position: "absolute", left: -2000, right: -2000, top: START + SHELF - 1, bottom: -past, backgroundColor: p.primaryLow }} />}
-        <ShelfArt style={{ top: START, height: SHELF, bottom: undefined }} />
-        <View style={{ paddingHorizontal: size.gutter }}><Words label="Kind of drink" options={KINDS} value={kind} onChange={setKind} /></View>
+        {dark && <View pointerEvents="none" style={{ position: "absolute", left: -2000, right: -2000, top: start + SHELF - 1, bottom: -past, backgroundColor: p.primaryLow }} />}
+        <ShelfArt style={{ top: start, height: SHELF, bottom: undefined }} />
+        {/* Its grain dies away into the plain dark below, instead of ending at a line. */}
+        {dark && <View pointerEvents="none" style={{ position: "absolute", left: -2000, right: -2000, top: start + SHELF - FADE, height: FADE, backgroundImage: `linear-gradient(to bottom, ${clear(p.primaryLow)}, ${p.primaryLow})` }} />}
+        {/* Above the shelf: the air over its cups reaches up here, and would take the touch. */}
+        <View pointerEvents="box-none" onLayout={(e) => setWords(e.nativeEvent.layout.height)} style={{ paddingHorizontal: size.gutter, zIndex: 1 }}><Words label="Kind of drink" options={KINDS} value={kind} onChange={setKind} /></View>
         <On ground={dark ? "art" : "page"}>
           <Drinks S={S} kind={kind} />
           <View style={{ paddingHorizontal: size.gutter, paddingTop: space.lg }}><Usual S={S} now={now} /></View>

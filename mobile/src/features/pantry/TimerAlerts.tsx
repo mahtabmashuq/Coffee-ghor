@@ -51,8 +51,8 @@ export function TimerAlerts() {
   return (
     <Group title="Timers">
       {trouble === "off"
-        ? <Row icon="clock" title="Turn on timer alerts" note="Alerts or their sound are off for Coffee Ghor, so a timer can't ring while the phone is locked. This opens the settings." onPress={() => { void openAlertSettings(); }} />
-        : <Row icon="clock" title="Let timers ring on time" note="Android may hold a timer back to save battery. Allow alarms and it rings when the time is up." onPress={() => { void allowExact(); }} />}
+        ? <Row title="Turn on timer alerts" note="Alerts or their sound are off for Coffee Ghor, so a timer can't ring while the phone is locked. This opens the settings." onPress={() => { void openAlertSettings(); }} />
+        : <Row title="Let timers ring on time" note="Android may hold a timer back to save battery. Allow alarms and it rings when the time is up." onPress={() => { void allowExact(); }} />}
     </Group>
   );
 }

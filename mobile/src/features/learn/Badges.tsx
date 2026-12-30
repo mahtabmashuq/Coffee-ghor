@@ -1,42 +1,76 @@
 import { useState } from "react";
 import { View } from "react-native";
 
-import { Badge } from "@/brand/Badge";
 import { BADGES, type BadgeId } from "@/core/index.ts";
 import { space } from "@/theme";
-import { Group, GroupItem, Icon, Txt, useTextScale } from "@/ui";
+import { Group, Hairline, Txt, useTextScale } from "@/ui";
+import { useLook } from "@/look";
+import { BadgeArt } from "./BadgeArt";
 
-/** `fresh`: earned since Learn was last opened. */
+type Info = (typeof BADGES)[number];
+
+/** What you have, large, then what is still to earn. `fresh`: earned since Learn was last opened. */
 export function Badges({ got, fresh }: { got: BadgeId[]; fresh: BadgeId[] }) {
+  const mine = BADGES.filter((b) => got.includes(b.id)), rest = BADGES.filter((b) => !got.includes(b.id));
+  // The newest first: that is what you came to see.
+  mine.sort((a, b) => +fresh.includes(b.id) - +fresh.includes(a.id));
+  return (
+    <View style={{ gap: space.xl }}>
+      <Group title="Badges" note={!mine.length ? "None yet. Here is what you can earn." : rest.length ? `${mine.length} of ${BADGES.length} earned` : `All ${BADGES.length} earned`}>
+        {mine.length > 0 && <Earned badges={mine} fresh={fresh} />}
+      </Group>
+      {rest.length > 0 && (
+        <View style={{ gap: space.sm }}>
+          {mine.length > 0 && <Txt type="section" heading>Still to earn</Txt>}
+          <ToEarn badges={rest} />
+        </View>
+      )}
+    </View>
+  );
+}
+
+function Earned({ badges, fresh }: { badges: Info[]; fresh: BadgeId[] }) {
   const scale = useTextScale();
   const [width, setWidth] = useState(0);
-  const columns = Math.min(4, Math.max(1, Math.floor((width + space.md) / (92 * scale + space.md))));
-  const cell = Math.floor((width - space.md * (columns - 1)) / columns);
-  const names = BADGES.filter((b) => fresh.includes(b.id)).map((b) => b.name);
+  const columns = Math.min(5, Math.max(1, Math.floor((width + space.md) / (96 * scale + space.md))));
+  const cell = Math.floor((width - space.md * (columns - 1)) / columns), beside = columns === 1;
   return (
-    <Group title="Badges" note={`${got.length} of ${BADGES.length} earned.${names.length ? ` New: ${names.join(", ")}.` : ""}`}>
-      <GroupItem>
-        <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ flexDirection: "row", flexWrap: "wrap", columnGap: space.md, rowGap: space.xl }}>
-          {width > 0 && BADGES.map((b) => {
-            const has = got.includes(b.id), status = fresh.includes(b.id) ? "New" : has ? "Earned" : "Not yet";
-            // One column, at the largest text: the picture goes beside the words.
-            const beside = columns === 1;
-            return (
-              <View key={b.id} accessible accessibilityLabel={`${b.name}. ${b.desc}. ${status}`} style={{ width: cell, flexDirection: beside ? "row" : "column", alignItems: "center", gap: beside ? space.lg : space.xs }}>
-                <Badge id={b.id} earned={has} size={72} />
-                <View style={beside ? { flex: 1 } : { alignItems: "center" }}>
-                  <Txt type="smallStrong" align={beside ? "left" : "center"}>{b.name}</Txt>
-                  <Txt type="small" color="muted" align={beside ? "left" : "center"}>{b.desc}</Txt>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: space.hair, paddingTop: space.hair }}>
-                    {has && <Icon name="check" size={16} color={status === "New" ? "primary" : "ok"} />}
-                    <Txt type="smallStrong" color={status === "New" ? "primary" : has ? "ok" : "muted"}>{status}</Txt>
-                  </View>
-                </View>
-              </View>
-            );
-          })}
+    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ flexDirection: "row", flexWrap: "wrap", columnGap: space.md, rowGap: space.xl, paddingTop: space.sm }}>
+      {width > 0 && badges.map((b) => {
+        const isNew = fresh.includes(b.id);
+        return (
+          <View key={b.id} accessible accessibilityLabel={`${b.name}. ${b.desc}. ${isNew ? "New" : "Earned"}`} style={{ width: cell, flexDirection: beside ? "row" : "column", alignItems: beside ? "center" : "stretch", gap: beside ? space.lg : space.sm }}>
+            <BadgeArt id={b.id} earned size={beside ? Math.min(112, cell * 0.4) : cell} />
+            <View style={{ flex: beside ? 1 : undefined }}>
+              {isNew && <Txt type="smallStrong" color="accent">New</Txt>}
+              <Txt type="strong">{b.name}</Txt>
+              <Txt type="small" color="muted">{b.desc}</Txt>
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+function ToEarn({ badges }: { badges: Info[] }) {
+  const large = useTextScale() >= 1.5, look = useLook();
+  const [width, setWidth] = useState(0);
+  const two = width >= 560 && !large;
+  return (
+    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ flexDirection: two ? "row" : "column", flexWrap: two ? "wrap" : "nowrap", columnGap: space.xl }}>
+      {badges.map((b, i) => (
+        <View key={b.id} style={two ? { width: (width - space.xl) / 2 } : undefined}>
+          {i >= (two ? 2 : 1) && look.rows === "photo" && <Hairline />}
+          <View accessible accessibilityLabel={`${b.name}. ${b.desc}. Not yet`} style={{ flexDirection: "row", alignItems: "center", gap: space.lg, paddingVertical: space.sm }}>
+            {!large && <BadgeArt id={b.id} earned={false} size={look.shelf === "arch" ? 56 : 64} />}
+            <View style={{ flex: 1, gap: space.hair }}>
+              <Txt type="row">{b.name}</Txt>
+              <Txt type="small" color="muted">{b.desc}</Txt>
+            </View>
+          </View>
         </View>
-      </GroupItem>
-    </Group>
+      ))}
+    </View>
   );
 }

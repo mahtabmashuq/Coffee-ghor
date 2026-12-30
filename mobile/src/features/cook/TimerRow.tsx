@@ -33,7 +33,7 @@ export function TimerRow({ left, done, place, lang, width, potOff, onOpen, onSto
         <Icon name="clock" size={20} color={text} />
         <View style={{ flex: 1 }}>
           <Txt type="strong" color={text} tabular maxFontSizeMultiplier={1.5}>{done ? w.up : `${formatTimer(left)} ${w.left}`}</Txt>
-          <Txt type="small" color={done ? "onPrimary" : "muted"} numberOfLines={2} maxFontSizeMultiplier={1.5}>{place}</Txt>
+          <Txt type="small" color={done ? "onPrimary" : "muted"} maxFontSizeMultiplier={1.5}>{place}</Txt>
         </View>
       </Press>
       {potOff

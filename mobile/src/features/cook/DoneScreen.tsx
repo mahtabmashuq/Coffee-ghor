@@ -1,27 +1,28 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
-import { BackHandler, useWindowDimensions, View, type ScrollView } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { BackHandler, useWindowDimensions, View } from "react-native";
 
 import { entryXP, goView, makeAgain, plural, recipeById, selectDrink, stats, type LogEntry } from "@/core/index.ts";
-import { Pour } from "@/drinks";
-import { drinkOf } from "@/drinks/vessel";
 import { RatingBlock, RatingButtons } from "@/features/rating/RatingBlock";
-import { rimOf } from "@/features/rating/rim";
 import { useRating } from "@/features/rating/useRating";
+import { useStill } from "@/lib/access";
 import { feel } from "@/lib/feel";
 import { act, useAppState } from "@/store/store";
 import { size, space } from "@/theme";
-import { Button, ButtonRow, Header, Screen, Txt, useScreenInsets } from "@/ui";
+import { Button, ButtonRow, Display, Screen, Txt, useScreenInsets } from "@/ui";
+import type { ScreenScroll } from "@/ui/Screen";
+import { Earned, EarnedLines } from "./Earned";
+import { FinishArt, useFinish } from "./FinishArt";
 import { winFor } from "./win";
-import { XpPlate } from "./XpPlate";
 
-/** The finish: the drink, what it earned, then each person's rating. */
+/** The finish: the drink from above, what it earned, then each person's rating. */
 export function DoneScreen({ entry }: { entry: LogEntry }) {
   const S = useAppState();
-  const inset = useScreenInsets();
+  const inset = useScreenInsets(), still = useStill();
   const { width, height } = useWindowDimensions();
   const recipe = recipeById(entry.d);
-  const rating = useRating(entry);
+  const { inside, height: picture } = useFinish(recipe);
+  const rating = useRating(entry, { shown: true });
   const { saved, done, cur } = rating.draft;
 
   const [win] = useState(() => winFor(entry.t));
@@ -32,26 +33,31 @@ export function DoneScreen({ entry }: { entry: LogEntry }) {
     gained: win.reward.gained + rated, from: win.reward.a, up: win.reward.up, badges: win.reward.badges,
     lines: rated > 0 ? [...win.lines, { text: "Rated it", xp: rated }] : win.lines,
   };
+  // With the cup, not with the button: the light comes up on it now.
+  useEffect(() => { if (win) feel.success(); }, [win]);
 
-  const rim = rimOf(S, entry.d);
-  const vessel = drinkOf(recipe).kind;
-  const first = !!win?.lines.some((l) => l.xp === 30);
-  const shelf = rim === "five" ? `Someone gave it five stars, so its ${vessel} has a gold rim on your shelf.`
-    : first ? `Your first one. Its ${vessel} now has a brown rim on your shelf.` : null;
-
-  // The chips, the next person and the advice all appear where the stars are: bring that into view.
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const ask = useRef(0);
-  const turn = `${saved} ${done.length} ${cur.rating > 0 && cur.rating < 5}`, seen = useRef(turn);
+  // The chips, the next person and the advice all appear where the stars are. Bring that into view, and move no further than it takes.
+  const scroll = useRef<ScreenScroll>(null);
+  const ask = useRef({ y: 0, h: 0 }), foot = useRef(0), from = useRef(0);
+  const turn = `${saved} ${done.length} ${cur.rating > 0 && cur.rating < 5}`, seen = useRef(turn), waiting = useRef(false);
+  const show = () => {
+    if (!waiting.current) return;
+    waiting.current = false;
+    const { y, h } = ask.current, top = Math.max(0, picture + y - inset.top);
+    const bottom = picture + y + h + space.xl - (height - foot.current - Math.max(inset.bottom, space.lg) - space.lg);
+    const to = saved ? top : Math.min(top, Math.max(from.current, bottom));
+    if (Math.abs(to - from.current) > 2) scroll.current?.scrollTo({ y: to, animated: !still });
+  };
+  const latest = useRef(show);
+  useEffect(() => { latest.current = show; });
   useEffect(() => {
     if (seen.current === turn) return;
     seen.current = turn;
-    // A frame later the new, longer content has its height.
-    // "Pass the phone" shows at the top, so the question it is about stays below it.
-    const air = done.length && !saved ? 72 : space.lg;
-    const id = requestAnimationFrame(() => scroll.current?.scrollTo({ y: Math.max(0, ask.current - inset.top - air), animated: true }));
-    return () => cancelAnimationFrame(id);
-  }, [turn, inset.top, done.length, saved]);
+    waiting.current = true;
+    // As soon as the new height is known. When it has not changed, nobody says so.
+    const id = setTimeout(() => latest.current(), 160);
+    return () => clearTimeout(id);
+  }, [turn]);
 
   const home = useCallback(() => {
     act((s) => (s.view === "done" ? goView(s, "pick") : s));
@@ -67,35 +73,35 @@ export function DoneScreen({ entry }: { entry: LogEntry }) {
     router.dismissTo({ pathname: "/drink/[id]", params: { id: entry.d } });
   };
 
-  const kitchen = { width, height: Math.round(inset.top + Math.min(320, Math.max(170, height * 0.25))), counterHeight: 30, topInset: inset.top };
+  const room = Math.min(width - inset.left - inset.right, size.maxWidth) - size.gutter * 2;
   return (
     <Screen
-      scrollRef={scroll}
-      hero={(
-        <View>
-          <Pour recipe={recipe} rim={rim} poured={!!win} onDone={win ? feel.success : undefined} {...kitchen} />
-          <View style={{ position: "absolute", left: size.gutter, right: size.gutter, top: inset.top }}>
-            <View style={{ width: "100%", maxWidth: size.maxWidth - size.gutter * 2, alignSelf: "center" }}><Header onBack={home} backIcon="x" backLabel="Close" /></View>
-          </View>
+      scrollRef={scroll} onScroll={(e) => { from.current = e.nativeEvent.contentOffset.y; }}
+      hero={<FinishArt recipe={recipe} people={entry.n} fresh={!!win} onClose={home} />}
+      footer={(
+        <View onLayout={(e) => { foot.current = e.nativeEvent.layout.height; }}>
+          {saved ? (
+            <ButtonRow>
+              <Button label="Make it again" kind="soft" onPress={again} style={{ flexGrow: 1 }} />
+              <Button label="Done" onPress={() => { if (!rating.justMoved()) home(); }} style={{ flexGrow: 1 }} />
+            </ButtonRow>
+          ) : <RatingButtons rating={rating} later={home} />}
         </View>
       )}
-      footer={saved ? (
-        <ButtonRow>
-          <Button label="Make it again" kind="soft" icon="refresh" onPress={again} style={{ flexGrow: 1 }} />
-          <Button label="Done" onPress={() => { if (!rating.justMoved()) home(); }} style={{ flex: 3 }} />
-        </ButtonRow>
-      ) : <RatingButtons rating={rating} later={home} />}
     >
-      <View style={{ gap: space.lg, paddingTop: space.lg, paddingBottom: space.xl }}>
-        <View>
-          <Txt type="title">{`Enjoy your ${recipe.name}!`}</Txt>
-          <Txt color="muted">{[`Made for ${plural(entry.n, "person", "people")}.`, shelf].filter(Boolean).join(" ")}</Txt>
-        </View>
-        <XpPlate win={won} now={now} />
+      <View style={{ gap: space.md, marginTop: inside ? -space.xl : -space.sm }}>
+        {!inside && (
+          <View>
+            <Display max={50} min={44}>{`Enjoy your ${recipe.name}`}</Display>
+            <Txt color="muted">{`Made for ${plural(entry.n, "person", "people")}`}</Txt>
+          </View>
+        )}
+        <Earned win={won} now={now} width={room} />
       </View>
-      <View onLayout={(e) => { ask.current = kitchen.height + e.nativeEvent.layout.y; }}>
-        <RatingBlock rating={rating} recipe={recipe} />
+      <View style={{ paddingTop: space.xl }} onLayout={(e) => { const { y, height: h } = e.nativeEvent.layout; ask.current = { y, h }; requestAnimationFrame(() => latest.current()); }}>
+        <RatingBlock rating={rating} recipe={recipe} fresh />
       </View>
+      {won && won.lines.length > 1 && <View style={{ paddingTop: space.xxl }}><EarnedLines lines={won.lines} /></View>}
     </Screen>
   );
 }

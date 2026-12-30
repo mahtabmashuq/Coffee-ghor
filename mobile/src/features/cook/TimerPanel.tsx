@@ -4,7 +4,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withDelay, withRepeat, with
 
 import { formatTimer, type Lang } from "@/core/index.ts";
 import { useStill } from "@/lib/access";
-import { Paint } from "@/look";
+import { Paint, useLook } from "@/look";
 import { clear, ease, motion, size, space, usePalette } from "@/theme";
 import { Button, Display, Figure, figureSize, Txt, useTextScale } from "@/ui";
 import { spoken, timerWords } from "./words";
@@ -35,8 +35,9 @@ export function TimerPanel({ total, state, left, ringing, lang, width, side, scr
   // The figures get what the button leaves. When that is little, first the button's icon goes, then the button goes under them.
   const most = Math.min(112, screen * 0.133);
   const icons = width >= 340 && scale < 1.3;
+  const caption = Math.max(`${w.left} ${w.of(all)}`.length, w.check.length) * 7.6 * scale + space.xs;
   const button = Math.max(size.button * 1.4, Math.max(w.start.length, w.stop.length, w.again.length) * 11 * scale + space.lg * 2 + (icons ? size.icon + space.sm : 0));
-  const beside = width - button - space.md;
+  const aside = Math.ceil(Math.max(button, caption)), beside = width - aside - space.md;
   const under = figureSize(all, beside, most * big) < Math.min(60, most * 0.72) * big;
   const room = under ? width : beside;
   const line = Math.round(figureSize(all, room, most * big) * 1.2);
@@ -66,7 +67,7 @@ export function TimerPanel({ total, state, left, ringing, lang, width, side, scr
               ? <Display heading={false} max={(line * 0.42) / big} min={(line * (under ? 0.3 : 0.42)) / big} color={text}>{w.up}</Display>
               : <Figure width={room} max={most} longest={all} color={text}>{formatTimer(state === "running" ? left : total)}</Figure>}
           </View>
-          {!under && <View style={{ gap: space.xs }}>{says}{press}</View>}
+          {!under && <View style={{ width: aside, gap: space.xs }}>{says}{press}</View>}
         </View>
         {under && <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>{says}{press}</View>}
       </View>
@@ -80,6 +81,8 @@ export function TimerPanel({ total, state, left, ringing, lang, width, side, scr
  */
 function Up({ ringing }: { ringing: boolean }) {
   const p = usePalette(), still = useStill();
+  // On a dark page a pale light turns grey.
+  const light = useLook().scheme === "dark" ? p.accent : p.barHigh;
   const run = useSharedValue(still || !ringing ? 1 : 0), glow = useSharedValue(0);
   useEffect(() => { if (run.value < 1) run.value = ease(1, motion.moment); }, [run]);
   useEffect(() => {
@@ -88,14 +91,14 @@ function Up({ ringing }: { ringing: boolean }) {
         : withTiming(0, { duration: motion.arrive });
   }, [ringing, still, glow]);
   const across = useAnimatedStyle(() => ({ transform: [{ translateX: `${(run.value - 1) * 100}%` }] }));
-  const light = useAnimatedStyle(() => ({ opacity: glow.value * 0.2 }));
+  const breath = useAnimatedStyle(() => ({ opacity: glow.value * 0.2 }));
   const climb = useAnimatedStyle(() => ({ opacity: run.value * 0.35 + glow.value * 0.4 }));
   return (
     <>
-      <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, right: 0, bottom: "100%", height: 190, backgroundImage: `linear-gradient(to top, ${p.barHigh}, ${clear(p.barHigh)})` }, climb]} />
+      <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, right: 0, bottom: "100%", height: 190, backgroundImage: `linear-gradient(to top, ${light}, ${clear(light)})` }, climb]} />
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: "hidden" }]}>
         <Animated.View style={[StyleSheet.absoluteFill, across]}><Paint radius={0} /></Animated.View>
-        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: p.barHigh }, light]} />
+        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: p.barHigh }, breath]} />
       </View>
     </>
   );

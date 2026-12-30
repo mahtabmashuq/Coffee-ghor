@@ -7,8 +7,8 @@ import { feel } from "@/lib/feel";
 import { goBack } from "@/lib/nav";
 import { useDoubleTapGuard } from "@/lib/useDoubleTapGuard";
 import { act, getState, useAppState } from "@/store/store";
-import { corner, radius, space, type, usePalette } from "@/theme";
-import { Button, Group, GroupItem, Notice, Txt } from "@/ui";
+import { corner, radius, size, space, type, usePalette } from "@/theme";
+import { Button, Display, Notice, Txt } from "@/ui";
 import { Steps } from "./Steps";
 import { checkCode } from "./code";
 
@@ -17,7 +17,7 @@ const BLOCKED = { title: "The phone didn't let us paste", text: "Hold your finge
 
 /** Takes a code from the web app or another phone. `first` is before setup, when there is nothing here to protect. */
 export function BringCode({ first, onDone }: { first: boolean; onDone: () => void }) {
-  const S = useAppState();
+  const S = useAppState(), p = usePalette();
   const [raw, setRaw] = useState("");
   const [trouble, setTrouble] = useState<{ title: string; text: string } | null>(null);
   const [total, setTotal] = useState<number | null>(null);
@@ -33,11 +33,11 @@ export function BringCode({ first, onDone }: { first: boolean; onDone: () => voi
   const says = found?.ok ? holds(found.drinks) : null;
   useEffect(() => { if (says) AccessibilityInfo.announceForAccessibility(says); }, [says]);
 
+  const take = (text: string) => { if (text.trim()) { setTrouble(null); setRaw(text); } else { feel.error(); setTrouble(NOTHING); } };
   const paste = async () => {
     setTrouble(null);
     try {
-      const text = await Clipboard.getStringAsync();
-      if (text.trim()) setRaw(text); else { feel.error(); setTrouble(NOTHING); }
+      take(await Clipboard.getStringAsync());
     } catch { feel.error(); setTrouble(BLOCKED); }
   };
   const bring = () => {
@@ -56,8 +56,8 @@ export function BringCode({ first, onDone }: { first: boolean; onDone: () => voi
     const s = stats(S);
     return (
       <View style={{ gap: space.xl }}>
-        <View style={{ gap: space.xs }}>
-          <Txt type="title">Your progress is here</Txt>
+        <View style={{ gap: space.sm }}>
+          <Display max={48} lines={3}>Your progress is here</Display>
           <Txt>{total ? `${plural(total, "drink", "drinks")} made, and you are at ${s.level}. Recipes now fit the equipment from your code.` : "Recipes now fit the equipment from your code."}</Txt>
         </View>
         <Button label={first ? "Start making coffee" : "Done"} icon="check" onPress={guard(() => goBack())} />
@@ -70,14 +70,10 @@ export function BringCode({ first, onDone }: { first: boolean; onDone: () => voi
     const sum = after ? stats(after.state).cups : here;
     return (
       <View style={{ gap: space.xl }}>
-        <Group>
-          <GroupItem>
-            <View style={{ gap: space.xs }}>
-              <Txt type="section">{holds(found.drinks)}</Txt>
-              <Txt color="muted">{`${found.about}. Pantry, equipment and settings are in it too.`}</Txt>
-            </View>
-          </GroupItem>
-        </Group>
+        <View style={{ gap: space.sm }}>
+          <Display max={44} lines={3}>{holds(found.drinks)}</Display>
+          <Txt color="muted">{`${found.about}. Pantry, equipment and settings are in it too.`}</Txt>
+        </View>
         {!first && (hasProgress(S) || here > 0
           ? <Notice kind="warn" title={here ? `You already have ${plural(here, "drink", "drinks")} here` : "You already have progress here"}
               text={`${sum === here ? "All the drinks in this code are here already, so nothing is counted twice." : `They stay. Together that makes ${plural(sum, "drink", "drinks")}.`} **Your pantry, equipment and drink settings are replaced** by the ones in the code.`} />
@@ -94,16 +90,27 @@ export function BringCode({ first, onDone }: { first: boolean; onDone: () => voi
   return (
     <View style={{ gap: space.xl }}>
       <View style={{ gap: space.md }}>
-        <Txt type="section">Get your code on the web</Txt>
+        <Txt type="title" heading>Get your code on the web</Txt>
         <Steps items={[
           "Open Coffee Ghor where you use it now, and go to Pantry.",
           "Near the end, find Copy progress code and tap Copy.",
           "Send it to this phone in one message, then copy it from there.",
         ]} />
-        <Txt type="small" color="muted">From another phone: Pantry, Move your progress, Copy my progress.</Txt>
+        <Txt type="small" color="muted">From another phone: Pantry, Settings, Move your progress, Copy my progress.</Txt>
       </View>
       <View style={{ gap: space.md }}>
-        <Button label="Paste the code" icon="paste" onPress={() => { void paste(); }} />
+        {Clipboard.isPasteButtonAvailable
+          // Apple's own button may read the clipboard without asking first. It says only "Paste", in the phone's language, so the words stand over it.
+          ? (
+            <View style={{ gap: space.sm }}>
+              <Txt type="strong">Paste the code</Txt>
+              <Clipboard.ClipboardPasteButton
+                key={p.primary} acceptedContentTypes={["plain-text"]} displayMode="iconAndLabel" cornerStyle="capsule" backgroundColor={p.primary} foregroundColor={p.onPrimary}
+                onPress={(d) => take(d.type === "text" ? d.text : "")} style={{ height: size.button, width: "100%" }}
+              />
+            </View>
+          )
+          : <Button label="Paste the code" icon="paste" onPress={() => { void paste(); }} />}
         {problem && <Notice kind="bad" title={problem.title} text={problem.text} />}
         <CodeField value={raw} bad={bad} onChange={(t) => { setTrouble(null); setRaw(t); }} />
       </View>
@@ -125,7 +132,7 @@ function CodeField({ value, bad, onChange }: { value: string; bad: boolean; onCh
         accessibilityLabel="Progress code" aria-invalid={bad} placeholder="CG1." placeholderTextColor={p.muted}
         multiline textAlignVertical="top" autoCapitalize="none" autoCorrect={false} autoComplete="off" spellCheck={false}
         maxFontSizeMultiplier={2} selectionColor={p.primary}
-        style={[type.body, { height: 104, padding: space.lg, ...corner(radius.group), borderWidth: 2, borderColor: bad ? p.bad : focused ? p.primary : p.muted, backgroundColor: p.surface, color: p.ink }]}
+        style={[type.body, { height: 104, padding: space.lg, ...corner(radius.group), borderWidth: 2, outlineWidth: 0, borderColor: bad ? p.bad : focused ? p.primary : p.muted, backgroundColor: p.surface, color: p.ink }]}
       />
     </View>
   );
