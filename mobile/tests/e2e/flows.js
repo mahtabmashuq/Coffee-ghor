@@ -225,6 +225,7 @@ const flows = {
     await a.button("Stop the timer").waitFor();
     same([(await a.saved()).step, (await a.timer()).endAt], [BREW, before.endAt], "the step and the end time");
     // It runs on from another step, and its row leads back to it.
+    await a.wait(450);
     await a.tap("Next");
     await a.tap(/Watch the coffee come out/);
     await a.button("Stop the timer").waitFor();
@@ -718,8 +719,54 @@ Object.assign(flows, {
     await b.tap("Start over");
     await b.arrives("/cook/cappuccino");
     await b.wait(300);
-    check(await b.timer(), "that pot may be on the flame");
+    const end = (await b.timer()).endAt;
+    // It is about the pot before: the new one has its own Start, and the old one a row beside it.
+    await toBrew(b);
+    await b.button("Start the timer").waitFor();
+    await b.button("I took the pot off. Stops that timer").waitFor();
+    await b.clean("the new pot beside the old one's timer");
+    await b.shot("started-over-brew");
+    same((await b.timer()).endAt, end, "it runs on");
+    await b.page.goto(base + "/");
+    await b.arrives("/cook/cappuccino");
+    await b.button("I took the pot off. Stops that timer").waitFor();
+    await b.button("Start the timer").waitFor();
+    await b.wait(450);
+    await b.tap("I took the pot off. Stops that timer");
+    await b.wait(200);
+    same(await b.timer(), null, "stopped by a person");
+    await b.button("Start the timer").waitFor();
+    await b.wait(600);
+    await b.tap("Start the timer");
+    await b.button("Stop the timer").waitFor();
+    same((await b.timer()).round, 1, "the new pot's own");
     await b.close();
+    // It ends during the first steps: the new brew step still does not say that its time is up.
+    const c = await open(save, "/drink/cappuccino", { timer: { drink: "cappuccino", step: BREW, total: 300, left: 3 } });
+    await c.button(/^Cappuccino timer/).waitFor();
+    await c.tap("Start over");
+    await c.arrives("/cook/cappuccino");
+    await c.wait(3500);
+    await toBrew(c);
+    await c.button("Start the timer").waitFor();
+    await c.button("I took the pot off. Stops that timer").waitFor();
+    check(!(await c.button("Start the timer again").isVisible()), "nothing to start again");
+    await c.close();
+  },
+
+  async "a new pot size leaves the old pot's timer beside the new one's"() {
+    const a = await open(kitchen({ view: "setup", drink: "cappuccino", step: BREW, mokaSize: 6, mokaWater: 300, mokaCoffee: 28 }), "/equipment", { timer: { drink: "cappuccino", step: BREW, total: 300, left: 200 } });
+    a.page.on("dialog", (d) => void d.accept());
+    await a.tap(/^3 cup pot/, "radio");
+    await a.wait(300);
+    same([(await a.saved()).step, (await a.timer()).round], [0, 0], "started over, and the timer is an earlier pot's");
+    await a.page.goto(base + "/drink/cappuccino");
+    await a.tap(/^Start making/);
+    await a.arrives("/cook/cappuccino");
+    await toBrew(a);
+    await a.button("Start the timer").waitFor();
+    await a.button("I took the pot off. Stops that timer").waitFor();
+    await a.close();
   },
 
   async "the timer is on every page of Learn"() {
@@ -736,7 +783,146 @@ Object.assign(flows, {
 });
 
 /* What is part way, what is remembered, and what is asked. */
+/** From the first step to the brew step, as a person walks. */
+async function toBrew(a) {
+  for (let i = 0; !(await a.button(/^Start the timer/).isVisible()); i++) { check(i < 12, "the brew step never came"); await a.wait(450); await a.tap("Next"); await a.wait(100); }
+}
+/** The weight of the beans, on the recipe page and in the step that grinds them. */
+const gramsOf = async (a, words) => { const t = a.page.getByText(words).or(a.page.getByLabel(words)).locator("visible=true").first(); await t.waitFor(); return (await t.evaluate((e) => `${e.getAttribute("aria-label") ?? ""} ${e.textContent}`)).match(/(\d+) ?g/)?.[1]; };
+const chosen = (a, name) => a.page.getByRole("radio", { name, checked: true }).waitFor();
+const STRONG = '[["strength","kora",""]]';
+/** Advice that was taken while the latte is part way. */
+const withAdvice = async (more, url, extra) => {
+  const a = await open(kitchen({ drink: "latte", people: 4, view: "setup", step: 5, ...more }), "/learn");
+  await a.page.evaluate(([held, places]) => { localStorage.setItem("coffee-ghor-pending", held); if (places) localStorage.setItem("coffee-ghor-places", JSON.stringify(places)); }, [STRONG, extra]);
+  await a.page.goto(base + url);
+  return a;
+};
+const left = (drink, step, more = {}) => ({ drink, step, people: 4, strength: "normal", sweet: "normal", roast: "medium", source: "auto", t: Date.now() - 60_000, ...more });
 Object.assign(flows, {
+  async "the old pot's timer does not move the new one, and goes on past Finish"() {
+    const save = kitchen({ view: "setup", drink: "cappuccino", step: 1 });
+    // Round 0: a pot from before the drink was started over. This is the address of its alert.
+    const a = await open(save, "/cook/cappuccino", { timer: { drink: "cappuccino", step: BREW, total: 300, left: 280, round: 0 } });
+    await a.sees(/^2 of \d+$/);
+    await a.button("I took the pot off. Stops that timer").waitFor();
+    await a.wait(500);
+    same((await a.saved()).step, 1, "it stays at its own step");
+    const end = (await a.timer()).endAt;
+    for (let i = 0; i < 20 && !(await a.button("Finish").isVisible()); i++) { await a.wait(450); await a.tap(/^(Next$|Skip to)/); }
+    await a.wait(700);
+    await a.tap("Finish");
+    await a.arrives(/^\/done\//);
+    await a.button(/^Cappuccino timer/).waitFor();
+    same((await a.timer()).endAt, end, "nobody stopped it");
+    await a.close();
+  },
+
+  async "Home says the same steps as the page it opens, with advice waiting"() {
+    const a = await withAdvice({}, "/");
+    const card = await a.button(/^Make it, /).first().getAttribute("aria-label");
+    const [, steps] = /(\d+) steps/.exec(card);
+    await a.tap(/^Make it, /);
+    await a.arrives(/^\/drink\//);
+    await a.sees(new RegExp(`${steps} steps`));
+    await a.close();
+  },
+
+  async "the beans on the page are the beans in the steps, with advice waiting"() {
+    const a = await withAdvice({}, "/drink/mocha");
+    await chosen(a, "Strong");
+    const page = await gramsOf(a, /\d+ g/);
+    await a.shot("held-page");
+    await a.tap(/^Start making/);
+    await a.arrives("/cook/mocha");
+    await a.wait(450);
+    await a.tap("Next");
+    await a.wait(300);
+    same([page, await gramsOf(a, /Grind \d+ g/)], ["56", "56"], "grams on the page and in the step");
+    // The latte still has its own.
+    await a.page.goto(base + "/drink/latte");
+    await a.sees(/^For 4, normal strength/);
+    await a.tap("Resume at step 6");
+    await a.arrives("/cook/latte");
+    await a.wait(300);
+    same([(await a.saved()).strength, (await a.saved()).step], ["normal", 5], "the latte goes on as it was");
+    await a.close();
+    // Another choice on that page is newer than the advice.
+    const b = await withAdvice({}, "/drink/mocha");
+    await b.tap("Normal", "radio");
+    await b.wait(200);
+    await b.tap("More people");
+    await b.wait(200);
+    await chosen(b, "Normal");
+    await b.tap(/^Start making/);
+    await b.arrives("/cook/mocha");
+    same((await b.saved()).strength, "normal", "and is started so");
+    await b.close();
+  },
+
+  async "starting over keeps the amounts on the page, and the advice waits"() {
+    // The drink you are on, and one that was left part way.
+    for (const [url, drink, places] of [["/drink/latte", "latte"], ["/drink/mocha", "mocha", [left("mocha", 3)]]]) {
+      const a = await withAdvice({}, url, places);
+      await a.sees(/^For 4, normal strength/);
+      const page = await gramsOf(a, /\d+ g/);
+      await a.tap("Start over");
+      await a.arrives(`/cook/${drink}`);
+      await a.wait(450);
+      await a.tap("Next");
+      await a.wait(300);
+      same([await gramsOf(a, /Grind \d+ g/), (await a.saved()).strength], [page, "normal"], `${drink}: as the page said`);
+      await a.wait(200);
+      await walk(a);
+      await a.wait(300);
+      same((await a.saved()).strength, "kora", `${drink}: after Finish the advice counts`);
+      await a.close();
+    }
+  },
+
+  async "a drink left part way is offered from its own place"() {
+    const places = [left("latte", 7, { people: 3 })], from = async () => {
+      const a = await open(kitchen({ drink: "mocha", view: "setup", step: 2 }), "/learn");
+      await a.page.evaluate((p) => localStorage.setItem("coffee-ghor-places", JSON.stringify(p)), places);
+      await a.page.goto(base + "/drink/latte");
+      await a.button(/^Resume at step 8/).waitFor();
+      await a.button("Start over").waitFor();
+      await a.sees(/^For 3, normal strength/);
+      check(!(await a.button("More people").isVisible()), "the amounts are locked");
+      return a;
+    };
+    const drinks = (a) => a.page.evaluate(() => JSON.parse(localStorage.getItem("coffee-ghor-places") ?? "[]").map((p) => [p.drink, p.step]));
+    const a = await from();
+    await a.clean("a drink left part way");
+    await a.shot("left-part-way");
+    await a.tap(/^Resume at step 8/);
+    await a.arrives("/cook/latte");
+    await a.wait(300);
+    const S = await a.saved();
+    same([S.drink, S.step, S.people, await drinks(a)], ["latte", 7, 3, [["mocha", 2]]], "it goes on, and the mocha waits");
+    await a.close();
+    const b = await from();
+    await b.tap("Start over");
+    await b.arrives("/cook/latte");
+    await b.wait(500);
+    same([(await b.saved()).step, await drinks(b)], [0, [["mocha", 2]]], "from the top, and the old place is gone");
+    await b.tap("Exit");
+    await b.arrives("/drink/latte");
+    await b.button(/^Start making/).waitFor();
+    await b.close();
+    // Other amounts are asked about first, and they are the ones that stay.
+    const c = await from();
+    const asked = [];
+    c.page.on("dialog", (d) => { asked.push(d.message()); void d.accept(); });
+    await c.tap(/^For 3, normal strength/);
+    check(/You are at step 8 of \d+/.test(asked[0]), `it says where you are: ${asked[0]}`);
+    await c.tap("Fewer people");
+    await c.wait(200);
+    same([(await c.saved()).drink, (await c.saved()).people, await drinks(c)], ["latte", 2, [["mocha", 2]]], "for two now");
+    await c.button(/^Start making/).waitFor();
+    await c.close();
+  },
+
   async "advice for one cup waits for the drink on the stove"() {
     const t = Date.now() - 60_000;
     const a = await open(kitchen({ drink: "latte", people: 4, view: "setup", step: 8, log: [{ d: "mocha", n: 1, t, rating: 0, issues: [] }], badges: ["first"], seenBadges: ["first"] }), `/rate/${t}`);

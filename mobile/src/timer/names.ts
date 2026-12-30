@@ -23,3 +23,7 @@ export function afterOf(t: RunningTimer, now: Now): string | undefined {
   const at = stepOf(t, now);
   return at < 0 ? undefined : now.steps[at + 1]?.t;
 }
+
+/** Whether the timer is about the step on the screen: this drink, this step, this pot. Another pot's says nothing about this one, and neither does one from before the drink was started over. */
+export const isOwn = (t: RunningTimer, at: Now & { drink: string; step: number; round: number }): boolean =>
+  t.drink === at.drink && (t.round ?? 1) === at.round && stepOf(t, at) === at.step;

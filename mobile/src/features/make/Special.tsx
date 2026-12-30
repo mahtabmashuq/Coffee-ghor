@@ -4,9 +4,10 @@ import { router } from "expo-router";
 import { useEffect } from "react";
 
 import { Wordmark } from "@/brand/Wordmark";
-import { SPECIAL_XP, setupView, type Recipe, type State } from "@/core/index.ts";
+import { SPECIAL_XP, setupView, type Recipe } from "@/core/index.ts";
 import { useLiveTimer } from "@/features/LiveTimer";
 import { openPage } from "@/lib/nav";
+import { usePages } from "@/store/store";
 import { ArtWords, HeroArt, cover, prefetchArt, shot, useArtHeight, useLook, type ArtName } from "@/look";
 import { clear, size, space, usePalette, widthOf } from "@/theme";
 import { Button, Display, IconButton, Tag, Txt, useTextScale } from "@/ui";
@@ -63,7 +64,8 @@ function Name({ children }: { children: string }) {
 }
 
 /** What to say about today's special, and the one button. */
-export function SpecialWords({ S, today }: { S: State; today: Today }) {
+export function SpecialWords({ today }: { today: Today }) {
+  const page = usePages();
   const { above } = useTopOfHome(picture(today)), live = !!useLiveTimer(), narrow = useWindowDimensions().width < 360, large = useTextScale() >= 1.3;
   if (!today) {
     return (
@@ -74,7 +76,7 @@ export function SpecialWords({ S, today }: { S: State; today: Today }) {
       </View>
     );
   }
-  const { r, done } = today, work = effort(setupView(S, r));
+  const { r, done } = today, work = effort(setupView(page(r.id), r));
   const label = `${done ? "Make again" : "Make it"}, ${r.name}, ${work}`;
   if (above || !(large || narrow)) {
     return (

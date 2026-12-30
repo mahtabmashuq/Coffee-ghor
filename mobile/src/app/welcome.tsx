@@ -12,11 +12,12 @@ import { MokaPicker, PitcherPicker, pitcherNote } from "@/features/pantry/Equipm
 import { JugSizeArt, PotSizeArt } from "@/features/pantry/SizeArt";
 import { useStill } from "@/lib/access";
 import { goBack, moveOnce, openPage } from "@/lib/nav";
+import { useHeight } from "@/features/cook/useHeight";
 import { capital } from "@/lib/words";
 import { ArtWords, HeroArt, SceneArt, prefetchArt, useArtHeight, useLook } from "@/look";
 import { LookPicker } from "@/look/LookPicker";
 import { act, getState, useAppState } from "@/store/store";
-import { corner, motion, out, radius, size, space, usePalette } from "@/theme";
+import { corner, fit, motion, out, radius, size, space, usePalette } from "@/theme";
 import { Button, Display, Group, Header, Press, Row, Screen, Txt, useControlFill, useTextScale } from "@/ui";
 import type { ScreenScroll } from "@/ui/Screen";
 
@@ -38,6 +39,23 @@ function starters(S: State): Recipe[] {
   return [...can.filter((r) => STARTERS[r.id]), ...can.filter((r) => !STARTERS[r.id])].slice(0, 3);
 }
 
+/** The picture of the first page, by where the name stands: its cup, or the whole lit door, from the top to the foot, and how much of each side is only wall. Shares of its height and its width. */
+const CUP = { above: { from: 0.35, to: 0.81, sides: 0.16 }, below: { from: 0.09, to: 0.745, sides: 0.05 } } as const;
+/** How high that picture is drawn, and how wide. */
+const HOME = { w: 390, h: 560 };
+
+/**
+ * The picture of the first page. The words under it, the choice of language and the button come first, and it gets the height that is left: `words` is where they may begin.
+ * With less than it wants it is drawn smaller, all of the cup, and not cut. `free`: how far down the clock, or the name on the picture, reaches.
+ */
+function helloArt({ words, free, width, above }: { words: number; free: number; width: number; above: boolean }) {
+  const { from, to, sides } = CUP[above ? "above" : "below"], foot = words - space.md;
+  // As large as there is room for and no wider than the screen. Never so small that it would not reach the top, or that the cup is lost: then the door goes on above the screen.
+  const full = width / HOME.w, scale = Math.max(foot / (to * HOME.h), full * 0.5, Math.min(full, (foot - free) / ((to - from) * HOME.h)));
+  const all = HOME.h * scale, height = Math.round(foot + (1 - to) * all);
+  return { height, scale, sides, focus: [0.5, (height / 2 - (foot - to * all)) / all] as [number, number], cup: foot - (to - from) * all };
+}
+
 export default function Welcome() {
   const S = useAppState();
   // Remembered from when it opened. From Equipment there is no hello, no skip, and closing it changes nothing.
@@ -46,7 +64,8 @@ export default function Welcome() {
   const [at, setAt] = useState(0), page = pages[at];
   const scroll = useRef<ScreenScroll>(null);
   const look = useLook(), still = useStill(), inset = useSafeAreaInsets(), large = useTextScale() >= 1.4;
-  const window = useWindowDimensions(), small = window.height < 700, tall = useArtHeight(!large ? 520 : small ? 260 : 380), melts = !look.foot;
+  const window = useWindowDimensions(), small = window.height < 700, most = useArtHeight(520), melts = !look.foot;
+  const hello = useHeight(), buttons = useHeight(), scale = Math.min(1.3, useTextScale());
 
   // On a small phone the picture gives its room to the answers: one that is out of sight looks like one that is not there.
   const low = useArtHeight(small ? 120 : large ? 170 : 270);
@@ -74,18 +93,40 @@ export default function Welcome() {
 
   if (page === "hello") {
     const web = <Button kind="quiet" haptic="none" label="I already use it on the web" accessibilityLabel="I already use Coffee Ghor on the web" onPress={() => openPage("/transfer")} />;
-    const above = look.words === "above";
-    const name = <Display max={64}>Coffee Ghor</Display>;
+    // With larger words the name stands on the page, and the way in from the web comes after the rest. On a small phone that begins sooner. On a screen on its side there is no room above the cup either.
+    const above = look.words === "above", crowded = large || (small && scale > 1.1) || window.height < 480, on = above && !crowded && window.width <= window.height;
+    const name = <Display max={64} min={30}>Coffee Ghor</Display>;
+    const nameHeight = fit("Coffee Ghor", Math.min(window.width, size.maxWidth) - size.gutter * 2, { max: 64 * scale, lines: 1 }).size * 1.2;
+    // Where the words may begin so that the last of them ends above the buttons, clear of the fade.
+    const room = window.height - (space.md + buttons.height + Math.max(inset.bottom, space.lg) + space.xs) - (small ? space.xl : space.xxl) - hello.height;
+    const least = inset.top + (on ? nameHeight + space.xxl : crowded && small ? 44 : 80), fits = room >= least;
+    // With all the room it wants, the picture is as on Home.
+    const wants = most - (above ? space.xxxl : Math.round(most * 0.21)), whole = room >= wants;
+    const cut = helloArt({ words: Math.max(least, room), free: inset.top + (on ? nameHeight * 0.95 : 0), width: window.width, above });
+    const height = whole ? most : cut.height;
+    const nameTop = window.width > 500 ? inset.top + space.xxl : whole ? most * 0.15 : Math.max(inset.top, Math.min(most * 0.15, cut.cup - nameHeight));
+    const about = <Txt type="step">Ghor means home. Make good coffee in yours, one step at a time, with the moka pot you already have.</Txt>;
+    const lang = large ? <LangSwitch /> : (
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm }}>
+        <Txt type="strong" aria-hidden>Steps in</Txt>
+        <LangSwitch fit />
+      </View>
+    );
     return (
       <Screen
-        scrollRef={scroll} hero={<HeroArt name="home-cappuccino" height={tall} foot={90}>{above && !large && <ArtWords top={window.width > 500 ? inset.top + space.xxl : tall * 0.15}>{name}</ArtWords>}</HeroArt>}
-        contentStyle={{ gap: space.lg, marginTop: !above ? -tall * 0.21 : large ? -tall * 0.1 : -space.xxxl }}
-        footer={<><Button label="Set up my kitchen" onPress={next} />{!large && web}</>}
+        scrollRef={scroll}
+        hero={<HeroArt name="home-cappuccino" height={height} foot={whole ? 90 : 40} {...(!whole && { scale: cut.scale, sides: cut.sides, focus: cut.focus })}>{on && <ArtWords top={nameTop}>{name}</ArtWords>}</HeroArt>}
+        contentStyle={{ marginTop: (whole ? wants : Math.max(least, room)) - height }}
+        footer={<View {...buttons.props} style={{ gap: space.sm }}><Button label="Set up my kitchen" onPress={next} />{!crowded && web}</View>}
       >
-        {(!above || large) && name}
-        <Txt type="step">Ghor means home. Make good coffee in yours, one step at a time, with the moka pot you already have.</Txt>
-        <LangSwitch />
-        {large && web}
+        <View {...hello.props} style={{ gap: small ? space.md : space.lg }}>
+          {!on && name}
+          {/* The choice is seen before the last words are, when not all of it can be. */}
+          {!fits && lang}
+          {about}
+          {fits && lang}
+          {crowded && web}
+        </View>
       </Screen>
     );
   }

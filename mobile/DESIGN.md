@@ -131,7 +131,7 @@ Young Serif speaks: names, titles, amounts, times. Atkinson Hyperlegible Next ex
 ## Timer, sound and touch
 
 - A timer is the time it ends, not a count, so a locked phone or a closed app cannot make it wrong. There is one at a time. It is never stopped by the app: a person stops it, or it is forgotten ten minutes after it ended.
-- A timer belongs to its drink, its step and its pot, and keeps the name it started with. The second pot has a timer of its own.
+- A timer belongs to its drink, its step and its pot, and keeps the name it started with. The second pot has a timer of its own. So has a drink that is started over: the old timer runs on beside the new Start, also past Finish.
 - A running timer is at the top of every page (`LiveTimer`), and comes before the special on small screens and with large text. The time is up message stays for as long as the phone rings.
 - The ring is `assets/sounds/timer_ring.wav`, 11.4 seconds. In the open app it plays every 12 seconds, at most 5 times, until any touch. On a locked phone there is one alert, and one more 45 seconds later.
 - On Android the alert itself rings, on the alarm channel, also while the app is open. The app plays its own sound only when that alert is missing or may be late.
@@ -231,6 +231,7 @@ Until a picture is there, `scripts/art.mjs` borrows a neighbour from the same lo
 - On a step, the picture gives up its room first. Then the words scroll. The timer, Back and Next stay where they are.
 - On the brew step, the sentence about taking the pot off the heat can always be read without scrolling. If the step does not fit, the clock and the picture shrink, and then that whole sentence stands under the clock as well. Safety words are never shortened.
 - A down arrow shows that there is more to read.
+- On the first page the picture gives way to the words and the language switch. It is drawn smaller, not cut.
 - After a move, a screen reader goes to the title of the step.
 - Everything to touch is at least 48 points and has a name for a screen reader. Pictures are silent when the words beside them say the same.
 - Colour is never the only sign. There is a word, an icon or a shape too.
@@ -243,7 +244,7 @@ Until a picture is there, `scripts/art.mjs` borrows a neighbour from the same lo
 - Change `src/core`, or the shape of the saved data, for a design reason.
 - Shorten a safety word, or let a picture contradict a step.
 - Stop a timer without being asked.
-- Change the steps or amounts of a drink that is part way without a yes. Advice waits until that drink is finished or started over. After three hours it starts from the top.
+- Change the steps or amounts of a drink that is part way without a yes. Advice waits until that drink is finished. Started over, it keeps the amounts its page showed. The page of any other drink shows the advice already: what a page shows is what is started. After three hours it starts from the top.
 - A card around content. A bounce. A grey shadow.
 - A colour, a size of type or a gap typed into a component. `tests/design.test.mjs` fails on them.
 - `if (look is Ember)` in a component. Ask for the trait.

@@ -70,7 +70,7 @@ export default function Make() {
     <Screen scrollRef={scroll} onScroll={(e) => { moved.current = e.nativeEvent.contentOffset.y; }} gutters={false} hero={<SpecialArt today={today} streak={streakWords(S, now)} />} contentStyle={{ marginTop: -over }}>
       <View style={{ paddingHorizontal: size.gutter }}>
         {potFirst && <Waiting S={S} now={now} />}
-        <SpecialWords S={S} today={today} />
+        <SpecialWords today={today} />
         {!potFirst && <Waiting S={S} now={now} />}
       </View>
       <View style={{ flexGrow: 1, paddingTop: space.xs }}>

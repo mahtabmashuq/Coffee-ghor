@@ -9,10 +9,10 @@ import { alertWords } from "@/features/cook/words";
 import { feel } from "@/lib/feel";
 import { getRound } from "@/store/rounds";
 import { touchStep } from "@/store/stepTime";
-import { getState } from "@/store/store";
+import { getState, onStartOver } from "@/store/store";
 import { toast } from "@/ui";
 import { cancelAlert, cannotRing, clearAlerts, mayBeLate, onAlertTap, ringsItself, scheduleAlert } from "./alerts";
-import { STALE, isDone, isFresh, reviveTimer, secondsLeft, type RunningTimer } from "./clock";
+import { STALE, asEarlier, isDone, isFresh, reviveTimer, secondsLeft, type RunningTimer } from "./clock";
 import { afterOf, titleOf } from "./names";
 
 const KEY = "coffee-ghor-timer";
@@ -230,6 +230,12 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     return () => { clearInterval(id); clearTimeout(old); sub.remove(); };
   }, [timer, ring, quiet, hush, rearm, forget, askAlarm]);
 
+  // Its drink goes again from the top. That pot may still be on the flame, so its timer runs on, as one of an earlier try.
+  useEffect(() => onStartOver((is) => {
+    const t = live.current;
+    if (t && is(t.drink)) put(asEarlier(t));
+  }), [put]);
+
   /* ---------- Starting and stopping ---------- */
   const stop = useCallback(() => {
     hush();
@@ -249,7 +255,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
       // Stopped, replaced or seen to while the permission prompt was open: these alerts must not fire.
       if (live.current?.endAt !== t.endAt || seen.current === t.endAt) { void cancelAlert(alertId); return; }
       // Coming back from the prompt can have set them already.
-      if (alertId) { void cancelAlert(live.current.alertId); put({ ...t, alertId }); void askAlarm({ ...t, alertId }); }
+      if (alertId) { void cancelAlert(live.current.alertId); put({ ...live.current, alertId }); void askAlarm({ ...t, alertId }); }
       if (warned.current) return;
       const never = await cannotRing(), late = !never && await mayBeLate();
       if (warned.current || live.current?.endAt !== t.endAt) return;

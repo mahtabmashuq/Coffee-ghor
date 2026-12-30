@@ -7,11 +7,18 @@ export type RunningTimer = {
   /** Wall-clock end, ms since epoch. */
   endAt: number;
   alertId: string | null;
-  /** Which pot it is about, for a drink that needs more than one. Missing means the first. */
+  /** Which pot it is about, for a drink that needs more than one. Missing means the first, EARLIER one from before the drink was started over. */
   round?: number;
   /** The step's title when it started, in both languages. The kitchen and the other choices can change while it runs. */
   title?: { en: string; bn: string };
 };
+
+/**
+ * The pot of an earlier try. It may still be on the flame, so its timer runs on, but no step of the new try is its own.
+ * Every pot of the new try comes after it, so its row can say "I took it off".
+ */
+export const EARLIER = 0;
+export const asEarlier = (t: RunningTimer): RunningTimer => (t.round === EARLIER ? t : { ...t, round: EARLIER });
 
 export const secondsLeft = (t: RunningTimer, now: number): number => Math.min(t.total, Math.max(0, Math.ceil((t.endAt - now) / 1000)));
 export const progress = (t: RunningTimer, now: number): number => Math.min(1, Math.max(0, 1 - (t.endAt - now) / (t.total * 1000)));
@@ -34,7 +41,7 @@ export function reviveTimer(raw: string | null, now: number, drinks: readonly st
     if ((step as number) < 0 || (step as number) > 60 || (total as number) < 1 || (total as number) > 7200) return null;
     if (now - endAt > STALE || endAt - now > (total as number) * 1000) return null;
     const t: RunningTimer = { drink: x.drink, step: step as number, total: total as number, endAt, alertId: typeof x.alertId === "string" ? x.alertId : null };
-    if (Number.isInteger(x.round) && (x.round as number) >= 1 && (x.round as number) <= 20) t.round = x.round as number;
+    if (Number.isInteger(x.round) && (x.round as number) >= EARLIER && (x.round as number) <= 20) t.round = x.round as number;
     const { en, bn } = (x.title ?? {}) as Record<"en" | "bn", unknown>;
     if (isWords(en) && isWords(bn)) t.title = { en, bn };
     return t;

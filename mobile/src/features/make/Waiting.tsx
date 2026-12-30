@@ -1,12 +1,12 @@
 import { router } from "expo-router";
 import { View } from "react-native";
 
-import { goView, missing, recipeById, restart, selectDrink, setPeople, setupView, unrated, whenText, type DrinkId, type State } from "@/core/index.ts";
+import { goView, missing, recipeById, restart, setPeople, setupView, unrated, whenText, type DrinkId, type State } from "@/core/index.ts";
 import { LiveTimer, useLiveTimer } from "@/features/LiveTimer";
 import { moveOnce, openPage } from "@/lib/nav";
 import { resumable, type Place } from "@/store/placeRules";
 import { openDrink, usePlaces } from "@/store/places";
-import { act } from "@/store/store";
+import { act, actOnDrink, usePages } from "@/store/store";
 import { space } from "@/theme";
 import { Group, Row } from "@/ui";
 import { DrinkThumb } from "./Thumb";
@@ -25,12 +25,12 @@ const cook = (drink: DrinkId, change: (s: State) => State): void => moveOnce(() 
 
 const DAY = 86_400_000;
 /** The last drink made, one tap from being made again: only while it is still the usual, and only with everything in the house. */
-function usual(S: State, now: number): { drink: DrinkId; people: number; name: string; minutes: number } | null {
+function usual(S: State, now: number, page: (drink: DrinkId) => State): { drink: DrinkId; people: number; name: string; minutes: number } | null {
   const last = S.log.at(-1);
   if (!last || now - last.t > 14 * DAY) return null;
   const recipe = recipeById(last.d);
   if (missing(S, recipe).length) return null;
-  const { minutes } = setupView(setPeople(selectDrink(S, last.d), last.n), recipe).plan;
+  const { minutes } = setupView(setPeople(page(last.d), last.n), recipe).plan;
   return { drink: last.d, people: last.n, name: recipe.name, minutes };
 }
 
@@ -72,13 +72,16 @@ export function Waiting({ S, now }: { S: State; now: number }) {
 
 /** The usual again, in one tap. It stands under the shelf, and only while nothing is waiting. */
 export function Usual({ S, now }: { S: State; now: number }) {
-  const timer = useLiveTimer(), places = usePlaces();
-  const again = partWay(S) || timer || places.some((x) => resumable(S, x, now)) ? null : usual(S, now);
+  const timer = useLiveTimer(), places = usePlaces(), page = usePages();
+  const again = partWay(S) || timer || places.some((x) => resumable(S, x, now)) ? null : usual(S, now, page);
   if (!again) return null;
   return (
     <Row
       icon="refresh" title={`${again.name} again`} note={`For ${again.people}, about ${again.minutes} min`}
-      onPress={() => cook(again.drink, (s) => restart(setPeople(selectDrink(s, again.drink), again.people)))}
+      onPress={() => moveOnce(() => {
+        actOnDrink(again.drink, (s) => restart(setPeople(s, again.people)));
+        router.push({ pathname: "/cook/[id]", params: { id: again.drink } });
+      })}
     />
   );
 }

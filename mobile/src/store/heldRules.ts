@@ -7,20 +7,31 @@ const KNOWN: Record<Fix[0], readonly string[]> = { strength: Object.keys(STRENGT
 /** One for each setting: the newest advice counts. */
 export const withFix = (held: readonly Fix[], fix: Fix): Fix[] => [...held.filter(([key]) => key !== fix[0]), fix];
 
-/** No drink is in the middle of its steps now: it was finished, it goes again from the top, or another one was picked. Going back to step 1 with Back does not count. */
-const free = (from: State, to: State): boolean => !partWay(to) && (to.view !== "cook" || from.view !== "cook");
+/** The drink you were on is behind you: it was finished, or another one is picked that is not part way. */
+const free = (from: State, to: State): boolean => !partWay(to) && (to.drink !== from.drink || (to.view !== "setup" && to.view !== "cook"));
+
+/** The state with the advice in it. */
+export const applyHeld = (held: readonly Fix[], S: State): State => held.reduce((s, fix) => (s[fix[0]] === fix[1] ? s : applyFix(s, fix)), S);
+/** Without the advice about a setting that has been chosen by hand since, from what the recipe page showed: that is newer. */
+export const withoutChosen = (held: readonly Fix[], page: State, to: State): readonly Fix[] =>
+  held.some(([key]) => to[key] !== page[key]) ? held.filter(([key]) => to[key] === page[key]) : held;
 
 /**
- * Puts the advice in as soon as no drink on the stove can feel it. `waiting`: other drinks are still part way. Opening one
- * brings back the settings it was started with, so the advice is kept for after that one too.
+ * Where a change comes from. "shown": from a recipe page, which showed the very amounts that are in it now. They stay as they
+ * are, also when a drink is started over, and advice that is not in them waits until Finish. "reset": the drink you were on
+ * lost its amounts anyway, by another pot or after three hours.
  */
-export function release(held: readonly Fix[], from: State, to: State, waiting: boolean): { state: State; held: readonly Fix[] } {
+export type From = "shown" | "reset";
+/**
+ * Puts the advice into the state when its time has come, after every change. `waiting`: another drink is still part way.
+ * Going on with that one brings back the settings it was started with, so the advice is kept for after it too.
+ */
+export function release(held: readonly Fix[], from: State, to: State, waiting: boolean, by?: From): { state: State; held: readonly Fix[] } {
   if (!held.length) return { state: to, held };
   if (isCode(from, to)) return { state: to, held: [] };
-  // Chosen by hand since then, on a recipe page: that is newer than the advice.
-  const kept = to.view === "setup" && held.some(([key]) => to[key] !== from[key]) ? held.filter(([key]) => to[key] === from[key]) : held;
-  if (!free(from, to)) return { state: to, held: kept };
-  return { state: kept.reduce((S, fix) => (S[fix[0]] === fix[1] ? S : applyFix(S, fix)), to), held: waiting ? kept : [] };
+  if (by === "shown") return { state: to, held: !waiting && held.every(([key, value]) => to[key] === value) ? [] : held };
+  if (by !== "reset" && !free(from, to)) return { state: to, held };
+  return { state: applyHeld(held, to), held: waiting ? held : [] };
 }
 
 /** What was saved is untrusted. */

@@ -12,7 +12,7 @@ const CUP: Record<"standing" | "arch", [number, number]> = { standing: [120, 160
 /** What stays in view when a look says nothing about it: the cup, and for a cup on the shelf its foot. */
 const FOCUS: Record<string, [number, number]> = { home: [0.5, 0.55], recipe: [0.6, 0.5], finish: [0.5, 0.4], scene: [0.5, 0.55], cup: [0.5, 1], pantry: [0.75, 0.4], learn: [0.75, 0.4], level: [0.5, 0.5] };
 
-export type Shot = { source: number | null; w: number; h: number; focus: [number, number] };
+export type Shot = { source: number | null; w: number; h: number; focus: [number, number]; scale?: number; left?: number; sides?: number };
 export function shot(look: LookId, name: ArtName): Shot {
   const kind = name.split("-")[0], own = art[look];
   const [w, h] = own.sizes[name] ?? (kind === "cup" ? CUP[looks[look].shelf] : POINTS[kind]);
@@ -21,12 +21,15 @@ export function shot(look: LookId, name: ArtName): Shot {
 
 /** On a tablet a picture that covered the whole width would be mostly its middle. It is never cropped to less than this share of its height; the sides are made up by SceneArt and HeroArt. */
 const CLOSEST = 1.4;
-/** Covers a box with a picture and keeps `focus` as near the middle as the edges allow. Everything laid over a picture uses the same sum, so it stays on it. */
-export function cover(boxW: number, boxH: number, { w, h, focus }: Pick<Shot, "w" | "h" | "focus">): { left: number; top: number; width: number; height: number; scale: number } {
+/**
+ * Covers a box with a picture and keeps `focus` as near the middle as the edges allow. Everything laid over a picture uses the same sum, so it stays on it.
+ * `scale` draws it smaller than the box is wide, but always as high. `left` puts its left edge there. HeroArt makes up the sides.
+ */
+export function cover(boxW: number, boxH: number, { w, h, focus, scale: asked, left }: Pick<Shot, "w" | "h" | "focus" | "scale" | "left">): { left: number; top: number; width: number; height: number; scale: number } {
   const wide = boxW / w, tall = boxH / h;
-  const scale = Math.max(tall, Math.min(wide, boxW > 500 ? tall * CLOSEST : wide)), width = w * scale, height = h * scale;
+  const scale = Math.max(tall, asked ?? Math.min(wide, boxW > 500 ? tall * CLOSEST : wide)), width = w * scale, height = h * scale;
   const place = (box: number, all: number, at: number) => (all < box ? (box - all) / 2 : Math.min(0, Math.max(box - all, box / 2 - at * all)));
-  return { left: place(boxW, width, focus[0]), top: place(boxH, height, focus[1]), width, height, scale };
+  return { left: left ?? place(boxW, width, focus[0]), top: place(boxH, height, focus[1]), width, height, scale };
 }
 
 /** The picture for a step. `serve` is the drink itself. */

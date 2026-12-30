@@ -10,14 +10,15 @@ import { scheduleOnRN } from "react-native-worklets";
 import { buildSteps, cookView, finishDrink, goView, moveStep, plan, recipeById, setLang, type DrinkId, type State } from "@/core/index.ts";
 import { useStill } from "@/lib/access";
 import { feel } from "@/lib/feel";
+import { moveOnce } from "@/lib/nav";
 import { cover, finishName, FootArt, Grain, prefetchArt, sceneName, shot, useLook } from "@/look";
 import { forgetArt } from "@/look/pictures";
 import { openDrink } from "@/store/places";
 import { setRound, useRound } from "@/store/rounds";
 import { act, actRewarded, getState, useAppState } from "@/store/store";
 import { clear, corner, ease, motion, radius, size, space, spring, usePalette } from "@/theme";
-import type { RunningTimer } from "@/timer/clock";
-import { stepOf, titleOf } from "@/timer/names";
+import { EARLIER, type RunningTimer } from "@/timer/clock";
+import { isOwn, stepOf, titleOf } from "@/timer/names";
 import { useTimer } from "@/timer/TimerProvider";
 import { Bar, Button, Display, Icon, IconButton, On, Press, Segmented, Txt, toast, useControlFill, useScreenInsets, useTextScale } from "@/ui";
 import { leastPicture, pictureHeight, roomy, SHAPE, slideOf, twoPanes } from "./layout";
@@ -88,7 +89,8 @@ export function CookScreen({ id }: { id: DrinkId }) {
   useEffect(() => {
     if (!looking.current || !timer) return;
     looking.current = false;
-    if (timer.drink !== id) return;
+    // A pot from before the drink was started over: your own place in the new one counts, and the old timer is a row on every step.
+    if (timer.drink !== id || timer.round === EARLIER) return;
     act((s) => (cooking(s, id) ? toStep(s, stepFor(s, timer)) : s));
     setRound(id, getState().people, timer.round ?? 1);
   }, [timer, id]);
@@ -121,8 +123,8 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
   const brews = useMemo(() => plan(S, recipe).brews, [S, recipe]), round = useRound(id, S.people);
   const at = { round, brews };
   const w = timerWords(S.lang), title = titleIn(step, at, S.lang);
-  // The first pot's timer says nothing about the second pot.
-  const mine = timer && timer.drink === id && stepOf(timer, { steps, lang: S.lang }) === index && (timer.round ?? 1) === round ? timer : null;
+  // The timer of the first pot, or of an earlier try, says nothing about this pot.
+  const mine = timer && isOwn(timer, { drink: id, step: index, round, steps, lang: S.lang }) ? timer : null;
   const other = timer && !mine ? timer : null;
   const progress = useTimerProgress(mine);
   const state = !mine ? "ready" : done ? "done" : "running";
@@ -164,7 +166,8 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
     leaving.current = true;
     actRewarded(() => F, { quiet: true });
     keepWin(F);
-    if (timer?.drink === id) stop();
+    // A pot from before the drink was started over may still be on the heat. Its timer goes on, on the next page.
+    if (timer?.drink === id && timer.round !== EARLIER) stop();
     feel.press();
     router.replace({ pathname: "/done/[t]", params: { t: String(F.entry.t) } });
   };
@@ -211,6 +214,8 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
   }, [other, id, S, steps]);
   /** The pot comes off at the first gurgle, mostly before five minutes. On every later step its timer is about a pot in the sink. */
   const potOff = !!other && other.drink === id && steps[stepFor(S, other)]?.a === "brew" && (round > (other.round ?? 1) || (round === (other.round ?? 1) && index > stepFor(S, other)));
+  /** A pot from before this drink was started over. It has no step here to go to. */
+  const old = !!other && other.drink === id && other.round === EARLIER;
   useTimerVoice(timer, left, done, mine ? title : place, S.lang);
 
   // Start and Stop are one button, so a double tap must not start a timer and stop it again.
@@ -230,12 +235,12 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
     if (!other || leaving.current || !once()) return;
     onMove();
     setForgot(null);
-    const drink = other.drink as DrinkId, pot = other.round ?? 1;
+    const drink = other.drink as DrinkId, pot = other.round ?? 1, earlier = pot === EARLIER;
     way.current = drink === id && (pot === round ? stepFor(S, other) < index : pot < round) ? -1 : 1;
     arrived.current = Date.now();
-    act((s) => (drink === id ? toStep(s, stepFor(s, other)) : openDrink(s, drink, stepFor(openDrink(s, drink), other))));
+    act((s) => (drink === id ? toStep(s, stepFor(s, other)) : openDrink(s, drink, earlier ? undefined : stepFor(openDrink(s, drink), other))));
     // The pot it was started for, which may not be the one you are on.
-    setRound(drink, getState().people, pot);
+    if (!earlier) setRound(drink, getState().people, pot);
     if (drink !== id) { leaving.current = true; router.replace({ pathname: "/cook/[id]", params: { id: drink } }); }
   };
 
@@ -349,7 +354,7 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
     <View style={yields ? { paddingBottom: space.lg } : [side, { paddingTop: (wide ? inset.top : 0) + space.md, paddingBottom: space.xs }]}>
       <View style={column}>
         {other && place
-          ? <TimerRow left={left} done={done} place={place} lang={S.lang} width={room} potOff={potOff} onOpen={openTimer} onStop={stopTimer} />
+          ? <TimerRow left={left} done={done} place={place} lang={S.lang} width={room} potOff={potOff} onOpen={old ? undefined : openTimer} onStop={stopTimer} />
           : forgot && <ForgotRow seconds={forgot.seconds} lang={S.lang} onStart={() => begin(forgot.step, forgot.seconds)} />}
       </View>
     </View>
@@ -403,7 +408,7 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
           </Animated.View>
 
           <View {...head.props} pointerEvents="box-none" style={{ position: "absolute", left: 0, top: 0, width: picture.w, paddingTop: inset.top + space.xs, paddingLeft: inset.left + size.gutter, paddingRight: (wide ? 0 : inset.right) + size.gutter }}>
-            <On ground="art"><Top drink={recipe.name} people={S.people} index={index} total={steps.length} pot={brews > 1 ? `Brew ${round} of ${brews}` : null} lang={S.lang} width={picture.w} onExit={exit} /></On>
+            <On ground="art"><Top drink={recipe.name} people={S.people} index={index} total={steps.length} pot={brews > 1 ? `Brew ${round} of ${brews}` : null} lang={S.lang} width={picture.w} brief={tight && brewing} onExit={() => moveOnce(exit)} /></On>
           </View>
         </View>
       </GestureDetector>
@@ -442,14 +447,14 @@ function More({ onPress }: { onPress: () => void }) {
 const MORE = 32;
 
 /** Over the picture: the way out, which recipe and how far, and the language of the steps. */
-function Top({ drink, people, index, total, pot, lang, width, onExit }: { drink: string; people: number; index: number; total: number; pot: string | null; lang: State["lang"]; width: number; onExit: () => void }) {
+function Top({ drink, people, index, total, pot, lang, width, brief, onExit }: { drink: string; people: number; index: number; total: number; pot: string | null; lang: State["lang"]; width: number; /** The words of the step need the room. */ brief: boolean; onExit: () => void }) {
   const scale = useTextScale(), big = Math.min(1.3, scale);
   // Too little room between the two sides for the longest word: the words go under them.
   const longest = Math.max(...drink.split(" ").map((x) => x.length), pot ? 11 : 0);
   const under = width - size.gutter * 2 - size.touch - space.md * 2 - (Math.max(size.touch, 24 + 22 * Math.min(2, scale)) * 2 + 8) < longest * 8.4 * big;
   const words = (
     <View style={{ flexShrink: 1, flexGrow: 1, flexBasis: 0 }}>
-      <Txt type="smallStrong" maxFontSizeMultiplier={1.3}>{`${drink} for\u00a0${people}`}</Txt>
+      <Txt type="smallStrong" maxFontSizeMultiplier={1.3} numberOfLines={brief && under ? 1 : undefined} accessibilityLabel={`${drink} for ${people}`}>{brief && under ? drink : `${drink} for\u00a0${people}`}</Txt>
       <View accessible accessibilityRole="progressbar" accessibilityLabel="Recipe progress" aria-valuemin={0} aria-valuemax={total} aria-valuenow={index + 1} aria-valuetext={`Step ${index + 1} of ${total}${pot ? `. ${pot}` : ""}`} style={{ flexDirection: "row", flexWrap: "wrap", columnGap: space.md }}>
         <Txt type="small" maxFontSizeMultiplier={1.3} tabular>{`${index + 1} of ${total}`}</Txt>
         {pot && <Txt type="small" maxFontSizeMultiplier={1.3} tabular>{pot}</Txt>}

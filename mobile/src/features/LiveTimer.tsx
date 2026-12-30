@@ -13,7 +13,7 @@ import { openDrink } from "@/store/places";
 import { setRound } from "@/store/rounds";
 import { act, useAppState } from "@/store/store";
 import { corner, ease, motion, radius, size, space, type, usePalette } from "@/theme";
-import { mmss, type RunningTimer } from "@/timer/clock";
+import { EARLIER, mmss, type RunningTimer } from "@/timer/clock";
 import { stepOf, titleOf } from "@/timer/names";
 import { showsTimer, useFreshTimer, useTimer } from "@/timer/TimerProvider";
 import { Bar, Icon, InTabs, Press, Txt, useTextScale } from "@/ui";
@@ -23,6 +23,8 @@ export const TIMER_IN_BAR = Platform.OS === "ios" && !Platform.isPad && parseInt
 
 /** The timer's step, wherever it is in the recipe now. */
 function toTimer(S: State, timer: RunningTimer): State {
+  // The drink was started over since: your place in the new pot counts, and the old timer is a row there.
+  if (timer.round === EARLIER) return openDrink(S, timer.drink as DrinkId);
   const drink = timer.drink as DrinkId, at = openDrink(S, drink), r = recipeById(drink);
   const step = stepOf(timer, { steps: buildSteps(at, r, plan(at, r), "en"), lang: "en" });
   return openDrink(S, drink, step < 0 ? timer.step : step);
@@ -31,7 +33,7 @@ function toTimer(S: State, timer: RunningTimer): State {
 export const openPot = (timer: RunningTimer, sheet = false): void => moveOnce(() => {
   const drink = timer.drink as DrinkId;
   const { people } = act((s) => toTimer(s, timer));
-  setRound(drink, people, timer.round ?? 1);
+  if (timer.round !== EARLIER) setRound(drink, people, timer.round ?? 1);
   if (sheet) router.back(); // a recipe does not open inside a sheet
   router.push({ pathname: "/cook/[id]", params: { id: drink } });
 });

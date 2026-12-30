@@ -2,7 +2,7 @@ import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { View, useWindowDimensions } from "react-native";
 
-import { RECIPES, goView, restart, selectDrink, setupView, type Recipe, type State } from "@/core/index.ts";
+import { RECIPES, goView, restart, setupView, type Recipe, type State } from "@/core/index.ts";
 import { LangSwitch } from "@/features/LangSwitch";
 import { LiveTimer, useLiveTimer } from "@/features/LiveTimer";
 import { Amounts } from "@/features/make/Amounts";
@@ -15,7 +15,8 @@ import { confirm } from "@/features/pantry/confirm";
 import { useStill } from "@/lib/access";
 import { moveOnce, openPage } from "@/lib/nav";
 import { HeroArt, useArtHeight, useLook } from "@/look";
-import { act, useAppState } from "@/store/store";
+import { placeIn } from "@/store/pageRules";
+import { actOnDrink, useDrink } from "@/store/store";
 import { space } from "@/theme";
 import { isDone } from "@/timer/clock";
 import { useTimer } from "@/timer/TimerProvider";
@@ -29,11 +30,9 @@ export default function Drink() {
   return <Setup recipe={recipe} />;
 }
 
-/** This drink picked, with your place in it kept. Looking at a recipe does not pick it, so a pot that is part way elsewhere is safe until you change something here. */
-const picked = (s: State, r: Recipe): State => (s.drink === r.id && (s.view === "setup" || s.view === "cook") ? s : selectDrink(s, r.id));
-
 function Setup({ recipe }: { recipe: Recipe }) {
-  const S = picked(useAppState(), recipe);
+  // What the page shows is what its buttons start.
+  const S = useDrink(recipe.id);
   const look = useLook();
   // With large text or a very narrow phone the footer keeps only its one button, or it would cover the recipe.
   const { width, height: glass } = useWindowDimensions();
@@ -46,19 +45,21 @@ function Setup({ recipe }: { recipe: Recipe }) {
   const show = (y: number) => { if (y > glass * 0.3) scroll.current?.scrollTo({ y: moved.current + y - glass * 0.22, animated: !still }); };
 
   const v = setupView(S, recipe);
-  const change = (next: (s: State) => State) => act((s) => next(picked(s, recipe)));
+  const change = (next: (s: State) => State) => actOnDrink(recipe.id, next);
   const { timer, stop } = useTimer();
+  // Part way: other amounts would mean another recipe, so nothing changes until that is said out loud.
+  const at = placeIn(S), [unlocked, unlock] = useState(false), locked = at !== null && !unlocked;
   const cook = (from: "top" | "here") => moveOnce(() => {
     // The recipe can have become shorter than the saved step, so only a step core offers is resumed.
     const anew = from === "top" || v.resumeStep === null;
-    // A new pot does not begin with the last one's "Time is up". A timer that still runs is never stopped here: that pot may be on the flame.
+    // A new pot does not begin with the last one's "Time is up". One that still runs is never stopped here, because that pot may be on the flame: the store says it is from an earlier try.
     if (anew && timer?.drink === recipe.id && isDone(timer, Date.now())) stop();
     change((s) => (anew ? restart(s) : goView(s, "cook")));
+    // Back here later it is part way again, and asks again.
+    unlock(false);
     router.push(`/cook/${recipe.id}`);
   });
 
-  // Part way: other amounts would mean another recipe, so nothing changes until that is said out loud.
-  const at = v.resumeStep, [unlocked, unlock] = useState(false), locked = at !== null && !unlocked;
   const ask = () => confirm({
     title: "Start again from step 1?", text: `You are at step ${at! + 1} of ${v.stepCount}. New amounts mean starting over.`, yes: "Change amounts", onYes: () => unlock(true),
   });
@@ -68,7 +69,7 @@ function Setup({ recipe }: { recipe: Recipe }) {
   const advised = !!v.last && !!S.log.findLast((x) => x.d === recipe.id && x.rating)?.issues.length;
   const last = v.last && <LastTime S={S} recipe={recipe} last={v.last} />;
   const work = effort(v);
-  const again = at !== null && <Button kind="soft" label="Start over" accessibilityHint="Goes back to step 1" onPress={() => cook("top")} />;
+  const again = v.resumeStep !== null && <Button kind="soft" label="Start over" accessibilityHint="Goes back to step 1" onPress={() => cook("top")} />;
   return (
     <Screen
       hero={<CupTarget><View collapsable={false}><HeroArt name={`recipe-${recipe.id}`} height={height} foot={melts ? 130 : 0} /></View></CupTarget>}

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { alertWords, spoken } from "../src/features/cook/words.ts";
-import { afterOf, stepOf, titleOf } from "../src/timer/names.ts";
-import { STALE, isDone, isFresh, mmss, progress, reviveTimer, secondsLeft } from "../src/timer/clock.ts";
+import { afterOf, isOwn, stepOf, titleOf } from "../src/timer/names.ts";
+import { EARLIER, STALE, asEarlier, isDone, isFresh, mmss, progress, reviveTimer, secondsLeft } from "../src/timer/clock.ts";
 
 const T = 1_700_000_000_000;
 const t = { drink: "latte", step: 5, total: 300, endAt: T + 300_000, alertId: "a" };
@@ -55,7 +55,7 @@ test("times are spoken in the language of the steps", () => {
 test("a timer keeps its pot and its title, and a saved one is not trusted", () => {
   const title = { en: "Watch the coffee come out", bn: "Coffee ber hote dekho" };
   assert.deepEqual(revive({ ...t, round: 2, title }), { ...t, round: 2, title });
-  for (const bad of [{ round: 0 }, { round: 1.5 }, { round: "2" }, { round: 99 }, { title: "x" }, { title: null }, { title: { en: "a" } }, { title: { en: 1, bn: 2 } }, { title: { en: "x".repeat(300), bn: "b" } }])
+  for (const bad of [{ round: -1 }, { round: 1.5 }, { round: "2" }, { round: 99 }, { title: "x" }, { title: null }, { title: { en: "a" } }, { title: { en: 1, bn: 2 } }, { title: { en: "x".repeat(300), bn: "b" } }])
     assert.deepEqual(revive({ ...t, ...bad }), t, JSON.stringify(bad));
 });
 
@@ -72,4 +72,19 @@ test("a timer is named after the step it was started on, whatever the recipe say
   assert.equal(titleOf({ ...t, step: 3 }, now(steps)), null);
   assert.equal(titleOf({ ...t, step: 9 }, now(steps)), null);
   assert.equal(stepOf({ ...mine, step: 0, title: { en: "Pour (2/2)", bn: "x" } }, now(steps)), 0, "the second pot of the same step");
+});
+
+test("a timer belongs to its drink, its step and its pot, never to an earlier try", () => {
+  const steps = [{ t: "Pour it" }, { t: "Watch it", timer: 300 }, { t: "Cool it" }];
+  const at = (more = {}) => ({ drink: "latte", step: 1, round: 1, steps, lang: "en", ...more });
+  const mine = { ...t, step: 1, title: { en: "Watch it", bn: "Dekho" } };
+  assert.ok(isOwn(mine, at()));
+  assert.ok(isOwn({ ...mine, round: 2 }, at({ round: 2 })));
+  for (const other of [{ drink: "mocha" }, { step: 2 }, { round: 2 }]) assert.ok(!isOwn(mine, at(other)), JSON.stringify(other));
+  // Started over: it runs on to the same second, keeps its name, and is nobody's own.
+  const old = asEarlier(mine);
+  assert.deepEqual(old, { ...mine, round: EARLIER });
+  assert.equal(asEarlier(old), old);
+  for (const round of [1, 2, 3]) assert.ok(!isOwn(old, at({ round })) && round > old.round);
+  assert.deepEqual(revive(old, T + 60_000), old, "also after the app was closed");
 });

@@ -15,7 +15,8 @@ type TimerRowProps = {
   width: number;
   /** The pot has been taken off by now, so stopping says that in words. */
   potOff: boolean;
-  onOpen: () => void;
+  /** Leave it out for a pot from before the drink was started over: there is no step to go to. */
+  onOpen?: () => void;
   onStop: () => void;
 };
 
@@ -27,7 +28,7 @@ export function TimerRow({ left, done, place, lang, width, potOff, onOpen, onSto
   return (
     <View style={{ flexDirection: under ? "column" : "row", alignItems: under ? "stretch" : "center", gap: space.sm }}>
       <Press
-        haptic="none" onPress={onOpen} accessibilityLabel={`${done ? w.up : `${spoken(left, lang)} ${w.left}`}, ${place}`} accessibilityHint="Goes to that step"
+        haptic="none" feedback={onOpen ? "button" : "none"} accessibilityRole={onOpen ? "button" : "text"} onPress={onOpen} accessibilityLabel={`${done ? w.up : `${spoken(left, lang)} ${w.left}`}, ${place}`} accessibilityHint={onOpen && "Goes to that step"}
         style={{ flexGrow: 1, flexShrink: 1, minHeight: size.touch + space.xs, flexDirection: "row", alignItems: "center", gap: space.md, ...corner(radius.tile), overflow: "hidden", paddingHorizontal: space.lg, paddingVertical: space.xs, backgroundColor: done ? p.primary : p.soft }}
       >
         <Icon name="clock" size={20} color={text} />

@@ -21,6 +21,7 @@ test("two drinks each keep their own", () => {
   assert.deepEqual([roundOf(both, "cappuccino", 5, T), roundOf(both, "latte", 6, T)], [2, 3]);
   assert.deepEqual(withRound(both, { ...latte, round: 1 }), [r], "back to the first pot of one");
   assert.deepEqual(withRound(both, { ...latte, t: T + 4 * H }), [{ ...latte, t: T + 4 * H }], "an old one goes");
+  assert.equal(withRound(both, { ...latte, round: 0 }), both, "a pot of an earlier try moves nothing");
   let many = [];
   for (const drink of ["moka", "latte", "mocha", "doodh", "americano", "flatwhite"]) many = withRound(many, { ...r, drink });
   assert.deepEqual(many.map((x) => x.drink), ["flatwhite", "americano", "doodh", "mocha"], "one for each drink that can be part way");

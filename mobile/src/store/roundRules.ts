@@ -10,8 +10,8 @@ const live = (r: Round, now: number): boolean => now - r.t < OLD && r.t <= now;
 export const roundOf = (list: readonly Round[], drink: string, people: number, now: number): number =>
   list.find((r) => r.drink === drink && r.people === people && live(r, now))?.round ?? 1;
 
-/** The counts with this drink's replaced. The others keep theirs: as many as there can be drinks part way. */
-export const withRound = (list: readonly Round[], next: Round): Round[] =>
+/** The counts with this drink's replaced. The others keep theirs: as many as there can be drinks part way. A pot of an earlier try (0) is none of this one's. */
+export const withRound = (list: readonly Round[], next: Round): readonly Round[] => next.round < 1 ? list :
   [...(next.round > 1 ? [next] : []), ...list.filter((r) => r.drink !== next.drink && live(r, next.t))].slice(0, MOST + 1);
 
 /** Finishing the drink, or starting it from the top, ends its count. Going back to step 1 with Back does not. Returns the same list when nothing ended. */

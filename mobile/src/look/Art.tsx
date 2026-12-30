@@ -27,8 +27,16 @@ export type HeroArtProps = {
   foot?: number;
   /** Points at the top that are darkened a little, for the clock and the buttons. Off for pictures that are calm there already. */
   shade?: number;
+  /** How much of `shade` stays as dark as its top, for words that run over the things in the picture. */
+  hold?: number;
   /** The point to keep in view, 0 to 1. The look knows one for every picture, so this is rarely needed. */
   focus?: [x: number, y: number];
+  /** Points on the screen to a point of the picture. Smaller than it would be, so that all of a thing is seen where there is little height. */
+  scale?: number;
+  /** How much of the picture's width, at both its sides, is only wall and table. The sides are made up from it when the picture is narrower than its box, and the more there is, the less it is stretched. */
+  sides?: number;
+  /** Where its left edge is, so that its things stand beside the words. What is free at the left is its own wall and table, mirrored: at most as wide as those are in the picture. */
+  left?: number;
   /** Said by a screen reader. Leave it out when the words next to it say the same. */
   label?: string;
   /** Another look than the one on screen, for the picker. */
@@ -46,7 +54,7 @@ export const HeroArt = memo(function HeroArt(props: HeroArtProps) {
 });
 
 /** The frame every large picture shares: it measures itself, keeps the last picture until the next one is there, and fades its foot. */
-function Film({ name, id, height, width: known, foot = 60, shade = 0, focus, label, look: other, onReady, style, children, over }: HeroArtProps & { id: string; over?: (name: ArtName, look: LookId, box: Box) => ReactNode }) {
+function Film({ name, id, height, width: known, foot = 60, shade = 0, hold = 0, focus, scale, left, sides, label, look: other, onReady, style, children, over }: HeroArtProps & { id: string; over?: (name: ArtName, look: LookId, box: Box) => ReactNode }) {
   const p = usePalette();
   const now = useLook();
   const look = other ?? now.id;
@@ -67,10 +75,10 @@ function Film({ name, id, height, width: known, foot = 60, shade = 0, focus, lab
     >
       {layers.map((l, i) => (
         <Layer key={l.key} first={i === 0} still={still} onIn={() => setLayers((all) => (all[all.length - 1].key === l.key && all.length > 1 ? all.slice(-1) : all))}>
-          {(ready) => (<><Still shot={{ ...shot(l.look, l.name), ...(focus && { focus }) }} box={box} onReady={() => { ready(); onReady?.(); }} />{over?.(l.name, l.look, box)}</>)}
+          {(ready) => (<><Still shot={{ ...shot(l.look, l.name), ...(focus && { focus }), scale, left, sides }} box={box} onReady={() => { ready(); onReady?.(); }} />{over?.(l.name, l.look, box)}</>)}
         </Layer>
       ))}
-      {shade > 0 && <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, height: shade, backgroundImage: `linear-gradient(to bottom, ${p.veil}, ${clear(p.onPrimary)})` }} />}
+      {shade > 0 && <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, height: shade, backgroundImage: `linear-gradient(to bottom, ${p.veil}, ${hold > 0 ? `${p.veil} ${Math.round((100 * hold) / shade)}%, ` : ""}${clear(p.onPrimary)})` }} />}
       {foot > 0 && <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: -1, height: foot + 1, backgroundImage: `linear-gradient(to top, ${page}, ${clear(page)})` }} />}
       {/* The page's grain comes up with its colour, or it would start on a line. */}
       {foot > 0 && !other && FOOT_GRAIN.map((opacity, i) => <Grain key={i} style={{ top: height - (foot * (3 - i)) / 6, height: foot / 6, opacity }} />)}
@@ -110,12 +118,13 @@ function Still({ shot: s, box, onReady }: { shot: ReturnType<typeof shot>; box: 
   if (s.source === null) return null;
   const picture = <Image key="picture" source={kept ?? s.source} contentFit="fill" transition={0} onLoad={onReady} accessible={false} style={{ position: "absolute", left, top, width, height }} />;
   // Wider than the picture: its edges go on to both sides, mirrored so that nothing starts at the seam, and stretched so that only wall and table are in them.
-  const wide = left > 0, long = width * Math.max(3, left / (width * 0.08));
+  // One that was put to the right on purpose has only those at its left, so there it is mirrored as it is.
+  const after = box.w - left - width, wide = left > 0, long = s.left !== undefined ? width : s.sides ? Math.max(width, left / s.sides) : width * Math.max(3, left / (width * 0.08));
   const side = { position: "absolute", top, width: long, height, transform: [{ scaleX: -1 }] } as const;
   return (
     <>
       {wide && <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: left + 1, overflow: "hidden" }}><Image source={s.source} contentFit="fill" transition={0} accessible={false} style={[side, { right: 0 }]} /></View>}
-      {wide && <View style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: left + 1, overflow: "hidden" }}><Image source={s.source} contentFit="fill" transition={0} accessible={false} style={[side, { left: 0 }]} /></View>}
+      {after > 0 && <View style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: after + 1, overflow: "hidden" }}><Image source={s.source} contentFit="fill" transition={0} accessible={false} style={[side, { left: 0 }]} /></View>}
       {picture}
     </>
   );
