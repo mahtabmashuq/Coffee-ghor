@@ -16,6 +16,6 @@ def webp(y,name,cap,q0=80):
         b=io.BytesIO(); im.save(b,'WEBP',quality=q,method=6)
         if b.tell()<=cap or q<=40: break
         q-=4
-    os.makedirs(OUT,exist_ok=True); open(OUT+name+'.webp','wb').write(b.getvalue()); print(name,im.size,b.tell()//1024,'KB q',q)
+    os.makedirs(OUT,exist_ok=True); open(OUT+'.'+name+'.tmp','wb').write(b.getvalue()); os.replace(OUT+'.'+name+'.tmp',OUT+name+'.webp'); print(name,im.size,b.tell()//1024,'KB q',q)
 if __name__=='__main__':
     for k in sys.argv[1:]: webp(grain(develop(np.load(f'{ROOT}/raw/{k}.npy'),k)),'scene-'+k,150*1024)

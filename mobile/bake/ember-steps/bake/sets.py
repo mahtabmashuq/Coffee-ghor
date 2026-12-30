@@ -1,4 +1,4 @@
-"""Shared stages and props for every EMBER step. Same wall, same lights, same lens as brew.py and kettle.py."""
+"""Shared stages and props for every EMBER step. Same wall, same lights, same lens."""
 from lib import *
 import random
 from mathutils import Matrix
@@ -210,6 +210,10 @@ def glassbase(level=0,col=None,neck=True,water=None,emit=1.0,turn=0):
     P.append(lathe('pane',[(brad(.7)-.10,.7),(brad(6.9)-.10,6.9),(brad(6.9)-.22,6.9),(brad(.7)-.22,.7)],gl(),8,rot=R8,smooth=False,closed=True))
     if level: P.append(lathe('water',[(0,.78),(brad(.8)-.32,.78),(brad(level)-.32,level-.03),(brad(level)-.42,level),(0,level)],water,8,rot=R8,smooth=False))
     return P
+def smoked(t):
+    """The far panes of the lantern in smoked glass: t of the wall comes through."""
+    m=principled('inside',(.05,.022,.010),rough=.6); nt=m.node_tree; out=nt.nodes['Material Output']; tr=nt.nodes.new('ShaderNodeBsdfTransparent'); mx=nt.nodes.new('ShaderNodeMixShader'); mx.inputs[0].default_value=t
+    nt.links.new(nt.nodes['Principled BSDF'].outputs[0],mx.inputs[1]); nt.links.new(tr.outputs[0],mx.inputs[2]); nt.links.new(mx.outputs[0],out.inputs[0]); return m
 def moka(level=0,lid=0,door=1.5,lit=.55,stream_=1.0,backpane=True,loc=(0,0,0),turn=0,rot=None,scale=1,lean=0):
     from pot import pot
     P=[]; I=iron(); S=bake()
@@ -230,7 +234,7 @@ def moka(level=0,lid=0,door=1.5,lit=.55,stream_=1.0,backpane=True,loc=(0,0,0),tu
             for R,z in ((LO,Z0),(HI,Z1)):
                 for a in (i*math.pi/4-math.pi/8,i*math.pi/4+math.pi/8): v.append((R*math.cos(a),R*math.sin(a),z))
             f.append((k,k+1,k+3,k+2))
-        P.append(mesh('back',v,f,principled('inside',(.10,.045,.02),rough=.6)))
+        P.append(mesh('back',v,f,smoked(backpane) if 0<backpane<1 else principled('inside',(.10,.045,.02),rough=.6)))
     P.append(lathe('col',[(.75,Z0),(.62,13.6),(.62,14.0),(0,14.0)],steel(.4) if not backpane else S,48))
     if level>0:
         L=Z0+.12+(15.3-Z0)*level

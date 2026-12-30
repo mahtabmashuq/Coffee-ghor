@@ -13,4 +13,4 @@ if __name__=='__main__':
     for k in ks:
         im=plate(comp(k))
         if k in (0,23): print('scene',k,*webp(im,D+('scene-brew' if k==0 else 'scene-brew-end')+'.webp',125))
-        print('brew',k,*webp(im[Y0*3:Y1*3,X0*3:X1*3],D+'brew-%02d.webp'%k,kb,48,48),flush=True)
+        print('brew',k,*webp(im[Y0*3:Y1*3,X0*3:X1*3],D+'brew-%02d.webp'%k,kb,44,44),flush=True)

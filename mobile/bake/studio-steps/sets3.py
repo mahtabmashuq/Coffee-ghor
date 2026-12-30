@@ -14,7 +14,8 @@ def cool():
     e.rotation_euler=(0,th,radians(-6)); e.location=(.48,.10,.045)
     hit=(-.40,.02,.90); tap((-.40,.02,2.02),reach=.80,rise=.44,back=1.25,r=.10); stream((-.40,.02,2.03),hit,.078,.062,f)
     # the sheet of water that runs down the metal
-    for dy,w0 in ((-.02,.052),(-.16,.040),(.12,.040),(-.30,.026)): tube('run',[(hit[0],hit[1]+dy*.2,hit[2]+.04),(hit[0]-.12,hit[1]+dy*.7,.74),(hit[0]-.25,hit[1]+dy,.50),(hit[0]-.28,hit[1]+dy*1.05,.34),(hit[0]-.27,hit[1]+dy*1.1,L-.02)],[w0*.9,w0*1.1,w0,w0*.7,w0*.8],f,10)
+    f2=falling_m(k=.38)
+    for i,(dy,w0,dx) in enumerate(((-.02,.034,-.03),(-.12,.028,-.01),(.09,.028,-.02),(-.21,.018,.02),(.04,.022,-.10),(-.07,.020,-.12))): tube('run',[(hit[0]+.02,hit[1]+dy*.3,hit[2]+.05),(hit[0]-.05+dx*.4,hit[1]-.03+dy*.7,hit[2]-.06),(hit[0]-.10+dx,hit[1]-.05+dy,.55),(hit[0]-.11+dx*1.2,hit[1]-.05+dy*1.05,L-.02)],[w0*1.2,w0*1.15,w0*.8,w0*.62],f2,10)
     rn=random.Random(3); d=water_m()
     for i in range(34):
         a=rn.uniform(0,6.28); r=rn.uniform(.05,.42); o=lathe('drop',[(1e-3,-.5),(.35,-.36),(.5,0),(.35,.36),(1e-3,.5)],d,14); s=rn.uniform(.012,.034); o.scale=(s,s,s*1.3); o.location=(hit[0]-.06+r*cos(a),hit[1]-.12+r*sin(a)*.7,hit[2]+rn.uniform(-.14,.22)*(1-r)); 
@@ -35,22 +36,22 @@ def again():
 def coffee_liq(z0,z1,seed=1): return liquid([(0,'#140602'),(.6,'#2A0E05'),(.90,'#5A250C'),(1,'#9A5A2A')],z0,z1,.12,.08,.1,seed)
 def chill():
     floor(); lights(.9); card(-150,4.6,.5,(1.7,1.7),36); g=glass(); R,Hh,ft=1.22,.88,.62
-    bowl(g,R,Hh,.045,(0,0,0),ft); w=water_m('#EDF6F6'); L=.56
+    bowl(g,R,Hh,.045,(0,0,0),ft); w=lit_water('#EDF6F6',.17,.03); L=.56
     zs=np.linspace(.055,L,24); lathe('wat',[(0,.052)]+[(bowl_in(z,R,Hh,ft,.045)+.002,z) for z in zs]+[(bowl_in(L,R,Hh,ft,.045)-.03,L-.006),(0,L-.006)],w,160)
     st=steel(.16)
     if END: # frosted: the jug has gone cold
         m,n,p=pbr('frost','#C9CBC8',.5,1); gg=n('ShaderNodeNewGeometry').outputs['Position']; z=n('ShaderNodeSeparateXYZ',i={0:gg}).outputs[2]
-        no=n('ShaderNodeTexNoise',i={'Vector':gg,'Scale':9.,'Detail':6.}).outputs[0]; dr=n('ShaderNodeTexVoronoi',i={'Vector':gg,'Scale':30.}).outputs[0]
+        no=n('ShaderNodeTexNoise',i={'Vector':gg,'Scale':9.,'Detail':6.}).outputs[0]; dr=n('ShaderNodeTexVoronoi',i={'Vector':gg,'Scale':85.}).outputs[0]
         k=n.ramp(n.math('ADD',z,n.math('MULTIPLY',no,.5)),[(.55,1.),(1.,.95),]); t=n.ramp(n.math('ADD',n.math('MULTIPLY',z,.55),n.math('MULTIPLY',no,.35)),[(.55,1.),(.80,0.)])
-        n.set(p,'Roughness',n.math('ADD',.18,n.math('MULTIPLY',t,.45))); n.set(p,'Metallic',n.math('SUBTRACT',1.,n.math('MULTIPLY',t,.62))); n.set(p,'Normal',n('ShaderNodeBump',i={'Height':dr,'Strength':n.math('MULTIPLY',t,.55),'Distance':.03}).outputs[0]); st=m
+        n.set(p,'Roughness',n.math('ADD',.18,n.math('MULTIPLY',t,.45))); n.set(p,'Metallic',n.math('SUBTRACT',1.,n.math('MULTIPLY',t,.62))); n.set(p,'Normal',n('ShaderNodeBump',i={'Height':dr,'Strength':n.math('MULTIPLY',t,.32),'Distance':.012}).outputs[0]); st=m
     z0=.10; n0=set(o.name for o in bpy.data.objects); RR=pitcher(st); lm=coffee_liq(0,1.30,3); d=disc(lm,RR(1.02)-.022,1.02,.0,n=40,edge=.02)
     for o in bpy.data.objects:
         if o.name not in n0: o.location.z+=z0; o.rotation_euler=(0,0,radians(-20))
-    ig=ice_m(); rn=random.Random(8); n=0; P=[]; s=.30 if not END else .19; N=15 if not END else 8
+    ig=ice_m(); rn=random.Random(8); n=0; P=[]; s=.30 if not END else .21; N=15 if not END else 9
     t=0
     while len(P)<N and t<5000:
         t+=1; a=rn.uniform(0,6.28); r=rn.uniform(.66,1.02); q=(r*cos(a),r*sin(a))
-        if all(math.hypot(q[0]-u[0],q[1]-u[1])>s*.98 for u in P): P.append(q); ice(ig,(q[0],q[1],L+(.02 if not END else -.02)),(rn.uniform(-.35,.35),rn.uniform(-.35,.35),rn.uniform(0,3)),s*rn.uniform(.9,1.08),len(P))
+        if all(math.hypot(q[0]-u[0],q[1]-u[1])>s*.98 for u in P): P.append(q); ice(ig,(q[0],q[1],L+(.02 if not END else .0)),(rn.uniform(-.35,.35),rn.uniform(-.35,.35),rn.uniform(0,3)),s*rn.uniform(.9,1.08),len(P))
     for i in range(5 if not END else 0): a=-2.3+i*.4; ice(ig,(.86*cos(a),.86*sin(a),.30),(rn.random(),rn.random(),rn.random()),s*.9,40+i)
     if not END: steam((-.02,.12,1.10),.9,1.1,.55,5)
     view((.05,-.05,.70),az=-6,el=43,dist=12,width=2.85,at=(190,268))
@@ -93,30 +94,40 @@ def milk():
     steam((.18,.15,lv+.02),1.1,1.3,.60,3); steam((-.22,.1,lv+.02),.7,1.0,.35,7)
     view((.16,0,1.05),az=-5,el=36,dist=12,width=3.45,at=(195,268))
 # ---------- the jug and the frother
-def jug_stage(h=1.0): floor(); lights(h); area((.1,-.9,4.6),(0,0,.8),(1.2,1.2),70,'#FFDDB4',gloss=False,spread=50); card(-150,4.6,.5,(1.7,1.7),34); card(-60,4.6,.4,(1.6,1.0),12,'#FFC58E')
+def jug_stage(h=1.0): floor(); lights(h);  card(-150,4.6,.5,(1.7,1.7),34); card(-60,4.6,.4,(1.6,1.0),12,'#FFC58E')
 def froth():
     jug_stage(); R=pitcher(); skirt(0,0); L=1.10 if END else .76
-    if END: f=foam('#FBF1DF',bump=.22,scale=34); fn=lambda x,y,q:.022*sin(22*q+math.atan2(y,x))*(1-q)**.5; disc(f,R(L)-.019,L,.10,.008,9,f=fn,n=130)
-    else: disc(milk_m('#FFF1DA'),R(L)-.019,L,.0,.0,n=140,f=lambda x,y,q:.010*sin(30*math.hypot(x-.04,y))*math.exp(-3*q)-.03*math.exp(-(math.hypot(x-.04,y)/.12)**2),edge=.02)
-    whisk((.04,.0,L-.02 if not END else L+.075),(.12,.40,3.2)); view((.10,0,.86),az=-7,el=50,dist=12,width=2.15,at=(188,262))
+    if END:
+        L=1.13; f=foam('#F7E7CE',bump=.55,scale=24,sss=.35); kk=((L+.05-1.0)/.32)**1.6
+        fn=lambda x,y,q:(.050*abs(sin(9.5*q+math.atan2(y,x)+.7*nz.noise((x*3,y*3,2))))**.8*min(1,q*4)*(1-q**6)+.03*nz.noise((x*6,y*6,5))*(1-q**6))
+        o=disc(f,R(L)-.019,L,.13,.007,14,f=fn,n=150)
+        for v in o.data.vertices:
+            x,y=v.co.x,v.co.y; r=math.hypot(x,y)
+            if r>1e-4: g=1+.20*kk*max(0,-x/r)**10/(R(L)-.019)*(r/(R(L)-.019)); v.co.x*=g; v.co.y*=g
+        bb=pbr('bb','#FFF4E2',.18,**{'Subsurface_Weight':.3,'Subsurface_Scale':.03})[0]; rn=random.Random(6)
+        for i in range(90):
+            t=rn.uniform(0,6.28); r=(R(L)-.05)*(1-abs(rn.gauss(0,.10))); q=r/(R(L)-.019); x,y=r*cos(t),r*sin(t); s=rn.uniform(.008,.022)
+            o=lathe('disc',[(1e-3,-.6),(.75,-.4),(1,0),(.92,.38),(.71,.71),(.38,.92),(1e-3,1)],bb,18); o.scale=(s,s,s*.8); o.location=(x,y,L+.13*(1-q*q)+fn(x,y,q)+.002)
+    else: disc(milk_m('#FFEEE2'),R(L)-.019,L,.0,.0,n=140,f=lambda x,y,q:.010*sin(30*math.hypot(x-.04,y))*math.exp(-3*q)-.03*math.exp(-(math.hypot(x-.04,y)/.12)**2),edge=.02)
+    inlight(9 if END else 18); whisk((.04,.0,L-.06 if not END else L+.165),(.12,.40,3.2)); view((.10,0,.86),az=-7,el=50,dist=12,width=2.15,at=(188,262))
 def whip():
     jug_stage(); R=pitcher(); skirt(0,0); L=.98 if END else .56
     if END:
-        f=foam('#D29A5C',bump=.16,scale=22,sss=.35)
+        f=foam('#C08650',bump=.16,scale=22,sss=.35)
         def fn(x,y,q):
             a=math.atan2(y,x); return .055*abs(sin(13*q+a*1.0+.6*nz.noise((x*3,y*3,2))))**.8*(1-q*.5)*min(1,q*5)+.05*nz.noise((x*5,y*5,7))
         disc(f,R(L)-.019,L,.10,.006,16,f=fn,n=150)
     else:
         m,n,p=pbr('wet','#2A0E05',.12); g=n('ShaderNodeNewGeometry').outputs['Position']; a=n('ShaderNodeTexNoise',i={'Vector':g,'Scale':5.,'Detail':6.,'Distortion':1.8}).outputs[0]; n.set(p,'Base Color',n.ramp(a,[(.38,'#1E0803'),(.55,'#4A1E0B'),(.72,'#8E4E22')])); n.set(p,'Roughness',n.ramp(a,[(.5,.08),(.75,.4)])); disc(m,R(L)-.019,L,.0,.010,14,n=100,edge=.02)
-    whisk((.04,.0,L-.02 if not END else L+.10),(.12,.40,3.2)); view((.10,0,.86),az=-7,el=50 if False else 53,dist=12,width=2.15,at=(188,262))
+    inlight(12 if END else 40); whisk((.04,.0,L-.02 if not END else L+.165),(.12,.40,3.2)); view((.10,0,.86),az=-7,el=50 if False else 53,dist=12,width=2.15,at=(188,262))
 def spoons():
     floor(); lights(.4); card(-150,4.6,.5,(1.7,1.7),16); C=(-.10,1.45)
     ms=[grainy('#5A2810',.55,26.,1.,col2='#A8622C'),sugar_m(),None]; L=1.65
     for i,y in enumerate((.72,.0,-.72)):
-        p=(-.52,y,.125); rot=(0,0,radians((5,0,-5)[i])); spoon(L,.27,.40,.13,loc=p,rot=rot)
+        p=(-.52,y,.152); rot=(0,0,radians((5,0,-5)[i])); spoon(L,.27,.40,.13,loc=p,rot=rot)
         if i<2: spoonload(ms[i],.27,.40,.17,.022 if i==0 else .012,loc=(p[0],p[1],p[2]+.005),rot=rot,freq=(13,24)[i],seed=i)
         else: 
-            w=water_m('#DCEFF2'); o=spoonload(w,.262,.392,.0,.0,loc=(p[0],p[1],p[2]-.004),rot=rot); steam((p[0],p[1]+.02,p[2]+.02),.55,.62,.55,4)
+            w=lit_water('#DCEFF2',.42,.10); o=spoonload(w,.262,.392,.022,.0,loc=(p[0],p[1],p[2]+.002),rot=rot); steam((p[0],p[1]+.02,p[2]+.02),.55,.62,.55,4)
     crumbs(grainy('#5A2810',.6,30.),-.55,.72,.62,.38,26,3,.006,.012); crumbs(ms[1],-.55,0,.62,.36,30,4,.004,.008)
     view((.02,0,.08),az=-5,el=56,dist=12,width=2.55,at=(195,262))
 # ---------- glasses
@@ -127,7 +138,7 @@ def glass_():
     for i,(x,y,z) in enumerate([(-.14,-.13,.03),(.13,-.12,.05),(.0,.15,.03),(-.10,.06,.24),(.13,.03,.26),(.0,-.10,.42)]): ice(g,(x+loc[0],y+loc[1],.80+z),(rn.uniform(-.35,.35),rn.uniform(-.35,.35),rn.uniform(0,3)),.235,i)
     B=(-.60,.42,0); pr=[(0,.02),(.27,0),(.35,.03),(.36,.85),(.33,1.04),(.19,1.28),(.17,1.50),(.19,1.52),(.19,1.57),(.145,1.57),(.145,1.28),(.295,1.02),(.325,.84),(.32,.08),(0,.06)]; lathe('b',fillet(pr,.05),glass(),160,off=B)
     lathe('m',fillet([(0,.055),(.324,.075),(.329,.84),(.298,1.0),(.27,1.06)],.05)+[(0,1.06)],milk_m('#FBF1E2'),128,off=B); lathe('c',fillet([(0,1.56),(.215,1.56),(.215,1.67),(0,1.67)],.02),brass(.25),96,off=B)
-    for i,(x,y) in enumerate([(-.42,-.62),(-.12,-.86),(.86,-.52)]): ice(g,(x,y,.115),(0,0,i*.7),.23,20+i)
+    for i,(x,y) in enumerate([(-.44,-.60),(-.13,-.80)]): ice(g,(x,y,.115),(0,0,.45+i*.7),.23,20+i)
     w=water_m('#EEF6F6'); o=disc(w,.36,.006,.0,n=20,loc=(-.25,-.74)); o.scale=(1,.5,1); o.location=(0,-.37,0)
     view((.02,-.05,.72),az=-5,el=25,dist=12,width=2.5,at=(195,268))
 def creamtop():
@@ -138,4 +149,7 @@ def creamtop():
     disc(f,rf(1.06)-.002,1.055,.17,.006,16,f=fn,n=130)
     spoon(1.7,.20,.32,.085,loc=(.16,-.04,1.36),rot=(0,radians(-34),radians(14)),hw=.046); o=spoonload(f,.20,.32,.17,.006,loc=(.16,-.04,1.37),rot=(0,radians(-34),radians(14)),freq=8)
     view((.10,0,.86),az=-6,el=25,dist=12,width=2.1,at=(178,276))
+def only(light,*names):
+    c=bpy.data.collections.new('rx'); [c.objects.link(o) for o in bpy.data.objects if o.name.split('.')[0] in names]; light.light_linking.receiver_collection=c
+def inlight(k): only(area((.1,-.9,4.6),(0,0,.8),(1.2,1.2),k,'#FFE2BE',gloss=False,spread=50),'disc','jug')
 SETS=dict(crank=crank,grind=grind,measure=measure,sugar=sugar,cremina=cremina,cool=cool,again=again,chill=chill,blend=blend,milk=milk,froth=froth,whip=whip,spoons=spoons,glass=glass_,creamtop=creamtop)

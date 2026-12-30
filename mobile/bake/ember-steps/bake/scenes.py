@@ -17,8 +17,12 @@ def kettle_body(I,S,sp=True):
 def kettle():
     hob_stage(); flames(-3.25); grp('k',kettle_body(iron(.26),bake()),(.9,0,0))
     halo(.9,11); point((0,-1,-2.5),AMB,900,2); rims(7); steam(-10.9,10.8,11.5,3.4,st=.95,seed=1,lean=-.75)
+def heatlight(lvl,x=2.0,k=1):
+    """scene-heat's own light: low while the pot is empty, past it when the pot is full."""
+    q=.42+.95*lvl; area((-16,-10,30),(6,0,21),5,5,(1,.55,.26),900,60); halo(x,16.5,8600*q*k,3000*q*1.15*k); point((x-2.0,-1,-2.5),AMB,900,2); rims(9)
 def brewset(lvl,wick=1):
-    hob_stage(); moka(lvl,stream_=wick); flames(-3.25); lit(lvl); rims(9)
+    """The pot of scene-heat, standing still, lid open."""
+    hob_stage(1.12,x=1.2); moka(lvl,lid=134,stream_=wick,turn=math.radians(20),backpane=.16); flames(-3.25); heatlight(lvl)
 @sc
 def brew(): brewset(0,.0)
 @sc
@@ -335,13 +339,13 @@ def cool():
     point((-7,-11,8),(1,.75,.45),620,1)
 @sc
 def again():
-    hob_stage(1.10,x=-3.4); 
-    lv=.30; moka(lv,stream_=1); flames(-3.25); lit(lv,1); rims(9)
+    hob_stage(1.12,x=-2.4)
+    lv=.30; moka(lv,lid=134,stream_=1,turn=math.radians(20),backpane=.16); flames(-3.25); heatlight(lv)
     J=[(0,0),(4.3,0,.7),(4.5,8.5,3.0),(3.0,12.6)]; L=8.2
     P=glassware(J,12.6,t=.24)
     P.append(filling(J,.52,L,liquid('c',[(.5,(.11,.012,.0015)),(L*.5,(.28,.036,.005)),(L*.85,(.66,.15,.02)),(L-.2,(1,.38,.07)),(L,(1,.80,.42))],emit=2.0,trans=.5)))
-    P.append(lathe('lid',fillet([(0,12.65),(3.5,12.65,.1),(3.5,13.5,.3),(1.0,14.0,.3),(.5,14.3,.1),(.95,15.1,.4),(0,15.5)],.2,6),bake(),96)); P.append(lathe('col',[(3.05,11.9),(3.22,11.9),(3.22,12.5),(3.05,12.5)],brass(),96,closed=True)); grp('jug',P,(-15.6,-2.0,-4.4))
-    point((-15.6,9.5,7),AMB,4200,2); point((-16,6,0),(1,.28,.045),1500,2)
+    P.append(lathe('lid',fillet([(0,12.65),(3.5,12.65,.1),(3.5,13.5,.3),(1.0,14.0,.3),(.5,14.3,.1),(.95,15.1,.4),(0,15.5)],.2,6),bake(),96)); P.append(lathe('col',[(3.05,11.9),(3.22,11.9),(3.22,12.5),(3.05,12.5)],brass(),96,closed=True)); grp('jug',P,(-14.4,-2.0,-4.4))
+    point((-14.4,9.5,7),AMB,4200,2); point((-14.8,6,0),(1,.28,.045),1500,2)
 if __name__=='__main__':
     ks=sys.argv[1].split(','); W=int(sys.argv[2]); spp=int(sys.argv[3]); sf=sys.argv[4] if len(sys.argv)>4 else ''
     for k in ks: 

@@ -41,7 +41,7 @@ def skirt(cx=0,cy=0,R=2.4,z=.004,k=1.):
 def ice_m():
     m,n,out=mat('icem'); g=n('ShaderNodeBsdfGlass',i={'Color':(.985,.995,1,1),'Roughness':.03,'IOR':1.31}); p=n('ShaderNodeBsdfPrincipled'); n.set(p,'Base Color',srgb('#F2F6F4')); n.set(p,'Roughness',.35); n.set(p,'Subsurface Weight',.6); n.set(p,'Subsurface Scale',.10)
     gg=n('ShaderNodeTexCoord').outputs['Object']; no=n('ShaderNodeTexNoise',i={'Vector':gg,'Scale':7.,'Detail':5.,'Distortion':1.}).outputs[0]
-    tr=n('ShaderNodeBsdfTransparent',i={'Color':(.95,.96,.96,1)}); lp=n('ShaderNodeLightPath'); mx=n('ShaderNodeMixShader'); n.set(mx,0,n.ramp(no,[(.36,.10),(.70,.52)])); n.l.new(g.outputs[0],mx.inputs[1]); n.l.new(p.outputs[0],mx.inputs[2])
+    tr=n('ShaderNodeBsdfTransparent',i={'Color':(.82,.79,.77,1)}); lp=n('ShaderNodeLightPath'); mx=n('ShaderNodeMixShader'); n.set(mx,0,n.ramp(no,[(.36,.10),(.70,.52)])); n.l.new(g.outputs[0],mx.inputs[1]); n.l.new(p.outputs[0],mx.inputs[2])
     m2=n('ShaderNodeMixShader'); n.l.new(lp.outputs['Is Shadow Ray'],m2.inputs[0]); n.l.new(mx.outputs[0],m2.inputs[1]); n.l.new(tr.outputs[0],m2.inputs[2]); n.l.new(m2.outputs[0],out.inputs[0]); return m
 def view(target,az=-5,el=35,dist=10.,width=3.4,at=(195,265),fstop=None,focus=None):
     """width: how many units the 390 pt span at the target. at: where the target lands, in points"""

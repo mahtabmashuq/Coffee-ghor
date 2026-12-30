@@ -1,6 +1,6 @@
 """24 levels, one camera. python brewseq.py width spp suffix [i,j,..]. ref = the full plate; b00..b23 = the changing rectangle."""
 import scenes; from scenes import *
-X0,Y0,X1,Y1=45,54,345,354   # points on the 390 x 430 plate
+X0,Y0,X1,Y1=50,36,370,352   # points on the 390 x 430 plate
 LV=lambda k:0 if k==0 else .92*(k/23)**.96
 WK=lambda k:{0:0,1:.42,2:.75}.get(k,1)
 REF=.15

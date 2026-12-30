@@ -1,5 +1,5 @@
 from kit import *
-from steps import END,ST,SPP,S
+from __main__ import END,ST,SPP,S
 def cup_shell(loc=(0,0,0),R0=.36,R1=.47,H=.62): # small bowl like cup of cream stoneware
     m=ceramic(); p=[(0,.03),(R0*.6,.03),(R0*.62,0),(R0*.78,0),(R0*.82,.03),(R0*1.0,.07)]+[(R0+(R1-R0)*t**.7,.07+(H-.07)*t) for t in np.linspace(.12,1,10)]
     q=[(R1-.035,H)]+[(R0+(R1-R0)*t**.7-.035,.07+(H-.07)*t) for t in np.linspace(.95,.12,10)]+[(R0*.75,.10),(0,.09)]
@@ -46,11 +46,16 @@ def brew(lv=0.,border=None):
     v=n('ShaderNodeTexVoronoi',i={'Vector':g,'Scale':34.}).outputs[0]; fo=n.ramp(f,[(.50,0.),(.66,1.)])
     n.set(p,'Normal',n('ShaderNodeBump',i={'Height':n.math('MULTIPLY',v,fo),'Strength':.35,'Distance':.02}).outputs[0]); n.set(p,'Roughness',n.math('ADD',.05,n.math('MULTIPLY',fo,.3))); n.set(p,'Subsurface Weight',.15); n.set(p,'Subsurface Scale',.04)
     ad(mesh('pool',octring(rin(level),level,sp(level)*.96)+[(0,0,level)],[(k,(k+1)%8,8) for k in range(8)],m,False))
-    pale=ss(t,.55,1.); c=[int(a_+(b_-a_)*pale) for a_,b_ in zip((0x5E,0x22,0x08),(0xCC,0x78,0x34))]; dk=pbr('stream','#%02x%02x%02x'%tuple(c),.08,IOR=1.4,**{'Subsurface_Weight':.5,'Subsurface_Scale':.05})[0]
+    pale=ss(t,.55,1.); c=[int(a_+(b_-a_)*pale) for a_,b_ in zip((0x5E,0x22,0x08),(0xD2,0x8A,0x4A))]; dk=pbr('stream','#%02x%02x%02x'%tuple(c),.08,IOR=1.4,**{'Subsurface_Weight':.5*(1-float(pale)),'Subsurface_Scale':.05})[0]
     for a_ in (-3.55,-.95):
         d=(cos(a_),sin(a_)); q=lambda r,z:(r*d[0],r*d[1],z); lo=max(level-.03,1.02)
         ad(tube('st',[q(.04,1.655),q(.085,1.668),q(.13,1.61),q(.155,max(1.50,lo+.02)),q(.165,lo)],[.028,.034,.028,.023,.034],dk))
     lights(1.9,top=1.05); card(-150,4.4,.7,(1.5,1.6),50); card(-62,4.4,.5,(1.6,1.0),12,'#FFC58E')
     view((.10,0,2.02),az=-5,el=52,dist=12,width=2.2,at=(186,286))
+    from bpy_extras.object_utils import world_to_camera_view as wc
+    bpy.context.view_layer.update(); sc=bpy.context.scene; P=[]
+    for x,y,zz in octring(.60,1.82,.305,.022):
+        q=wc(sc,sc.camera,Vector((x*cos(R)-y*sin(R),x*sin(R)+y*cos(R),zz+z))); P.append((q.x*W,(1-q.y)*H))
+    import json; json.dump(P,open(ROOT+'/brew.poly','w'))
 import sets3
 SETS={**sets3.SETS,'water':water,'water-cold':lambda:water(True),'basket':basket,'brew':lambda:brew(float(ST) if ST and ST!='end' else (1. if END else 0.))}

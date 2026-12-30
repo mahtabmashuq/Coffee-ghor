@@ -10,8 +10,12 @@ def crumbs(g,cx,cy,rx,ry,n=70,seed=5,s0=.006,s1=.015):
     rn=random.Random(seed)
     for i in range(n):
         a=rn.uniform(0,6.28); r=rn.random()**.6; s=rn.uniform(s0,s1); ice(g,(cx+rx*r*cos(a),cy+ry*r*sin(a),s*.6),(rn.random()*3,rn.random()*3,rn.random()*3),s*2,i)
-def beans(m,spots,s=.40,seed=2):
-    rn=random.Random(seed); [bean(m,(x,y,z),(rn.uniform(-.35,.35)+(pi if rn.random()<.25 else 0),rn.uniform(-.25,.25),rn.uniform(0,6.28)),s*rn.uniform(.92,1.06)) for x,y,z in spots]
+def beans(m,spots,s=.40,seed=2,tilt=.85):
+    """most of them turn the crease to the camera: that is what makes a bean a bean"""
+    rn=random.Random(seed)
+    for x,y,z in spots:
+        flip=pi if rn.random()<.15 else 0; M=Matrix.Rotation(tilt*rn.uniform(.7,1.2),4,'X')@Matrix.Rotation(rn.uniform(0,6.28),4,'Z')@Matrix.Rotation(rn.uniform(-.25,.25),4,'Y')@Matrix.Rotation(rn.uniform(-.25,.25)+flip,4,'X')
+        bean(m,(x,y,z),tuple(M.to_euler()),s*rn.uniform(.92,1.06))
 def pile(R,z,n,seed,s,rise=.0):
     rn=random.Random(seed); P=[]; t=0
     while len(P)<n and t<6000:
@@ -31,7 +35,7 @@ def crank():
     A(lathe('kn',fillet([(0,0),(.035,0),(.03,.05),(.07,.09),(.07,.13),(0,.15)],.02),br,48)); O[-1].rotation_euler=(pi/2,0,0); O[-1].location=(0,-1.0,.36)
     # hopper: brass bowl heaped with beans
     A(lathe('hop',fillet([(.20,.92),(.22,.96),(.44,1.16),(.52,1.34),(.545,1.35),(.545,1.375),(.50,1.375),(.42,1.18),(.20,1.0),(0,.98)],.02),br,160))
-    n0=len(bpy.data.objects); beans(beanmat(),pile(.40,1.27,26,4,.30,.05)+pile(.42,1.20,24,9,.30),.30,3)
+    n0=len(bpy.data.objects); beans(beanmat(),pile(.31,1.36,26,4,.27,.08)+pile(.22,1.24,12,9,.27),.30,3)
     bs=[o for o in bpy.data.objects if o.name.startswith('bean')]; O.extend(bs)
     # post, arm, knob
     A(lathe('post',fillet([(0,1.0),(.05,1.0),(.05,1.58),(.075,1.58),(.075,1.66),(0,1.68)],.01),al,48))
@@ -39,7 +43,7 @@ def crank():
     arm=O[-2]; arm.rotation_euler=(0,0,radians(6)); O[-1].location=(.84*cos(radians(6)),.84*sin(radians(6)),0)
     for o in O: o.parent=R
     R.rotation_euler=(0,0,a)
-    beans(beanmat(),[(-.98,-.62,.10),(-1.16,-.28,.10),(-.80,-.95,.10),(.98,-.62,.10)],.32,7)
+    beans(beanmat(),[(-.98,-.62,.12),(-1.10,-.26,.12),(-.72,-.98,.12),(.98,-.62,.12)],.32,7)
     view((.0,-.1,.98),az=-4,el=31,dist=12,width=2.65,at=(186,258))
 def dish(loc,R=.42,H=.20,m=None):
     x,y,z=loc; m=m or ceramic('#E9D6B8'); lathe('dish',fillet([(0,.02),(R*.5,.02),(R*.52,0),(R*.62,0),(R*.64,.03),(R*.92,H*.55),(R,H),(R-.03,H),(R*.86,H*.60),(R*.55,.055),(0,.05)],.015),m,160,off=loc)
@@ -52,7 +56,7 @@ def grind():
     disc(grounds_m(46.),.45,.98,.02,.03,17,(X,0)); beans(beanmat(),[(x+X,y,z) for x,y,z in pile(.33,1.06,14,3,.30)+pile(.30,1.19,9,8,.30)],.30,5)
     o=lathe('btn',fillet([(0,0),(.10,0),(.10,.03),(0,.045)],.012),brass(.2),64); o.rotation_euler=(pi/2+.05,0,0); o.location=(X,-.505,.62)
     dish((.72,-.52,0),.44); disc(grounds_m(46.),.36,.13,.17,.03,17,(.72,-.52)); crumbs(grainy('#2E1107',.8,30.),.72,-.52,.62,.55,40)
-    beans(beanmat(),[(-1.0,-.42,.09),(-.88,-.72,.09),(-1.18,-.66,.09)],.30,7)
+    beans(beanmat(),[(-.98,-.40,.11),(-.78,-.80,.11),(-1.12,-.74,.11)],.30,9)
     view((.10,-.1,.80),az=-4,el=25,dist=12,width=2.5,at=(195,268))
 # ---------- measuring
 def bag(loc,rot=0,w=.92,d=.50,h=1.35):
