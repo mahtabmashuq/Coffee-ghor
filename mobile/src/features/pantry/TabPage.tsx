@@ -17,6 +17,9 @@ const BESIDE = 108;
 /** Enough for the longest line of the words, "You can make 3 of 14 drinks", so that a wider phone shows more of the things. */
 const WORDS = 246;
 
+/** The beans of Learn lie low in their picture, under the words. On a wide page it is drawn this large and shown from its foot, or they would be in the part that turns into the page. */
+const LOW = { height: 330, scale: 1.4, focus: [0.5, 0.9] as [number, number], sides: 0.1 };
+
 type Props = {
   title: string;
   /** The picture at the top, in the looks that open a page with one. */
@@ -42,12 +45,13 @@ export function TabPage({ title, art, words, children }: Props) {
       {!after && words}
     </View>
   );
-  const height = Math.max(least, Math.ceil((top + tall) / READ));
+  const low = photo && art === "learn" && width > 500 && !large ? LOW : undefined;
+  const height = Math.max(low?.height ?? least, Math.ceil((top + tall) / READ));
   const now = cover(width, height, shot(look.id, art));
   const left = thing && column ? Math.max(now.left, size.gutter + column + space.xs - thing * now.width) : undefined;
   return (
     <Screen
-      hero={photo ? <HeroArt name={art} height={height} left={left} shade={height} hold={thing && large ? top + tall : 0}><ArtWords top={top}>{head}</ArtWords></HeroArt> : undefined}
+      hero={photo ? <HeroArt name={art} height={height} left={left} scale={low?.scale} focus={low?.focus} sides={low?.sides} shade={height} hold={thing && large ? top + tall : 0}><ArtWords top={top}>{head}</ArtWords></HeroArt> : undefined}
       contentStyle={{ gap: space.xxl, paddingTop: photo ? 0 : space.xl }}
     >
       {!photo && head}

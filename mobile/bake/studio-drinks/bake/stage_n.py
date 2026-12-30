@@ -216,7 +216,7 @@ def learn(k=''):
             for i in range(nb):
                 a=i*2.39996+q; rr=R*((i+.5)/nb)**.5; pts.append((cx+rr*cos(a),cy+rr*sin(a),z+random.uniform(-.02,.03)))
         for x,y,z in pts: bean(m,(x,y,z),(random.uniform(-.2,1.1),random.uniform(-.4,.4),random.uniform(0,6)),.245)
-    tablelight(); camera((-.9,-7.0,4.6),(.38,0,.20),100); shoot('learn')
+    tablelight(); camera((-.9,-7.0,4.6),(.40,0,.87),80); shoot('learn')
 def level(k=''):
     frame(390,300); world('#4A2412',.45)
     plane([(0,'#8A3F18'),(.25,'#642A12'),(.5,'#41190C'),(.75,'#260E07'),(1,'#160805')],-1.9,4.6,rough=.45,ang=.25,spec=.35)
