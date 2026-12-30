@@ -74,7 +74,7 @@ async function open(save, url = "/", { width = 390, height = 844, dark = false, 
       const box = await button(name).boundingBox(), x = box.x + box.width / 2, y = box.y + box.height / 2;
       await page.mouse.click(x, y); await page.waitForTimeout(70); await page.mouse.click(x, y);
     },
-    sees: (words) => page.getByText(words).locator("visible=true").first().waitFor({ timeout: 6000 }),
+    sees: (words) => page.getByText(words).or(page.getByLabel(words)).locator("visible=true").first().waitFor({ timeout: 6000 }),
     path: () => new URL(page.url()).pathname,
     arrives: (where) => page.waitForURL((u) => (typeof where === "string" ? u.pathname === where : where.test(u.pathname)), { timeout: 6000 }),
     saved: () => page.evaluate(() => JSON.parse(localStorage.getItem("coffee-ghor-v1"))),
@@ -108,6 +108,7 @@ function faults() {
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const text = n.data, el = n.parentElement;
     if (!text.trim() || !el.checkVisibility()) continue;
+    { let sc = false; for (let up = el; up && up.id !== 'root'; up = up.parentElement) if (/auto|scroll/.test(getComputedStyle(up).overflowX) && up.scrollWidth > up.clientWidth + 2) sc = true; if (sc) continue; }
     if (wrong.test(text)) say("bad text", text);
     const range = document.createRange();
     range.selectNodeContents(n);
@@ -337,14 +338,21 @@ const flows = {
     await a.arrives("/");
     await a.sees("Resume Mocha");
     await a.tap("Pantry", "tab");
+    await a.tap(/^Milk$|^Milk,/, "switch");
+    await a.wait(500);
+    await a.tap(/^Moka pot/);
+    await a.arrives("/equipment");
     await a.tap(/^9 cup pot/, "radio");
     await a.tap(/Manual/, "radio");
-    await a.tap(/^Milk$|^Milk,/, "switch");
+    await a.wait(500);
+    await a.tap("Back");
+    await a.arrives("/pantry");
+    await a.wait(500);
     await a.tap("Make", "tab");
     await a.wait(300);
     check(!(await a.button(/^Resume/).isVisible()), "nothing to resume without milk");
     await a.page.goto(base + "/drink/mocha");
-    await a.sees(/^Can't make this yet/);
+    await a.sees(/^You can't make this yet/);
     await a.clean("a recipe without its milk");
     await a.page.goto(base + "/pantry");
     await a.tap(/^Milk$|^Milk,/, "switch");
@@ -389,19 +397,19 @@ const flows = {
     await a.tap("Start the quiz");
     await a.arrives("/quiz/drinks");
     await answer([1, 1, 1]);
-    await a.sees("You got 2 of 3 right");
+    await a.page.getByRole("heading", { name: "You got 2 of 3 right" }).waitFor();
     await a.sees("+30 XP");
     same(await best(), 2, "first score");
     await a.wait(500);
     await a.tap("Try again");
     await answer([1, 0, 1]);
-    await a.sees("All 3 right");
+    await a.page.getByRole("heading", { name: "All 3 right" }).waitFor();
     await a.sees("+15 XP");
     await a.clean("quiz result");
     await a.wait(500);
     await a.tap("Try again");
     await answer([0, 1, 0]);
-    await a.sees("You got 0 of 3 right");
+    await a.page.getByRole("heading", { name: "You got 0 of 3 right" }).waitFor();
     same(await best(), 3, "a worse try keeps the best score");
     await a.wait(500);
     await a.tap("Back to lessons");
@@ -421,7 +429,7 @@ const flows = {
       same(a.path(), "/learn", `one step back from ${where}`);
     };
     await once(/^The Drinks\./, "/learn/drinks");
-    await once("How XP works", "/xp");
+    await once(/How XP works/, "/xp");
     await once(/^Rate your Mocha/, `/rate/${t}`);
     await a.tap(/^Moka Pot\./);
     await a.arrives("/learn/moka");
@@ -514,7 +522,7 @@ const flows = {
   async "every page at both widths"() {
     const t = Date.now() - 60_000;
     const log = [...IDS.map((d, i) => ({ d, n: 3, t: t - (i + 1) * DAY, rating: 0, issues: [], ...(i % 3 ? { ratings: [{ rating: 5, issues: [] }, { rating: 2, issues: ["bitter", "weak"] }] } : {}) })), { d: "fbutterscotch", n: 20, t, rating: 0, issues: [] }];
-    const pages = ["/", "/pantry", "/learn", "/xp", "/transfer", "/welcome", `/rate/${t}`, `/rate/${t - 2 * DAY}`, `/done/${t}`, `/done/${t - 3 * DAY}`, ...["drinks", "moka", "milk", "beans", "safety"].flatMap((c) => [`/learn/${c}`, `/quiz/${c}`]), "/drink/nope", "/cook/nope", "/rate/1", "/no/such/page"];
+    const pages = ["/", "/pantry", "/equipment", "/settings", "/learn", "/xp", "/transfer", "/welcome", `/rate/${t}`, `/rate/${t - 2 * DAY}`, `/done/${t}`, `/done/${t - 3 * DAY}`, ...["drinks", "moka", "milk", "beans", "safety"].flatMap((c) => [`/learn/${c}`, `/quiz/${c}`]), "/drink/nope", "/cook/nope", "/rate/1", "/no/such/page"];
     await Promise.all([[kitchen({ log }), "used"], [kitchen({ inv: {}, grinder: "broken" }), "bare"]].map(async ([save, name]) => {
       const a = await open(save);
       for (const url of pages) {

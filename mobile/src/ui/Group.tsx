@@ -44,7 +44,7 @@ export function Group({ title, note, children }: GroupProps) {
   return (
     <View style={{ gap: space.sm }}>
       {title && (
-        <View style={{ paddingBottom: space.xs }}>
+        <View style={{ paddingBottom: space.xs, zIndex: 1 /* the light band below reaches up behind these words */ }}>
           <Txt type="title" heading>{title}</Txt>
           {note && <Txt type="small" color="muted">{note}</Txt>}
         </View>
