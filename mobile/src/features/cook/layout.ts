@@ -1,35 +1,32 @@
 /** How the step screen shares its height. Plain arithmetic, in points. */
 
-/** A scene lower than this is only specks, so the counter stands alone. */
-const SMALLEST_SCENE = 64;
-/** The words get at least this much before the scene gets any. */
-const WORDS = 200;
-
-export type StepSpace = {
-  /** What is left for the scene and the words together. */
-  free: number;
+export type StepRoom = {
+  /** The whole screen, or the part of it this app has. */
   width: number;
-  /** The words at full length. */
-  words: number;
-  /** Where the running text starts inside the words, and its line height. */
-  textTop: number;
-  line: number;
+  height: number;
+  /** The clock and the buttons that float on the picture. */
+  head: number;
+  /** Everything that has to be under the picture: the timer, the words at full length, the buttons. */
+  rest: number;
+  /** How large the phone draws text, 1 to 2. */
+  scale: number;
 };
 
-/** The scene's share, and air to add above the words. The scene gives up height first; when the words still do not fit they scroll. */
-export function shareHeight({ free, width, words, textTop, line }: StepSpace): { scene: number; air: number } {
-  // Short words leave the scene the same height on step after step, so the plate stays where the hand expects it.
-  const most = Math.min(free * 0.52, width * 0.8);
-  const least = Math.min(free * 0.3, free - WORDS);
-  let scene = Math.round(Math.min(most, Math.max(least, free - words)));
-  if (scene < SMALLEST_SCENE) scene = 0;
-  const room = free - scene;
-  if (words <= room + 1) return { scene, air: 0 };
-  // The footer has to cut through a line, not between two, or the cut looks like the end of the step.
-  const cut = ((room - textTop) / line) % 1;
-  const move = room - textTop < line ? 0 : cut > 0.75 ? cut - 0.6 : cut < 0.3 ? cut + 0.4 : 0;
-  const extra = Math.round(move * line);
-  return scene ? { scene: scene + extra, air: 0 } : { scene, air: extra };
+/** A scene is drawn 390 by 430. */
+export const SHAPE = 430 / 390;
+
+/** The picture's share. It gives up its height first, so the words are whole for as long as they can be. What still does not fit scrolls. */
+export function pictureHeight({ width, height, head, rest, scale }: StepRoom): number {
+  const most = Math.min(width * SHAPE, height * 0.475);
+  // Under this only the top of the thing would be seen. On a small phone, or with large text, a strip behind the buttons is enough.
+  const least = head + (height < 700 || scale >= 1.5 ? 20 : 96);
+  return Math.round(Math.max(least, Math.min(most, height - rest)));
 }
-/** Below this height nothing is drawn. */
-export const drawsScene = (scene: number): boolean => scene >= SMALLEST_SCENE;
+
+/** Which part of a taller picture shows in `shown` points: the thing itself stands in the middle of what the buttons leave free. */
+export function slideOf(full: number, shown: number, centre: number, head: number): number {
+  return Math.round(Math.min(Math.max(0, full - shown), Math.max(0, centre - (head + shown) / 2)));
+}
+
+/** Side by side on a tablet on its side, and in a window so low that a picture above the words would leave no room for them. */
+export const twoPanes = (width: number, height: number): boolean => width > height && (width >= 700 || (height < 480 && width >= 560));

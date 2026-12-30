@@ -1,25 +1,33 @@
-import { router, useIsFocused } from "expo-router";
+import { useIsFocused } from "expo-router";
 import { useEffect, useRef, useState } from "react";
+import { Platform, View } from "react-native";
 
-import { Wordmark } from "@/brand/Wordmark";
-import { recipeById, special, stats, type State } from "@/core/index.ts";
+import { special } from "@/core/index.ts";
 import { Drinks, type Kind } from "@/features/make/Drinks";
-import { Special } from "@/features/make/Special";
+import { SpecialArt, SpecialWords, useTopOfHome } from "@/features/make/Special";
 import { useNow } from "@/features/make/useNow";
-import { Waiting, partWay } from "@/features/make/Waiting";
-import { drinkStatus, streakWords } from "@/features/make/words";
+import { Usual, Waiting, partWay } from "@/features/make/Waiting";
+import { streakWords } from "@/features/make/words";
+import { ShelfArt, useLook } from "@/look";
 import { useAppState } from "@/store/store";
-import { space } from "@/theme";
-import { Button, Notice, Screen, Segmented } from "@/ui";
+import { size, space, usePalette } from "@/theme";
+import { On, Screen, Words, useScreenInsets } from "@/ui";
 import type { ScreenScroll } from "@/ui/Screen";
-import { TabNote, TabTitle } from "@/ui/TabTitle";
 
 const KINDS = [{ value: "hot", label: "Hot" }, { value: "cold", label: "Cold" }, { value: "frappes", label: "Frappes" }] as const;
+/** The dark shelf goes from the page's cream to near black in this many points, starting under the big words. */
+const SHELF = 330, START = 26;
 
 export default function Make() {
   const S = useAppState();
   const now = useNow();
+  const p = usePalette(), look = useLook(), dark = look.shelf === "standing";
   const [kind, setKind] = useState<Kind>("hot");
+  const today = special(S, now);
+  const { over } = useTopOfHome(`home-${today?.r.id ?? "moka"}`);
+  // What <Screen> leaves under the page. The shelf has to be dark down there too, and past it when an iPhone lets the page bounce.
+  const end = useScreenInsets().bottom + space.xl, past = Platform.OS === "web" ? end : end + 400;
+
   // Coming back from a recipe that is now part way: the row that resumes it is at the top, so start there.
   const scroll = useRef<ScreenScroll>(null);
   const cooking = partWay(S) ? S.drink : null;
@@ -31,31 +39,22 @@ export default function Make() {
     const id = requestAnimationFrame(() => scroll.current?.scrollTo({ y: 0, animated: false }));
     return () => cancelAnimationFrame(id);
   }, [cooking, focused]);
+
   return (
-    <Screen
-      scrollRef={scroll}
-      nativeHeader header={<TabTitle><Wordmark size={24} heading /></TabTitle>}
-      contentStyle={{ gap: space.lg }}
-    >
-      <TabNote>{streakWords(S, now)}</TabNote>
-      <Waiting S={S} now={now} />
-      {special(S, now) ? <Special S={S} now={now} /> : (
-        <Notice kind="tip" title="Nothing on the menu yet" text="Tick what you have in the kitchen, and the app shows what you can make.">
-          <Button kind="soft" label="Open Pantry" onPress={() => router.navigate("/pantry")} />
-        </Notice>
-      )}
-      <Segmented label="Kind of drink" hideLabel options={KINDS} value={kind} onChange={setKind} />
-      <RimNote S={S} now={now} />
-      <Drinks S={S} kind={kind} />
+    <Screen scrollRef={scroll} gutters={false} hero={<SpecialArt today={today} streak={streakWords(S, now)} />} contentStyle={{ marginTop: -over }}>
+      <View style={{ paddingHorizontal: size.gutter }}>
+        <SpecialWords S={S} today={today} />
+        <Waiting S={S} now={now} />
+      </View>
+      <View style={{ flexGrow: 1, paddingTop: space.xs }}>
+        {dark && <View pointerEvents="none" style={{ position: "absolute", left: -2000, right: -2000, top: START + SHELF - 1, bottom: -past, backgroundColor: p.primaryLow }} />}
+        <ShelfArt style={{ top: START, height: SHELF, bottom: undefined }} />
+        <View style={{ paddingHorizontal: size.gutter }}><Words label="Kind of drink" options={KINDS} value={kind} onChange={setKind} /></View>
+        <On ground={dark ? "art" : "page"}>
+          <Drinks S={S} kind={kind} />
+          <View style={{ paddingHorizontal: size.gutter, paddingTop: space.lg }}><Usual S={S} now={now} /></View>
+        </On>
+      </View>
     </Screen>
   );
-}
-
-/** Says what the rim means the first time one changes colour. The second drink takes it away. */
-function RimNote({ S, now }: { S: State; now: number }) {
-  if (stats(S, now).cups !== 1 || !S.log.length) return null;
-  const r = recipeById(S.log[0].d);
-  return drinkStatus(S, r).rim === "five"
-    ? <Notice kind="tip" title={`Your ${r.name} has a gold rim`} text="Someone gave it five stars. A brown rim means you have made it." />
-    : <Notice kind="tip" title={`Your ${r.name} has a brown rim now`} text="Brown means you have made it. Five stars turn it gold." />;
 }

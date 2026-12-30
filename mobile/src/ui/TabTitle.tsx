@@ -1,20 +1,21 @@
 import type { ReactNode } from "react";
 import { View } from "react-native";
 
-import { space } from "@/theme";
-import { NATIVE_BAR } from "./nativeHeader";
+import { size, space } from "@/theme";
+import { Display } from "./Display";
 import { Txt } from "./Txt";
 
-/** The name of a tab, for Screen's `header`. It stays put while the page moves. On iPhone the system's bar says it instead. */
-export function TabTitle({ children }: { /** Words, or the wordmark. */ children: ReactNode }) {
+/** The name of a tab, big, on its picture or on the page. First in the page, not in a bar. */
+export function TabTitle({ children, note }: { /** Words, or the wordmark. */ children: ReactNode; /** One quiet line under it. */ note?: string }) {
   return (
-    <View style={{ minHeight: 56, justifyContent: "center" }}>
-      {typeof children === "string" ? <Txt type="title" heading>{children}</Txt> : children}
+    <View style={{ minHeight: size.touch, justifyContent: "center", paddingTop: space.xs }}>
+      {typeof children === "string" ? <Display max={56}>{children}</Display> : children}
+      {note && <TabNote>{note}</TabNote>}
     </View>
   );
 }
 
-/** One quiet line under the title, first in the page on every platform. */
+/** One quiet line under the title. */
 export function TabNote({ children }: { children: string }) {
-  return <Txt color="muted" style={{ marginTop: NATIVE_BAR ? 0 : -space.sm }}>{children}</Txt>;
+  return <Txt color="muted" style={{ marginTop: space.hair }}>{children}</Txt>;
 }

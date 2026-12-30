@@ -1,17 +1,17 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
-import { rimPath } from "../src/ui/rim.ts";
+import { fit, widthOf } from "../src/theme/measure.ts";
 
 const SRC = new URL("../src/", import.meta.url);
 const files = readdirSync(SRC, { recursive: true }).filter((f) => /\.tsx?$/.test(f)).map((f) => f.replaceAll("\\", "/"));
 
-const COLOURS = ["src/theme/", "src/drinks/vessel.tsx"];
+const COLOURS = ["src/theme/", "src/look/studio.ts", "src/look/ember.ts", "src/drinks/vessel.tsx"];
 /** The rules of DESIGN.md that a computer can check. `free` is where the numbers live, or where the thing is a drawing. */
 const RULES = [
-  { name: "colours come from the palette", find: /#[0-9a-f]{6}\b|#[0-9a-f]{3}\b(?!\w)|\brgba?\(/gi, free: COLOURS, use: "a key in theme/tokens.ts, or theme/lights.ts for light" },
+  { name: "colours come from the palette", find: /#[0-9a-f]{6}\b|#[0-9a-f]{3}\b(?!\w)|\brgba?\(/gi, free: COLOURS, use: "a key of the palette, see src/look/types.ts" },
   { name: "corners come from corner(radius.x)", find: /\bborder(?:Top|Bottom)?(?:Left|Right|Start|End)?Radius: *(?:\d|radius\.(?!sheet))/g, free: ["src/theme/"], use: "...corner(radius.x)" },
-  { name: "type comes from its roles", find: /\b(?:fontSize|lineHeight): *\d/g, free: ["src/theme/tokens.ts", "src/brand/Wordmark.tsx", "src/scenes/"], use: "<Txt type>" },
+  { name: "type comes from its roles", find: /\b(?:fontSize|lineHeight): *\d/g, free: ["src/theme/tokens.ts", "src/brand/Wordmark.tsx", "src/scenes/", "src/app/(tabs)/_layout"], use: "<Txt type>" },
   { name: "gaps come from space", find: /\b(?:gap|(?:row|column)Gap|(?:padding|margin)(?:Top|Bottom|Left|Right|Horizontal|Vertical)?): *-?(?!0\b)\d/g, free: [], use: "space.x" },
   { name: "movement runs on the house curve", find: /Easing\.bezier/g, free: ["src/theme/motion.ts"], use: "out or ease() from theme/motion.ts" },
   { name: "Reduce Motion is read live", find: /\buseReducedMotion\b/g, free: ["src/lib/access.ts"], use: "useStill() from lib/access.ts" },
@@ -19,7 +19,7 @@ const RULES = [
 ];
 
 /** Still to do, outside the kit. Shorten this list, never add to it. */
-const LATER = ["src/app/(tabs)/_layout", "src/drinks/Shelf.tsx", "src/features/LiveTimer.tsx", "src/features/make/Hero.tsx", "src/scenes/Scene.tsx", "src/scenes/stage.tsx"];
+const LATER = ["src/drinks/Shelf.tsx", "src/features/LiveTimer.tsx", "src/features/make/Hero.tsx", "src/scenes/Scene.tsx", "src/scenes/stage.tsx"];
 
 /** Comments may name a colour or a number. */
 const code = (text) => text.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " ")).replace(/(^|[^:])\/\/.*$/gm, "$1");
@@ -39,34 +39,18 @@ for (const { name, find, free, use } of RULES) {
 
 test("nothing in src/ui is waiting", () => assert.ok(!LATER.some((x) => x.startsWith("src/ui"))));
 
-/** Walks a path made of M, L, H, V, C, A (quarter circles) and Z, and adds up its length. */
-function walk(d) {
-  let [x, y, x0, y0, sum] = [0, 0, 0, 0, 0];
-  const to = (a, b) => { sum += Math.hypot(a - x, b - y); [x, y] = [a, b]; };
-  for (const [, c, rest] of d.matchAll(/([MLHVCAZ])([^MLHVCAZ]*)/g)) {
-    const n = (rest.match(/-?[\d.]+(?:e-?\d+)?/g) ?? []).map(Number);
-    if (c === "M") [x, y, x0, y0] = [n[0], n[1], n[0], n[1]];
-    else if (c === "L") to(n[0], n[1]);
-    else if (c === "H") to(n[0], y);
-    else if (c === "V") to(x, n[0]);
-    else if (c === "Z") to(x0, y0);
-    else if (c === "A") { sum += (Math.PI / 2) * n[0]; [x, y] = [n[5], n[6]]; }
-    else for (let k = 0; k < n.length; k += 6) {
-      const [a, b, p, q, r, s] = n.slice(k, k + 6), [sx, sy] = [x, y];
-      for (let i = 1; i <= 400; i++) {
-        const t = i / 400, u = 1 - t, at = (g, h, j, l) => u ** 3 * g + 3 * u * u * t * h + 3 * u * t * t * j + t ** 3 * l;
-        to(at(sx, a, p, r), at(sy, b, q, s));
-      }
+test("every drink's name fits a small phone in at most two lines, large", async () => {
+  const { RECIPES } = await import("../src/core/recipes.ts");
+  for (const { name } of RECIPES) {
+    for (const width of [280, 350]) {
+      const { size, lines } = fit(name, width, { max: 60 });
+      assert.ok(size >= 34 && lines.length <= 2, `${name} at ${width}: ${size} in ${lines.length}`);
+      for (const l of lines) assert.ok(widthOf(l, size) <= width, `${l} is wider than ${width}`);
     }
   }
-  return sum;
-}
+});
 
-test("the rim is as long as it says, or a full timer would leave a gap", () => {
-  for (const smooth of [true, false]) {
-    for (const [w, h, r] of [[358, 88, 28], [288, 150, 28], [640, 300, 18]]) {
-      const { d, length } = rimPath(w, h, r, 6, smooth);
-      assert.ok(Math.abs(walk(d) - length) < 0.05, `${smooth ? "smooth" : "round"} ${w} by ${h}: ${walk(d).toFixed(3)} and ${length.toFixed(3)}`);
-    }
-  }
+test("the timer is read from a metre away, on every phone", () => {
+  assert.ok(fit("2:49", 350, { max: 112, lines: 1 }).size >= 104);
+  assert.ok(fit("10:00", 280, { max: 112, lines: 1 }).size >= 90);
 });

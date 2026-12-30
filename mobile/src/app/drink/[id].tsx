@@ -38,7 +38,7 @@ function Setup({ recipe }: { recipe: Recipe }) {
   const again = v.resumeStep !== null && <Button kind="soft" label="Start over" accessibilityHint="Goes back to step 1" onPress={() => cook("top")} />;
   return (
     <Screen
-      nativeHeader header={<Header title={recipe.name} />}
+      header={<Header title={recipe.name} />}
       contentStyle={{ gap: space.lg }}
       footer={
         <ButtonRow>

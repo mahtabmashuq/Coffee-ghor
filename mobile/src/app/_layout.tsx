@@ -10,12 +10,14 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Platform, useColorScheme } from "react-native";
+import { Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider, initialWindowMetrics } from "react-native-safe-area-context";
 
 import { CATS, RECIPES, drinkIds } from "@/core/index.ts";
 import { useStill } from "@/lib/access";
+import { LookWash } from "@/look";
+import { openLook, useLook, useLookLoaded } from "@/look/state";
 import { getState, openStore, useLoaded } from "@/store/store";
 import { radius, usePalette } from "@/theme";
 import { TimerProvider } from "@/timer/TimerProvider";
@@ -42,12 +44,16 @@ export default function Root() {
   const [fonts, fontError] = useFonts({
     YoungSerif_400Regular, AnekBangla_800ExtraBold, AtkinsonHyperlegibleNext_400Regular, AtkinsonHyperlegibleNext_600SemiBold, AtkinsonHyperlegibleNext_700Bold,
   });
-  const loaded = useLoaded();
-  useEffect(() => { void openStore(); }, []);
+  const store = useLoaded(), dressed = useLookLoaded(), loaded = store && dressed;
+  useEffect(() => { void openStore(); void openLook(); }, []);
 
-  const dark = useColorScheme() === "dark";
+  const dark = useLook().scheme === "dark";
   const p = usePalette();
-  useEffect(() => { void SystemUI.setBackgroundColorAsync(p.bg).catch(() => {}); }, [p.bg]);
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync(p.bg).catch(() => {});
+    // A browser's own parts, such as a text cursor, follow the look too.
+    if (Platform.OS === "web") document.documentElement.style.colorScheme = dark ? "dark" : "light";
+  }, [p.bg, dark]);
   const theme = useMemo(() => {
     const base = dark ? DarkTheme : DefaultTheme;
     return { ...base, colors: { ...base.colors, primary: p.primary, background: p.bg, card: p.surface, text: p.ink, border: p.line } };
@@ -61,6 +67,7 @@ export default function Root() {
           <TimerProvider>
             <StatusBar style="auto" />
             <Screens />
+            <LookWash />
             <Celebrations />
             <ToastHost />
           </TimerProvider>
@@ -132,7 +139,8 @@ function Screens() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: p.bg }, animation: move("default") }}>
       {/* The title is what the back button says to VoiceOver and in its long press list. */}
       <Stack.Screen name="(tabs)" options={{ title: "Coffee Ghor" }} />
-      <Stack.Screen name="drink/[id]" options={({ route }: Route) => bar(nameOf(RECIPES, route.params?.id))} />
+      {/* A picture fills the top, so there is no bar: the way back floats on it. The title is for VoiceOver and the long press list. */}
+      <Stack.Screen name="drink/[id]" options={({ route }: Route) => ({ title: nameOf(RECIPES, route.params?.id) })} />
       {/* One stray swipe must not drop someone out of a recipe with a pot on the flame. */}
       <Stack.Screen name="cook/[id]" options={{ gestureEnabled: false, animation: move("slide_from_bottom") }} />
       <Stack.Screen name="done/[t]" options={{ gestureEnabled: false, animation: move("fade") }} />

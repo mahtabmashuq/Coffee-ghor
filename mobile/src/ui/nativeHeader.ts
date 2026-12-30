@@ -5,10 +5,10 @@ import { Platform, useWindowDimensions } from "react-native";
 import { fonts, usePalette } from "@/theme";
 import { useTextScale } from "./textScale";
 
-/** iPhone draws its own bar at the top of a screen. Set this to false and every screen has our <Header> again. */
+/** iPhone draws its own bar at the top of a plain page: Settings, Equipment, a topic, a quiz. The tabs, a recipe and a step have a picture there instead. Set this to false and every screen has our <Header> again. */
 export const NATIVE_BAR: boolean = Platform.OS === "ios";
 
-/** The bar before iOS 26 has a colour of its own. The glass one must not: a colour there hides the large title. */
+/** The bar before iOS 26 has a colour of its own. The glass one must not. */
 const glass = NATIVE_BAR && isLiquidGlassAvailable();
 
 /** Young Serif is at most this wide for each letter, counted over every title in the app. */
@@ -22,7 +22,7 @@ export function useNativeHeader() {
   // The bar does not follow the phone's text size when the font is ours. Titles stop at 1.3 everywhere.
   const scale = Math.min(1.3, useTextScale());
   const { width } = useWindowDimensions();
-  return (title: string, { large = false }: { large?: boolean } = {}): NativeStackNavigationOptions => {
+  return (title: string): NativeStackNavigationOptions => {
     if (!NATIVE_BAR) return { headerShown: false };
     // '400' is needed: without it the bar asks Young Serif for a bold it does not have.
     const face = { fontFamily: fonts.display, fontWeight: "400", color: p.ink } as const;
@@ -30,13 +30,12 @@ export function useNativeHeader() {
     const fits = (width - SIDES) / (LETTER * Math.max(1, title.length));
     return {
       headerShown: true, title,
-      headerTintColor: p.primary, headerBackButtonDisplayMode: "minimal",
+      headerTintColor: p.ink, headerBackButtonDisplayMode: "minimal",
       headerTitleStyle: { ...face, fontSize: Math.floor(Math.min(20 * scale, fits)) },
-      ...(large && { headerLargeTitleEnabled: true, headerLargeTitleStyle: { ...face, fontSize: Math.round(32 * scale) } }),
       // The thin line shows only while something is behind the bar. Glass has its own soft edge.
-      headerShadowVisible: !glass, headerLargeTitleShadowVisible: false,
+      headerShadowVisible: !glass,
       // Transparent keeps the page under the bar before iOS 26 too, so <Screen> has one set of insets to think about.
-      ...(!glass && { headerTransparent: true, headerStyle: { backgroundColor: p.bg }, headerLargeStyle: { backgroundColor: p.bg } }),
+      ...(!glass && { headerTransparent: true, headerStyle: { backgroundColor: p.bg } }),
       // From iOS 27 a bar can shrink while you scroll. The way back stays put, for the same reason the tab bar does.
       unstable_nativeProps: { headerConfig: { minimizationBehavior: "never" } },
     };

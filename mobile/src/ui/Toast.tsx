@@ -11,7 +11,7 @@ import { Txt } from "./Txt";
 
 export type ToastOptions = {
   icon?: IconName;
-  /** Gold. For XP only. */
+  /** Painted like the main button. For XP only. */
   reward?: boolean;
 };
 type Shown = ToastOptions & { id: number; text: string };
@@ -63,7 +63,7 @@ function ToastBody({ t }: { t: Shown | null }) {
           key={t.id}
           entering={still ? undefined : FadeInUp.duration(motion.change).easing(out).withInitialValues({ opacity: 0, transform: [{ translateY: -28 }] })}
           exiting={still ? undefined : FadeOutUp.duration(200)}
-          style={{ maxWidth: size.maxWidth, minHeight: size.touch, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.md, ...corner(radius.touch), backgroundColor: t.reward ? p.reward : p.ink, boxShadow: `0 6px 20px ${p.lift}` }}
+          style={{ maxWidth: size.maxWidth, minHeight: size.touch, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.xl, paddingVertical: space.md, ...corner(radius.touch), backgroundColor: t.reward ? p.accent : p.ink, boxShadow: `0 6px 20px ${p.lift}` }}
         >
           {t.icon && <Icon name={t.icon} size={20} color={t.reward ? "onReward" : "bg"} />}
           <Txt type="strong" color={t.reward ? "onReward" : "bg"} tabular style={{ flexShrink: 1 }}>{t.text}</Txt>

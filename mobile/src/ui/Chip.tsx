@@ -1,9 +1,10 @@
 import { View } from "react-native";
 
+import { Paint } from "@/look/Paint";
 import { corner, radius, size, space, usePalette } from "@/theme";
 import { Icon } from "./Icon";
 import { Press } from "./Press";
-import { useControlFill } from "./Surface";
+import { useControlFill } from "./tone";
 import { Txt } from "./Txt";
 
 export type ChipProps = { label: string; selected: boolean; onPress: () => void };
@@ -15,11 +16,12 @@ export function Chip({ label, selected, onPress }: ChipProps) {
   return (
     <Press
       haptic="select" onPress={onPress} accessibilityRole="checkbox" accessibilityLabel={label} aria-checked={selected}
-      style={{ minHeight: size.touch, maxWidth: "100%", flexDirection: "row", alignItems: "center", gap: space.sm, ...corner(radius.touch), backgroundColor: selected ? p.chosen : fill, borderWidth: 2, borderColor: selected ? p.primary : "transparent", overflow: "hidden", paddingHorizontal: space.md, paddingVertical: space.sm }}
+      style={{ minHeight: size.touch, maxWidth: "100%", flexDirection: "row", alignItems: "center", gap: space.sm, ...corner(radius.touch), backgroundColor: selected ? p.chosen : fill, overflow: "hidden", paddingHorizontal: space.lg, paddingVertical: space.sm }}
     >
-      {/* The box and the ring keep their place, so ticking one chip never moves the others. */}
-      <View style={{ width: 20, height: 20, ...corner(radius.check), borderWidth: 2, borderColor: selected ? p.primary : p.muted, backgroundColor: selected ? p.primary : "transparent", alignItems: "center", justifyContent: "center" }}>
-        {selected && <Icon name="check" fixed size={16} color="onPrimary" />}
+      {selected && <Paint kind="chosen" radius={radius.touch} />}
+      {/* The box keeps its place, so ticking one chip never moves the others. */}
+      <View style={{ width: 20, height: 20, ...corner(radius.check), borderWidth: 2, borderColor: selected ? p.onChosen : p.muted, backgroundColor: selected ? p.onChosen : "transparent", alignItems: "center", justifyContent: "center" }}>
+        {selected && <Icon name="check" fixed size={16} color="chosen" />}
       </View>
       <View style={{ flexShrink: 1 }}>
         {/* Bold words are wider, so their room is kept from the start. */}

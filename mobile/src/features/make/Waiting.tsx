@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { View } from "react-native";
 
 import { goView, missing, recipeById, restart, selectDrink, setPeople, setupView, unrated, whenText, type DrinkId, type State } from "@/core/index.ts";
 import { LiveTimer, useLiveTimer } from "@/features/LiveTimer";
@@ -6,7 +7,9 @@ import { moveOnce, openPage } from "@/lib/nav";
 import { resumable, type Place } from "@/store/placeRules";
 import { openDrink, usePlaces } from "@/store/places";
 import { act } from "@/store/store";
+import { space } from "@/theme";
 import { Group, Row } from "@/ui";
+import { DrinkThumb } from "./Thumb";
 
 /** The drink you are on, if it is part way, or null. The others that are part way are in store/places. */
 export function partWay(S: State): { step: number; of: number } | null {
@@ -31,47 +34,51 @@ function usual(S: State, now: number): { drink: DrinkId; people: number; name: s
   return { drink: last.d, people: last.n, name: recipe.name, minutes };
 }
 
-/** What was left unfinished: a timer, the recipes you were in the middle of, a cup to rate. With nothing going on, the usual again. */
+/** What was left unfinished: a timer, the recipes you were in the middle of, a cup to rate. Nothing at all when there is nothing. */
 export function Waiting({ S, now }: { S: State; now: number }) {
   const timer = useLiveTimer(), places = usePlaces();
   const at = partWay(S), todo = unrated(S);
   const others = places.map((place: Place) => ({ place, at: resumable(S, place, now) })).filter((x) => x.at);
   // The timer opens its own step, so a row that would open the same one says nothing new.
   const same = (drink: string, step: number) => timer?.drink === drink && timer.step === step;
-  const again = at || others.length || timer ? null : usual(S, now);
   const last = todo.length ? recipeById(todo[0].d).name : "";
   const when = todo.length ? whenText(todo[0].t, now).replace(/^(To|Yester)day$/, (d) => d.toLowerCase()) : "";
   const rows = [
     at && !same(S.drink, at.step) && (
       <Row
-        key="resume" icon="moka" title={`Resume ${recipeById(S.drink).name}`} note={`Step ${at.step + 1} of ${at.of}`}
+        key="resume" lead={<DrinkThumb drink={S.drink} />} title={`Resume ${recipeById(S.drink).name}`} note={`Step ${at.step + 1} of ${at.of}`}
         onPress={() => cook(S.drink, (s) => goView(s, "cook"))}
       />
     ),
     ...others.map(({ place: { drink, step }, at: a }) => !!a && !same(drink, step) && (
-      <Row key={drink} icon="moka" title={`Resume ${recipeById(drink).name}`} note={`Step ${a.step} of ${a.of}`} onPress={() => cook(drink, (s) => openDrink(s, drink))} />
+      <Row key={drink} lead={<DrinkThumb drink={drink} />} title={`Resume ${recipeById(drink).name}`} note={`Step ${a.step} of ${a.of}`} onPress={() => cook(drink, (s) => openDrink(s, drink))} />
     )),
     todo.length > 0 && (
       <Row
-        key="rate" icon="star" title={todo.length > 1 ? `${todo.length} drinks to rate` : `Rate your ${last}`}
+        key="rate" lead={<DrinkThumb drink={todo[0].d} />} title={todo.length > 1 ? `${todo.length} drinks to rate` : `Rate your ${last}`}
         note={todo.length > 1 ? `Start with the ${last} from ${when}` : `From ${when}`}
         onPress={() => openPage(`/rate/${todo[0].t}`)}
       />
     ),
-    again && (
-      <Row
-        key="again" icon="refresh" title={`${again.name} again`} note={`For ${again.people}, about ${again.minutes} min`}
-        onPress={() => cook(again.drink, (s) => restart(setPeople(selectDrink(s, again.drink), again.people)))}
-      />
-    ),
   ].filter(Boolean);
+  if (!timer && !rows.length) return null;
   return (
-    <>
+    <View style={{ paddingTop: space.md }}>
       <LiveTimer />
       {rows.length > 0 && <Group>{rows}</Group>}
-    </>
+    </View>
   );
 }
 
-/** @deprecated Use <LiveTimer />, which shows any drink's timer. */
-export const RecipeTimer = (_: { drink: string }) => <LiveTimer />;
+/** The usual again, in one tap. It stands under the shelf, and only while nothing is waiting. */
+export function Usual({ S, now }: { S: State; now: number }) {
+  const timer = useLiveTimer(), places = usePlaces();
+  const again = partWay(S) || timer || places.some((x) => resumable(S, x, now)) ? null : usual(S, now);
+  if (!again) return null;
+  return (
+    <Row
+      icon="refresh" title={`${again.name} again`} note={`For ${again.people}, about ${again.minutes} min`}
+      onPress={() => cook(again.drink, (s) => restart(setPeople(selectDrink(s, again.drink), again.people)))}
+    />
+  );
+}

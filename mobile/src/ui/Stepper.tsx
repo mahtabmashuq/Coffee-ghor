@@ -57,8 +57,8 @@ export function Stepper({ label, value, min, max, step = 1, onChange, format = S
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
       <View accessibilityElementsHidden={IOS}>{button(-1)}</View>
-      <View {...said} style={{ minWidth: 44, flexShrink: 1 }}>
-        <Rolling type="section" heading={false} maxFontSizeMultiplier={1.3} text={format(value)} value={value} />
+      <View {...said} style={{ minWidth: 60, flexShrink: 1 }}>
+        <Rolling type={format === String ? "amount" : "section"} heading={false} maxFontSizeMultiplier={1.3} text={format(value)} value={value} />
       </View>
       <View accessibilityElementsHidden={IOS}>{button(1)}</View>
     </View>

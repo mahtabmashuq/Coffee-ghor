@@ -3,8 +3,10 @@ import { View, type LayoutRectangle } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 
 import { useStill } from "@/lib/access";
+import { Paint } from "@/look/Paint";
 import { corner, radius, size, space, spring, usePalette } from "@/theme";
 import { Press } from "./Press";
+import { useControlFill } from "./tone";
 import { useTextScale } from "./textScale";
 import { Txt } from "./Txt";
 
@@ -28,7 +30,7 @@ const PAD = 4;
 function columnsFor(options: readonly { label: string }[], width: number, scale: number): number {
   const n = options.length;
   const longest = Math.max(...options.flatMap((o) => o.label.split(/[\s-]/)).map((w) => w.length));
-  const need = longest * 10 * scale + 14;
+  const need = longest * 10 * scale + space.xl;
   for (let c = n; c > 1; c--) if (width / c >= need && (n % c !== 1)) return c;
   return width / 2 >= need ? 2 : 1;
 }
@@ -36,6 +38,7 @@ function columnsFor(options: readonly { label: string }[], width: number, scale:
 /** One choice out of a few. The chosen block slides, and rows wrap when the words need the room. A short last row shares its width. */
 export function Segmented<T extends string>({ label, hideLabel, fit, options, value, onChange }: SegmentedProps<T>) {
   const p = usePalette();
+  const track = p[useControlFill()];
   const scale = useTextScale();
   const still = useStill();
   const [width, setWidth] = useState(0);
@@ -59,10 +62,10 @@ export function Segmented<T extends string>({ label, hideLabel, fit, options, va
       {!hideLabel && <Txt type="strong">{label}</Txt>}
       <View
         accessibilityRole="radiogroup" accessibilityLabel={label} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-        style={{ backgroundColor: p.soft, ...corner(radius.track), padding: PAD }}
+        style={{ backgroundColor: track, ...corner(radius.track), padding: PAD }}
       >
         <View style={{ flexDirection: "row", flexWrap: fit ? "nowrap" : "wrap" }}>
-          <Animated.View aria-hidden pointerEvents="none" style={[{ position: "absolute", left: 0, top: 0, ...corner(radius.thumb), backgroundColor: p.chosen, borderWidth: 2, borderColor: p.primary, overflow: "hidden", opacity: box ? 1 : 0 }, slide]} />
+          <Animated.View aria-hidden pointerEvents="none" style={[{ position: "absolute", left: 0, top: 0, ...corner(radius.thumb), overflow: "hidden", opacity: box ? 1 : 0 }, slide]}><Paint kind="chosen" radius={radius.thumb} /></Animated.View>
           {options.map((o) => {
             const on = o.value === value;
             return (

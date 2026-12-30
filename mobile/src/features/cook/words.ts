@@ -2,11 +2,15 @@ import type { Lang } from "@/core/index.ts";
 
 /** The timer's own words. They follow the EN | BN switch, like the steps. Buttons and settings elsewhere stay English. */
 export const timerWords = (lang: Lang) => (lang === "bn" ? {
-  timer: "timer", left: "baki", of: (total: string) => `mot ${total}`, done: "Shesh", check: "Ekhon dekho", next: "Tarpor",
+  timer: "timer", ready: "Timer", left: "baki", of: (total: string) => `mot ${total}`, done: "Shesh", check: "Ekhon dekho", next: "Tarpor",
   start: "Start", stop: "Stop", again: "Abar", up: "Shomoy shesh", started: "Timer shuru", otherStopped: "Onno timer ta bondho hoyeche",
+  off: "Pot namiyechi", forgot: "Pot ki chula te?", pot: (n: number, of: number) => `Brew ${n}/${of} shuru`,
+  skip: (milk: boolean) => (milk ? "Shorashori dudh e jao" : "Porer step e jao"),
 } : {
-  timer: "timer", left: "left", of: (total: string) => `of ${total}`, done: "Done", check: "Check it now", next: "Next",
+  timer: "timer", ready: "Timer", left: "left", of: (total: string) => `of ${total}`, done: "Done", check: "Check it now", next: "Next",
   start: "Start", stop: "Stop", again: "Again", up: "Time is up", started: "Timer started", otherStopped: "The other timer has stopped",
+  off: "Pot is off", forgot: "Is the pot on the heat?", pot: (n: number, of: number) => `Brew ${n} of ${of}`,
+  skip: (milk: boolean) => (milk ? "Skip to the milk" : "Skip to the next step"),
 });
 
 /** 252 as "4 minutes 12 seconds", for screen readers. Banglish keeps the English units, with no plural s. */

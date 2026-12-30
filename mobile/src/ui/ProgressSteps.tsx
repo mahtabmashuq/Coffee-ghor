@@ -3,7 +3,7 @@ import { View } from "react-native";
 import Animated, { isSharedValue, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from "react-native-reanimated";
 
 import { useStill } from "@/lib/access";
-import { corner, radius, space, spring, usePalette } from "@/theme";
+import { corner, radius, size, space, spring, usePalette } from "@/theme";
 import { Txt } from "./Txt";
 
 export type ProgressStepsProps = {
@@ -43,8 +43,8 @@ function Part({ i, at, live }: { i: number; at: SharedValue<number>; live: Share
   const p = usePalette();
   const fill = useAnimatedStyle(() => ({ transform: [{ translateX: `${(Math.min(1, Math.max(0, at.value - i, live ? live.value : 0)) - 1) * 100}%` }] }));
   return (
-    <View style={{ flex: 1, height: 8, ...corner(radius.bar), overflow: "hidden", backgroundColor: p.rimOff }}>
-      <Animated.View style={[{ width: "100%", height: "100%", backgroundColor: p.primary }, fill]} />
+    <View style={{ flex: 1, height: size.bar, ...corner(radius.bar), overflow: "hidden", backgroundColor: p.rimTrack }}>
+      <Animated.View style={[{ width: "100%", height: "100%", backgroundColor: p.accent }, fill]} />
     </View>
   );
 }

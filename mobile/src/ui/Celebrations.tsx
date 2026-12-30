@@ -1,21 +1,22 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Modal, Platform, ScrollView, View, useWindowDimensions } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FullWindowOverlay } from "react-native-screens";
-import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
 import { scheduleOnRN } from "react-native-worklets";
 
 import { Badge } from "@/brand/Badge";
-import { Mark } from "@/brand/Mark";
 import { announcement, type Reward, type WinCard } from "@/core/index.ts";
 import { useStill } from "@/lib/access";
 import { feel } from "@/lib/feel";
 import { useDoubleTapGuard } from "@/lib/useDoubleTapGuard";
 import { takeReward, useNextReward } from "@/store/store";
-import { corner, ease, motion, palettes, radius, size, space, spring, usePalette, type Palette } from "@/theme";
+import { HeroArt } from "@/look/Art";
+import { Glow } from "@/look/Backdrop";
+import { Grain } from "@/look/Grain";
+import { corner, radius, size, space, spring, usePalette } from "@/theme";
 import { Button } from "./Button";
-import { OnSurface } from "./Surface";
+import { Display } from "./Display";
 import { Tag } from "./Tag";
 import { toast } from "./Toast";
 import { Txt } from "./Txt";
@@ -57,9 +58,9 @@ function Card({ card, xp, up, badges, onClose }: CardProps & { onClose: () => vo
   const window = useWindowDimensions();
   // It slides in over the button that earned it, so the second half of a double tap lands here.
   const guard = useDoubleTapGuard();
-  // A level lights the house. A badge is its own picture; any others are listed below.
+  // A level is the house with its light on. A badge is its own picture; any others are listed below.
   const listed = up ? badges : badges.slice(1);
-  const disc = window.height < SHORT ? 104 : 136;
+  const short = window.height < SHORT, disc = short ? 104 : 136, picture = short ? 200 : 300;
 
   const open = useSharedValue(still ? 1 : 0), tall = useSharedValue(window.height), prize = useSharedValue(still ? 1 : 0);
   const shade = useAnimatedStyle(() => ({ opacity: open.value }));
@@ -97,24 +98,24 @@ function Card({ card, xp, up, badges, onClose }: CardProps & { onClose: () => vo
         <Animated.View style={[{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, backgroundColor: p.scrim }, shade]} />
         <Animated.View
           onLayout={(e) => arrive(e.nativeEvent.layout.height)}
-          style={[{ width: "100%", maxWidth: size.maxWidth, flexShrink: 1, backgroundColor: p.surface, overflow: "hidden", ...shape }, rise]}
+          style={[{ width: "100%", maxWidth: size.maxWidth, flexShrink: 1, backgroundColor: p.bg, overflow: "hidden", ...shape }, rise]}
         >
-          <OnSurface value>
+            <Grain />
             <ScrollView style={{ flexGrow: 0 }} alwaysBounceVertical={false}>
-              {up ? <Lit /> : (
-                <Ledge p={p} wall={p.wall}>
-                  <Animated.View style={[{ padding: space.hair, ...corner(disc / 2 + space.hair), backgroundColor: p.surface, transformOrigin: "bottom" }, grow]}>
+              {up ? <HeroArt name="level" height={picture} foot={96} /> : (
+                <Glow height={disc * 2} style={{ alignItems: "center", justifyContent: "center" }}>
+                  <Animated.View style={[{ padding: space.xs, ...corner(disc / 2 + space.xs), backgroundColor: p.onArt }, grow]}>
                     <Badge id={badges[0].id} earned size={disc} />
                   </Animated.View>
-                </Ledge>
+                </Glow>
               )}
-              <View style={{ padding: space.xl, gap: space.sm }}>
+              <View style={{ paddingHorizontal: size.gutter, paddingBottom: space.lg, gap: space.xs }}>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm }}>
                   <Txt type="strong" color="muted">{card.kicker}</Txt>
                   {xp && <Tag>{xp}</Tag>}
                 </View>
-                <Txt type="title">{card.title}</Txt>
-                <Txt>{card.text}</Txt>
+                <Display max={46}>{card.title}</Display>
+                <Txt color="muted">{card.text}</Txt>
                 {listed.map((b) => (
                   <View key={b.id} style={{ flexDirection: "row", alignItems: "center", gap: space.md, paddingTop: space.sm }}>
                     <Badge id={b.id} earned />
@@ -129,7 +130,6 @@ function Card({ card, xp, up, badges, onClose }: CardProps & { onClose: () => vo
             <View style={{ paddingHorizontal: size.gutter, paddingTop: space.sm, paddingBottom: IOS ? space.lg : Math.max(inset.bottom, space.lg) }}>
               <Button label="Continue" onPress={guard(leave)} />
             </View>
-          </OnSurface>
         </Animated.View>
       </View>
     </Over>
@@ -145,46 +145,3 @@ function Over({ children, onBack }: { children: ReactNode; onBack: () => void })
 
 /** The picture leaves room for the words on a small phone. */
 const SHORT = 640;
-
-/** The prize stands on a walnut ledge, like everything else in the kitchen. */
-function Ledge({ p, wall, children }: { p: Palette; wall: string; children: ReactNode }) {
-  return (
-    <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ paddingTop: space.xl, backgroundColor: wall, alignItems: "center", justifyContent: "flex-end", overflow: "hidden" }}>
-      {children}
-      <View style={{ alignSelf: "stretch", height: 12, backgroundColor: p.counter, borderBottomWidth: 4, borderBottomColor: p.counterEdge }} />
-    </View>
-  );
-}
-
-/** A new level: the moka house at night, and the light goes on. Night in both themes, because that is when a lit door means someone is home. */
-function Lit() {
-  const p = palettes.dark;
-  const still = useStill();
-  const id = useId().replace(/\W/g, "");
-  const house = useWindowDimensions().height < SHORT ? 112 : 148, glow = house * 0.88;
-  const on = useSharedValue(still ? 1 : 0);
-  useEffect(() => {
-    if (still) { on.value = 1; return; }
-    const at = setTimeout(() => { on.value = ease(1, motion.moment); }, 300);
-    return () => clearTimeout(at);
-  }, [still, on]);
-  const light = useAnimatedStyle(() => ({ opacity: on.value }));
-  return (
-    <Ledge p={p} wall={p.tile}>
-      <View>
-        {/* Centred on the door. The house stands in front of it, so the light comes from inside. Gold alone turns green on brown, so it cools to flame. */}
-        <Animated.View style={[{ position: "absolute", left: house * 0.449 - glow, top: house * 0.873 - glow }, light]}>
-          <Svg width={glow * 2} height={glow * 2}>
-            <Defs>
-              <RadialGradient id={id} cx="50%" cy="50%" r="50%">
-                {[[0, 0.6], [0.25, 0.4], [0.5, 0.2], [0.75, 0.06], [1, 0]].map(([at, much]) => <Stop key={at} offset={at} stopColor={at ? p.flame : p.door} stopOpacity={much} />)}
-              </RadialGradient>
-            </Defs>
-            <Circle cx={glow} cy={glow} r={glow} fill={`url(#${id})`} />
-          </Svg>
-        </Animated.View>
-        <Mark size={house} steam night />
-      </View>
-    </Ledge>
-  );
-}

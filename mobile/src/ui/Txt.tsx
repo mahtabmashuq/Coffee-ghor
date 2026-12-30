@@ -4,12 +4,13 @@ import type { Segment } from "@/core/index.ts";
 import { useAccess } from "@/lib/access";
 import { fonts, type, usePalette, type TypeRole } from "@/theme";
 import type { ColorToken } from "./Icon";
+import { useTone } from "./tone";
 import { previewScale } from "./textScale";
 
 /** The timer and numbers are already large, so they stop growing sooner. A heading stops where it is still larger than the words under it. */
 const CAP: Record<TypeRole, number> = {
-  hero: 1.3, figure: 1.3, title: 1.7, section: 1.8,
-  step: 2, button: 2, body: 2, strong: 2, small: 2, smallStrong: 2,
+  hero: 1.3, figure: 1.3, amount: 1.4, title: 1.6, section: 1.7,
+  step: 2, row: 2, button: 2, body: 2, strong: 2, small: 2, smallStrong: 2,
 };
 
 const HEADS: ReadonlySet<TypeRole> = new Set(["hero", "title", "section"]);
@@ -30,6 +31,7 @@ export type TxtProps = Omit<TextProps, "role"> & {
 
 export function Txt({ type: role = "body", color = "ink", tabular, align, heading = HEADS.has(role), style, maxFontSizeMultiplier, ...rest }: TxtProps) {
   const p = usePalette();
+  const tone = useTone(color);
   const t = type[role];
   const { bold } = useAccess();
   // A caller can only ask for less growth than the role allows.
@@ -45,7 +47,7 @@ export function Txt({ type: role = "body", color = "ink", tabular, align, headin
         t, wrap(HEADS.has(role)),
         bold && t.fontFamily in BOLDER && { fontFamily: BOLDER[t.fontFamily] },
         zoom !== 1 && { fontSize: t.fontSize * zoom, lineHeight: t.lineHeight * zoom },
-        { color: p[color], textAlign: align, includeFontPadding: false },
+        { color: p[tone], textAlign: align, includeFontPadding: false },
         // Young Serif draws old-style figures that dip below the line unless asked for lining ones.
         t.fontFamily === fonts.display ? { fontVariant: tabular ? ["lining-nums", "tabular-nums"] : ["lining-nums"] } : tabular && { fontVariant: ["tabular-nums"] },
         style,

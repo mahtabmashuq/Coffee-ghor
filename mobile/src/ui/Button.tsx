@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import { ActivityIndicator, View, type StyleProp, type ViewStyle } from "react-native";
 
+import { Paint } from "@/look/Paint";
 import { corner, radius, size, space, usePalette } from "@/theme";
 import { Icon, type ColorToken, type IconName } from "./Icon";
 import { Press, type Feel } from "./Press";
-import { useControlFill, useOffFill } from "./Surface";
+import { useControlFill } from "./tone";
 import { useTextScale } from "./textScale";
 import { Txt } from "./Txt";
 
@@ -30,22 +31,24 @@ export type ButtonProps = {
 
 export function Button({ label, note, onPress, kind = "primary", icon, iconAfter, busy, disabled, haptic, accessibilityLabel, accessibilityHint, style }: ButtonProps) {
   const p = usePalette();
-  const soft = useControlFill(), sunk = useOffFill();
+  const soft = p[useControlFill()];
   const scale = useTextScale();
   // Room for the longest word, so a narrow row wraps to a new line before it breaks a word.
   const minWidth = Math.max(...label.split(" ").map((w) => w.length)) * 11 * scale + space.lg * 2 + (icon || iconAfter || busy ? size.icon * Math.min(1.4, scale) + space.sm : 0);
   const off = !!disabled;
-  const fill = kind === "quiet" ? "transparent" : p[off ? sunk : kind === "soft" ? soft : "primary"];
-  const text: ColorToken = off ? "off" : kind === "primary" ? "onPrimary" : kind === "soft" ? "ink" : "primary";
+  const solid = kind === "primary" && !off;
+  const fill = solid ? p.primary : kind === "quiet" ? "transparent" : soft;
+  const text: ColorToken = off ? "off" : solid ? "onPrimary" : "ink";
   return (
     <Press
       onPress={onPress} disabled={off || busy} aria-busy={busy} haptic={haptic} feedback={kind === "quiet" ? "dim" : "button"}
       accessibilityLabel={accessibilityLabel ?? (note ? `${label}, ${note}` : label)} accessibilityHint={accessibilityHint}
       style={[{
-        minHeight: size.button, minWidth, maxWidth: "100%", ...corner(radius.button), backgroundColor: fill, flexDirection: "row", alignItems: "center", justifyContent: "center",
-        gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.md,
+        minHeight: note ? size.button + space.sm : size.button, minWidth, maxWidth: "100%", ...corner(note ? radius.button + space.xs : radius.button), overflow: "hidden", backgroundColor: fill, flexDirection: "row", alignItems: "center", justifyContent: "center",
+        gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.sm,
       }, style]}
     >
+      {solid && <Paint radius={note ? radius.button + space.xs : radius.button} />}
       {busy ? <ActivityIndicator color={p[text]} /> : icon && <Icon name={icon} color={text} />}
       <View style={{ flexShrink: 1 }}>
         <Txt type="button" color={text} align="center">{label}</Txt>
@@ -73,20 +76,25 @@ export type IconButtonProps = {
   valueText?: string;
   onLongPress?: () => void;
   onPressOut?: () => void;
+  /** As large as a Button: the round one next to a drink's name on Home. */
+  big?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
-export function IconButton({ icon, label, onPress, kind = "quiet", disabled, haptic = "none", valueText, onLongPress, onPressOut, style }: IconButtonProps) {
+/** A round button. On a picture, inside <On ground="art">, `soft` is a dark veil with a cream icon. */
+export function IconButton({ icon, label, onPress, kind = "quiet", disabled, haptic = "none", valueText, onLongPress, onPressOut, big, style }: IconButtonProps) {
   const p = usePalette();
-  const soft = useControlFill(), sunk = useOffFill();
+  const soft = p[useControlFill()];
   const off = !!disabled;
-  const fill = kind === "quiet" ? "transparent" : p[off ? sunk : kind === "soft" ? soft : "primary"];
+  const solid = kind === "primary" && !off, r = big ? radius.button : radius.touch, side = big ? size.button : size.touch;
+  const fill = solid ? p.primary : kind === "quiet" ? "transparent" : soft;
   return (
     <Press
       onPress={onPress} onLongPress={onLongPress} onPressOut={onPressOut} disabled={off} haptic={haptic} feedback={kind === "quiet" ? "dim" : "button"} accessibilityLabel={label} aria-valuetext={valueText}
-      style={[{ width: size.touch, height: size.touch, ...corner(radius.touch), backgroundColor: fill, alignItems: "center", justifyContent: "center" }, style]}
+      style={[{ width: side, height: side, ...corner(r), overflow: "hidden", backgroundColor: fill, alignItems: "center", justifyContent: "center", opacity: off && kind !== "quiet" ? 0.55 : 1 }, style]}
     >
-      <Icon name={icon} color={off ? "off" : kind === "primary" ? "onPrimary" : "ink"} />
+      {solid && <Paint radius={r} />}
+      <Icon name={icon} size={big ? 28 : 24} color={off ? "off" : solid ? "onPrimary" : "ink"} />
     </Press>
   );
 }

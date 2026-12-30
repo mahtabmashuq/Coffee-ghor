@@ -28,7 +28,7 @@ export default function Learn() {
   const waiting = todo.length > 1 ? todo.slice(0, 10) : [];
   const recent = S.log.slice(-5).reverse().filter((x) => !waiting.includes(x));
   return (
-    <Screen nativeHeader header={<TabTitle>Learn</TabTitle>} contentStyle={{ gap: space.xl }}>
+    <Screen header={<TabTitle>Learn</TabTitle>} contentStyle={{ gap: space.xl }}>
       <TabNote>{summary(s)}</TabNote>
       <XpPlate s={s} />
       <NextMove move={move} />

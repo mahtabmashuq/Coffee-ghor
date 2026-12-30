@@ -1,23 +1,34 @@
+import { useIsFocused } from "expo-router";
 import { HeaderHeightContext } from "expo-router/react-navigation";
-import { createContext, useContext, useImperativeHandle, useRef, useState, type ComponentRef, type ReactNode, type Ref } from "react";
-import { Platform, ScrollView, StyleSheet, View, type ScrollViewProps, type StyleProp, type ViewStyle } from "react-native";
+import { StatusBar } from "expo-status-bar";
+import { createContext, useContext, useEffect, useImperativeHandle, useRef, useState, type ComponentRef, type ReactNode, type Ref } from "react";
+import { Platform, ScrollView, View, type ScrollViewProps, type StyleProp, type ViewStyle } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets, type EdgeInsets } from "react-native-safe-area-context";
 
+import { FootArt } from "@/look/Backdrop";
+import { Grain } from "@/look/Grain";
 import { corner, size, space, usePalette } from "@/theme";
 import { NATIVE_BAR } from "./nativeHeader";
-import { OnSurface } from "./Surface";
+import { On, OnSurface } from "./tone";
+
+const ios = Platform.OS === "ios";
 
 /** Set by (tabs)/_layout so a tab screen knows the bar is there. */
 export const InTabs = createContext(false);
 
+/** The browser preview draws the iPhone's floating bar, so content runs under it there too. */
+export const WEB_BAR = 62, WEB_BAR_GAP = 20;
+const web = Platform.OS === "web";
+
 /**
- * Safe areas for the screen you are on. Android and the web place tab content above the bar themselves;
+ * Safe areas for the screen you are on. Android places tab content above the bar itself;
  * on iPhone content runs under it and the inset includes the bar.
  */
 export function useScreenInsets(sheet = false): EdgeInsets {
   const i = useSafeAreaInsets();
   const inTabs = useContext(InTabs);
-  return { ...i, top: sheet ? 0 : i.top, bottom: inTabs && Platform.OS !== "ios" ? 0 : i.bottom };
+  return { ...i, top: sheet ? 0 : i.top, bottom: inTabs && !ios ? (web ? WEB_BAR + WEB_BAR_GAP + space.md : 0) : i.bottom };
 }
 
 /** How a page moves its Screen. y = 0 is the top of the page, right under whatever is above it, on every platform. */
@@ -29,15 +40,19 @@ export type ScreenProps = {
   header?: ReactNode;
   /** The route has a bar from useNativeHeader(). On iPhone the page runs under that bar and `header` is not drawn. Elsewhere it changes nothing. */
   nativeHeader?: boolean;
-  /** A drawing from the very top, edge to edge, that scrolls with the content. Use it without `header`. */
+  /**
+   * A picture from the very top, edge to edge, that scrolls with the content: <HeroArt>. With it `header` floats over the picture and stays,
+   * the clock turns cream, and once the picture has gone the clock gets a strip of page behind it. Do not set `nativeHeader` as well.
+   */
   hero?: ReactNode;
-  /** Stays at the bottom, clear of the home indicator. */
+  /** Stays at the bottom, clear of the home indicator, on the look's own foot: a warm sweep in Studio, dark in Ember. */
   footer?: ReactNode;
   /** False for a screen that lays itself out in the full height. */
   scroll?: boolean;
   /** True on form sheet routes: no status bar gap, room for the grabber. */
   sheet?: boolean;
-  bg?: "bg" | "surface" | "wall";
+  /** surface: a sheet. */
+  bg?: "bg" | "surface";
   /** False to let content touch the screen edges. The 640 limit still applies. */
   gutters?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
@@ -46,8 +61,6 @@ export type ScreenProps = {
   onScroll?: ScrollViewProps["onScroll"];
 };
 
-const ios = Platform.OS === "ios";
-
 export function Screen({ children, header, nativeHeader, hero, footer, scroll = true, sheet, bg = "bg", gutters = true, contentStyle, scrollRef, onScroll }: ScreenProps) {
   const p = usePalette();
   const inset = useScreenInsets(sheet);
@@ -55,14 +68,17 @@ export function Screen({ children, header, nativeHeader, hero, footer, scroll = 
   /** The part of the page that lies under the bar while it rests at the top. */
   const bar = (useContext(HeaderHeightContext) ?? 0) * (native ? 1 : 0);
   const [room, setRoom] = useState(0);
-  const [tall, setTall] = useState(0);
+  const [foot, setFoot] = useState(0);
+  // How far the picture reaches, and whether the clock is still on it.
+  const [seen, setSeen] = useState(0), [past, setPast] = useState(false);
+  const focused = useIsFocused();
   const side = gutters ? size.gutter : 0;
   const column: ViewStyle = { width: "100%", maxWidth: size.maxWidth, alignSelf: "center" };
   const edges: ViewStyle = { paddingLeft: inset.left, paddingRight: inset.right };
   const body: StyleProp<ViewStyle> = [column, { paddingHorizontal: side }];
   // Under a native bar the system adds the top of the screen, the home indicator, the tab bar and anything standing on it.
   const top = native ? null : header, over = native ? 0 : inset.top, below = native ? 0 : inset.bottom;
-  const under = footer ? space.lg : below + space.xl;
+  const under = footer ? space.xxxl : below + space.xl;
   const above = hero ? 0 : native || header ? space.sm : over + (sheet ? space.xl : space.lg);
   // iPhone draws the grabber itself. A sheet without a header is not a sheet: KitchenPage only borrows the insets.
   const grabber = sheet && !!header && Platform.OS === "android";
@@ -82,12 +98,19 @@ export function Screen({ children, header, nativeHeader, hero, footer, scroll = 
     };
   }, [native, bar, end, room]);
 
+  const strip = useSharedValue(0);
+  useEffect(() => { strip.value = withTiming(past ? 1 : 0, { duration: 160 }); }, [past, strip]);
+  const cover = useAnimatedStyle(() => ({ opacity: strip.value }));
+  const scrolled: ScrollViewProps["onScroll"] = hero ? (e) => { setPast(seen > 0 && e.nativeEvent.contentOffset.y > seen - inset.top - space.xl); onScroll?.(e); } : onScroll;
+
   return (
     <OnSurface value={bg === "surface"}>
+      {hero && focused && <StatusBar style={past ? "auto" : "light"} animated />}
       {/* Kept as a real view: flattened, an iPhone sheet finds the scroll view and stretches it over the header and footer. */}
       <View collapsable={false} style={{ flex: 1, backgroundColor: p[bg] }}>
+        {bg === "bg" && !native && <Grain />}
         {/* With a native bar nothing may come before the scroll view: the large title and a second tap on the tab both look for it here. */}
-        {top && (
+        {top && !hero && (
           <View style={[edges, { paddingTop: over + (sheet && !grabber ? space.md : 0) }]}>
             {grabber && <View aria-hidden style={{ alignSelf: "center", width: 32, height: 4, marginTop: space.md, marginBottom: space.xs, ...corner(2), backgroundColor: p.rimOff }} />}
             <View style={[column, { paddingHorizontal: size.gutter }]}>{top}</View>
@@ -103,10 +126,10 @@ export function Screen({ children, header, nativeHeader, hero, footer, scroll = 
             automaticallyAdjustKeyboardInsets={!native}
             // Filling the height would make a short page under a bar scroll for nothing, by the height of the bar.
             contentContainerStyle={[edges, { flexGrow: native ? 0 : 1, paddingTop: above, paddingBottom: under }]}
-            onLayout={(e) => setRoom(e.nativeEvent.layout.height)} onContentSizeChange={(_, h) => setTall(h)}
-            onScroll={onScroll} scrollEventThrottle={onScroll ? 16 : undefined}
+            onLayout={(e) => setRoom(e.nativeEvent.layout.height)}
+            onScroll={scrolled} scrollEventThrottle={scrolled ? 16 : undefined}
           >
-            {hero}
+            {hero && <View style={{ marginLeft: -inset.left, marginRight: -inset.right }} onLayout={(e) => setSeen(e.nativeEvent.layout.height)}>{hero}</View>}
             <View style={[body, { flexGrow: 1 }, contentStyle]}>{children}</View>
           </ScrollView>
         ) : (
@@ -114,10 +137,21 @@ export function Screen({ children, header, nativeHeader, hero, footer, scroll = 
             <View style={[body, { flex: 1 }, contentStyle]}>{children}</View>
           </View>
         )}
+        {hero && (
+          <>
+            <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, right: 0, top: 0, height: inset.top, backgroundColor: p.bg }, cover]} />
+            {top && (
+              <View pointerEvents="box-none" style={[edges, { position: "absolute", left: 0, right: 0, top: inset.top }]}>
+                <View pointerEvents="box-none" style={[column, { paddingHorizontal: size.gutter }]}><On ground="art">{top}</On></View>
+              </View>
+            )}
+          </>
+        )}
         {footer && (
-          // The line is there only when something scrolls behind the footer.
-          <View style={[edges, { paddingTop: space.md, paddingBottom: Math.max(inset.bottom, space.lg), borderTopWidth: ios ? StyleSheet.hairlineWidth : 1, borderTopColor: scroll && tall + bar > room + 1 ? p.hair : "transparent" }]}>
-            <View style={[column, { paddingHorizontal: size.gutter, gap: space.sm }]}>{footer}</View>
+          <View onLayout={(e) => setFoot(e.nativeEvent.layout.height)} style={[edges, { paddingTop: space.md, paddingBottom: Math.max(inset.bottom, space.lg) + space.xs }]}>
+            {/* It reaches up over the end of the page, so what scrolls goes under it softly. */}
+            {bg === "bg" && <FootArt height={Math.max(150, foot + 44)} />}
+            <View style={[column, { paddingHorizontal: size.gutter, gap: space.sm }]}><On ground={bg === "bg" ? "foot" : "surface"}>{footer}</On></View>
           </View>
         )}
       </View>

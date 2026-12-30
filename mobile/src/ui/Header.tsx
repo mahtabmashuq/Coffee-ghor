@@ -2,9 +2,10 @@ import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 
 import { goBack } from "@/lib/nav";
-import { corner, radius, size, space } from "@/theme";
+import { corner, radius, size, space, usePalette } from "@/theme";
 import { Icon, type IconName } from "./Icon";
 import { Press } from "./Press";
+import { On, useGround } from "./tone";
 import { useTextScale } from "./textScale";
 import { Txt } from "./Txt";
 
@@ -18,9 +19,12 @@ export type HeaderProps = {
   backLabel?: string;
   showBackLabel?: boolean;
   right?: ReactNode;
+  /** Over a picture: the way back is a round button on a dark veil, and the words are cream. <Screen hero> sets it. */
+  art?: boolean;
 };
 
-export function Header({ title, onBack = () => goBack(), backIcon = "back", backLabel = backIcon === "x" ? "Close" : "Back", showBackLabel, right }: HeaderProps) {
+export function Header({ title, onBack = () => goBack(), backIcon = "back", backLabel = backIcon === "x" ? "Close" : "Back", showBackLabel, right, art = useGround() === "art" }: HeaderProps) {
+  const p = usePalette();
   const scale = Math.min(1.3, useTextScale());
   const [slot, setSlot] = useState(0);
   // Too little room between the two sides for the longest word: the title takes a line of its own instead of breaking in half.
@@ -33,7 +37,7 @@ export function Header({ title, onBack = () => goBack(), backIcon = "back", back
         <Press
           onPress={onBack} haptic="none" feedback="dim" accessibilityLabel={backLabel}
           // Pulled left so the arrow, not its touch area, lines up with the text below.
-          style={{ minWidth: size.touch, minHeight: size.touch, marginLeft: -space.md, paddingHorizontal: space.md, flexDirection: "row", alignItems: "center", gap: space.xs, ...corner(radius.touch) }}
+          style={{ minWidth: size.touch, minHeight: size.touch, justifyContent: "center", marginLeft: art ? -space.xs : -space.md, paddingHorizontal: art && !showBackLabel ? 0 : space.md, backgroundColor: art ? p.veil : undefined, flexDirection: "row", alignItems: "center", gap: space.xs, ...corner(radius.touch) }}
         >
           <Icon name={backIcon} />
           {showBackLabel && <Txt type="strong">{backLabel}</Txt>}
@@ -43,5 +47,6 @@ export function Header({ title, onBack = () => goBack(), backIcon = "back", back
       {right}
     </View>
   );
-  return below ? <View style={{ paddingBottom: space.xs }}>{bar}{words}</View> : bar;
+  const all = below ? <View style={{ paddingBottom: space.xs }}>{bar}{words}</View> : bar;
+  return art ? <On ground="art">{all}</On> : all;
 }

@@ -1,6 +1,7 @@
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { fonts, usePalette } from "@/theme";
+import { useTone, type ColorToken } from "@/ui/tone";
 import { Mark } from "./Mark";
 
 type Props = {
@@ -8,8 +9,8 @@ type Props = {
   size?: number;
   /** Sets ঘর next to the mark instead of Coffee Ghor. Screen readers hear "Coffee Ghor" either way. */
   bangla?: boolean;
-  /** Draws mark and letters in one colour. Leave it out for the painted mark with `ink` letters. */
-  color?: string;
+  /** Mark and letters are one colour, and the door is lit. Defaults to `ink`, which is cream inside <On ground="art">. */
+  color?: ColorToken;
   /** Marks it as the screen's heading. */
   heading?: boolean;
 };
@@ -17,11 +18,11 @@ type Props = {
 // Titles stop growing at 1.3x, and the mark has to stop with them.
 const MAX_SCALE = 1.3;
 
-export function Wordmark({ size = 22, bangla = false, color, heading = false }: Props) {
-  const p = usePalette();
+export function Wordmark({ size = 22, bangla = false, color = "ink", heading = false }: Props) {
+  const p = usePalette(), tone = useTone(color);
   const { fontScale } = useWindowDimensions();
   const drawn = size * Math.min(fontScale, MAX_SCALE);
-  const markSize = Math.round(drawn * (bangla ? 1.5 : 1.36));
+  const markSize = Math.round(drawn * (bangla ? 1.5 : 1.44));
   return (
     <View
       style={[styles.row, { gap: Math.round(drawn * 0.36) }]}
@@ -29,7 +30,7 @@ export function Wordmark({ size = 22, bangla = false, color, heading = false }: 
       accessibilityRole={heading ? "header" : "text"}
       accessibilityLabel="Coffee Ghor"
     >
-      <Mark size={markSize} variant={color ? "mono" : undefined} color={color} />
+      <Mark size={markSize} color={color} />
       <Text
         maxFontSizeMultiplier={MAX_SCALE}
         numberOfLines={1}
@@ -40,7 +41,7 @@ export function Wordmark({ size = 22, bangla = false, color, heading = false }: 
           fontSize: size,
           lineHeight: Math.round(size * (bangla ? 1.5 : 1.25)),
           letterSpacing: !bangla && size > 60 ? size * -0.007 : 0,
-          color: color ?? p.ink,
+          color: p[tone],
           flexShrink: 1,
         }}
       >

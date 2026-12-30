@@ -1,21 +1,20 @@
-import { missing, stats, type DrinkId, type LogEntry, type Recipe, type State } from "@/core/index.ts";
-import type { RimState } from "@/drinks";
+import { missing, stats, type DrinkId, type LogEntry, type Recipe, type SetupView, type State } from "@/core/index.ts";
+import { capital, inWords } from "@/lib/words";
 
-const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
-const inWords = (n: number): string => WORDS[n] ?? String(n);
-const capital = (s: string): string => s[0].toUpperCase() + s.slice(1);
-
-/** The streak as a relative would say it. A gap is never called a loss. */
-export function streakWords(S: State, now: number): string {
+/** The days in a row as a relative would say it. A gap is never called a loss. `short` stands next to the app's name, `full` is what a screen reader says. */
+export function streakWords(S: State, now: number): { short: string; full: string } | null {
   const s = stats(S, now);
-  if (!s.cups) return "What are we making?";
-  if (!s.streak) return "Start a new row today";
-  if (s.streak === 1) return s.madeToday ? "Made today. Tomorrow makes two in a row." : "Made yesterday. Today makes two in a row.";
-  const row = `${capital(inWords(s.streak))} days in a row`;
-  return s.madeToday ? row : `${row}. Make one today for ${inWords(s.streak + 1)}.`;
+  if (!s.cups) return null;
+  if (!s.streak) return { short: "Start a new row today", full: "Start a new row today" };
+  if (s.streak === 1) {
+    return s.madeToday ? { short: "Made one today", full: "Made one today. Tomorrow makes two in a row." }
+      : { short: "Made one yesterday", full: "Made one yesterday. Today makes two in a row." };
+  }
+  const short = `${capital(inWords(s.streak))} days in a row`;
+  return { short, full: s.madeToday ? short : `${short}. Make one today for ${inWords(s.streak + 1)}.` };
 }
 
-/** One short line for the shelf. The recipe page has core's full description. */
+/** One short line for a drink. The recipe page has core's full description. */
 export const SHELF_LINE: Record<DrinkId, string> = {
   moka: "Small, strong and black",
   italian: "With a sweet cremina",
@@ -36,26 +35,27 @@ export const SHELF_LINE: Record<DrinkId, string> = {
 const hasFive = (x: LogEntry): boolean => x.rating === 5 || (x.ratings ?? []).some((c) => c.rating === 5);
 
 export type Status = {
-  rim: RimState;
-  /** What the rim says. */
-  history: string;
-  /** Whether it can be made now. Null when there is nothing to add. */
-  ready: { ok: boolean; text: string } | null;
+  /** What the line of light under the cup says: none, lit, or bright. The words always say it too. */
+  mark: "new" | "made" | "five";
+  words: string;
+  /** False: something is missing, so the cup is unlit. */
+  ready: boolean;
 };
 
-/** A rim is never shown without these words next to it. */
+/** Where you and a drink stand, in a few words. What is missing comes first, because that is what can be done something about. */
 export function drinkStatus(S: State, r: Recipe): Status {
   const mine = S.log.filter((x) => x.d === r.id), rated = mine.filter((x) => x.rating);
-  const made = mine.length > 0 || S.past.drinks.includes(r.id);
-  const rim: RimState = mine.some(hasFive) ? "five" : made ? "made" : "new";
+  const mark = mine.some(hasFive) ? "five" : mine.length > 0 || S.past.drinks.includes(r.id) ? "made" : "new";
   const lacks = missing(S, r).map((m) => m.replace(/ \(.*\)$/, "").replace(/ or .*$/, "").replace(/^chocolate sandwich /, ""));
-  const ready = lacks.length
-    ? { ok: false, text: lacks.length < 3 ? `needs ${lacks.join(" and ")}` : `needs ${lacks.length} things` }
-    : rim === "new" ? { ok: true, text: "ready to make" } : null;
-  if (rim === "five") return { rim, history: "5 star cup", ready };
-  if (rim === "new") return { rim, history: "New", ready };
+  if (lacks.length) return { mark, ready: false, words: lacks.length < 3 ? `Needs ${lacks.join(" and ")}` : `Needs ${lacks.length} things` };
+  if (mark === "five") return { mark, ready: true, words: "5 stars" };
+  if (mark === "new") return { mark, ready: true, words: "New" };
   const avg = rated.length ? Math.round((rated.reduce((a, x) => a + x.rating, 0) / rated.length) * 10) / 10 : 0;
-  return { rim, history: avg && !lacks.length ? `Made, ${avg} ${avg === 1 ? "star" : "stars"}` : "Made", ready };
+  return { mark, ready: true, words: avg ? `Made, ${avg} ${avg === 1 ? "star" : "stars"}` : "Made" };
 }
 
-export const statusText = (s: Status): string => (s.ready ? `${s.history}, ${s.ready.text}` : s.history);
+/** Said by a screen reader for a drink on the shelf. */
+export const statusText = ({ mark, words, ready }: Status): string => (ready || mark === "new" ? words : `${words}. You have made it before`);
+
+/** "10 steps, about 13 min" */
+export const effort = (v: SetupView): string => `${v.stepCount} steps, about ${v.plan.minutes} min`;

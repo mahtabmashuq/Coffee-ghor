@@ -33,7 +33,7 @@ export default function Pantry() {
   const S = useAppState();
   const [licences, setLicences] = useState(false);
   return (
-    <Screen nativeHeader header={<TabTitle>Pantry</TabTitle>} contentStyle={{ gap: space.xl }}>
+    <Screen header={<TabTitle>Pantry</TabTitle>} contentStyle={{ gap: space.xl }}>
       {/* First, because this is what changes from day to day. */}
       <Group title="What's in the kitchen">
         {(Object.keys(INGREDIENTS) as IngredientId[]).map((id) => {

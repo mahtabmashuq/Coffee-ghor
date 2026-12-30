@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+    <title>%WEB_TITLE%</title>
+    <style id="expo-reset">
+      html, body { height: 100%; background: #f6e8d1; }
+      html.dark, html.dark body { background: #0b0403; }
+      body { overflow: hidden; }
+      #root { display: flex; height: 100%; flex: 1; }
+    </style>
+    <!-- The browser preview: the page has the colour of the look before the app is there. src/look/state.ts does the rest. -->
+    <script>
+      (function () {
+        var look = null;
+        try { look = localStorage.getItem("coffee-ghor-look"); } catch (e) {}
+        if (look === "ember" || (look !== "studio" && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.className = "dark";
+      })();
+    </script>
+  </head>
+  <body>
+    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

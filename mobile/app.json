@@ -53,10 +53,10 @@
         {
           "image": "./assets/splash-icon.png",
           "imageWidth": 180,
-          "backgroundColor": "#F4E9DD",
+          "backgroundColor": "#F6E8D1",
           "dark": {
             "image": "./assets/splash-icon-dark.png",
-            "backgroundColor": "#17100C"
+            "backgroundColor": "#0B0403"
           }
         }
       ],
@@ -72,7 +72,7 @@
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",
-          "color": "#6A3820",
+          "color": "#A2451A",
           "sounds": [
             "./assets/sounds/timer_ring.wav"
           ]

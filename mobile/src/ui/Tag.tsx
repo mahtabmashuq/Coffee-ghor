@@ -1,14 +1,8 @@
-import { View, type StyleProp, type ViewStyle } from "react-native";
+import type { StyleProp, TextStyle } from "react-native";
 
-import { corner, radius, space, usePalette } from "@/theme";
 import { Txt } from "./Txt";
 
-/** XP, and nothing else: <Tag>+25 XP</Tag>. */
-export function Tag({ children, style }: { children: string; style?: StyleProp<ViewStyle> }) {
-  const p = usePalette();
-  return (
-    <View style={[{ alignSelf: "flex-start", ...corner(radius.tag), backgroundColor: p.reward, paddingHorizontal: space.sm, paddingVertical: space.hair }, style]}>
-      <Txt type="smallStrong" color="onReward" tabular>{children}</Txt>
-    </View>
-  );
+/** XP, and nothing else, in the look's own warm colour: <Tag>+25 XP</Tag>. */
+export function Tag({ children, style }: { children: string; style?: StyleProp<TextStyle> }) {
+  return <Txt type="strong" color="accent" tabular style={style}>{children}</Txt>;
 }

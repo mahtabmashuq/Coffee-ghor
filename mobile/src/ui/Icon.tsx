@@ -2,7 +2,8 @@ import { SymbolView, type SFSymbol } from "expo-symbols";
 import { Platform, View } from "react-native";
 import Svg, { Circle, Ellipse, Path, Rect } from "react-native-svg";
 
-import { usePalette, type Palette } from "@/theme";
+import { usePalette } from "@/theme";
+import { useTone, type ColorToken } from "./tone";
 import { useTextScale } from "./textScale";
 
 /** A path is a string. c: circle, e: ellipse with an optional turn in degrees, r: rect with a corner radius. */
@@ -81,7 +82,7 @@ const SF: Partial<Record<IconName, [SFSymbol, number]>> = {
   clock: ["clock", 20], play: ["play.fill", 16], stop: ["stop.fill", 15],
   warn: ["exclamationmark.triangle.fill", 22], bad: ["exclamationmark.circle.fill", 22], tip: ["lightbulb.fill", 22],
 };
-export type ColorToken = keyof Palette;
+export type { ColorToken };
 
 /** Core gives icon names as plain strings. An unknown one falls back to a cup rather than drawing nothing. */
 export const iconName = (name: string): IconName => (Object.hasOwn(ICONS, name) ? (name as IconName) : "cup");
@@ -97,8 +98,9 @@ export type IconProps = {
 };
 
 /** Always decorative: the control or the words next to it carry the meaning. */
-export function Icon({ name, size = 24, color = "ink", fill, fixed }: IconProps) {
+export function Icon({ name, size = 24, color: asked = "ink", fill, fixed }: IconProps) {
   const p = usePalette();
+  const color = useTone(asked);
   const scale = Math.min(1.4, Math.max(1, useTextScale()));
   const side = fixed ? size : Math.round(size * scale);
   const sf = Platform.OS === "ios" && !fill && SF[name];

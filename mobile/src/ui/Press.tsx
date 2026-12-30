@@ -4,7 +4,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withSpring, withTim
 
 import { useStill } from "@/lib/access";
 import { feel } from "@/lib/feel";
-import { corner, motion, spring, usePalette } from "@/theme";
+import { corner, motion, radius, space, spring, usePalette } from "@/theme";
 
 const Box = Animated.createAnimatedComponent(Pressable);
 const fade = Easing.out(Easing.quad);
@@ -14,7 +14,7 @@ export type Feel = keyof typeof feel | "none";
  * What the finger does to it.
  * button: a solid thing. It gives, and its colour changes.
  * give: a thing standing on a shelf. It gives, with no box around it.
- * row: a row in a list. It fills from edge to edge and does not move.
+ * row: a row in a list. It fills a little past its words and does not move.
  * dim: bare words or an icon.
  * none: the option that is already chosen.
  */
@@ -77,7 +77,9 @@ export function Press({ haptic = "press", feedback = "button", onPress, onPressI
 function Shade({ down, color, under, behind }: { down: SharedValue<number>; color: string; under?: StyleProp<ViewStyle>; behind?: boolean }) {
   const show = useAnimatedStyle(() => ({ opacity: down.value }));
   const { borderRadius, borderWidth } = StyleSheet.flatten(under) ?? {};
-  const r = (typeof borderRadius === "number" ? borderRadius : 0) - (typeof borderWidth === "number" ? borderWidth : 0);
+  // Rows have no box, so the fill reaches past the words on both sides.
+  const reach = behind && { left: -space.md, right: -space.md };
+  const r = (typeof borderRadius === "number" ? borderRadius : behind ? radius.inset : 0) - (typeof borderWidth === "number" ? borderWidth : 0);
   // A browser paints anything positioned over a plain svg, so being the first child does not put it behind the icons there.
-  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, corner(Math.max(0, r)), { backgroundColor: color }, behind && Platform.OS === "web" && { zIndex: -1 }, show]} />;
+  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, reach, corner(Math.max(0, r)), { backgroundColor: color }, behind && Platform.OS === "web" && { zIndex: -1 }, show]} />;
 }

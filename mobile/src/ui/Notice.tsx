@@ -2,9 +2,8 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 
 import { parseBold } from "@/core/index.ts";
-import { corner, radius, space, usePalette } from "@/theme";
+import { space } from "@/theme";
 import { Icon, type ColorToken } from "./Icon";
-import { OnSurface, useNoticeFill } from "./Surface";
 import { RichText, Txt } from "./Txt";
 
 export type NoticeProps = {
@@ -17,18 +16,17 @@ export type NoticeProps = {
   children?: ReactNode;
 };
 
-const COLOR = { bad: "bad", warn: "warn", tip: "ok" } as const satisfies Record<NoticeProps["kind"], ColorToken>;
+const COLOR = { bad: "bad", warn: "warn", tip: "accent" } as const satisfies Record<NoticeProps["kind"], ColorToken>;
 
+/** Something to know, on the page like everything else: a coloured sign, a bold line, and the words. */
 export function Notice({ kind, title, text, children }: NoticeProps) {
-  const p = usePalette();
-  const fill = useNoticeFill();
   return (
-    <View accessibilityRole={kind === "bad" ? "alert" : undefined} style={{ flexDirection: "row", gap: space.md, padding: space.lg, ...corner(radius.group), backgroundColor: p[fill] }}>
+    <View accessibilityRole={kind === "bad" ? "alert" : undefined} style={{ flexDirection: "row", gap: space.md, paddingVertical: space.xs }}>
       <Icon name={kind} color={COLOR[kind]} />
-      <View style={{ flex: 1, gap: space.xs }}>
-        <Txt type="strong" color={COLOR[kind]}>{title}</Txt>
-        {text && <RichText segments={parseBold(text)} />}
-        {children && <OnSurface value={fill === "surface"}><View style={{ paddingTop: space.sm, alignItems: "flex-start" }}>{children}</View></OnSurface>}
+      <View style={{ flex: 1, gap: space.hair }}>
+        <Txt type="strong" color={kind === "tip" ? "ink" : COLOR[kind]}>{title}</Txt>
+        {text && <RichText color="muted" segments={parseBold(text)} />}
+        {children && <View style={{ paddingTop: space.md, alignItems: "flex-start" }}>{children}</View>}
       </View>
     </View>
   );
