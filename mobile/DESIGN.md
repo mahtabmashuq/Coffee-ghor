@@ -1,63 +1,242 @@
-# Coffee Ghor for iPhone and Android: design system
+# Design
 
-Source of truth for the native app. The interface colours and the heading font are the web app's (`../DESIGN.md`), so both feel like one product. The drawings, the mark and the rim are new here. Values live in `src/theme/tokens.ts`. If you change a token, change it there and run `npm test`: contrast is checked.
+How Coffee Ghor for iPhone and Android looks, moves, sounds and speaks. The numbers live in the code. When this page and the code differ, find out which one is wrong and fix that one.
 
-## The idea
+The person using it is often making coffee for the first time. They stand at a stove with wet hands and read from a metre away. When two ideas compete, the one that helps them wins.
 
-**Ghor means home, and a moka pot is already built like a house.** The mark is one drawing of both: pitched lid, faceted walls, a door in the base with the light on, a chimney for a knob. The colour is coffee, all the way through: cream paper, espresso brown for anything you press, caramel after dark. The kitchen is made of the same things: a latte wall, a walnut counter, cream enamel with a brown rim, a plain aluminium pot. Blue appears only in the gas flame, water and ice.
+## Two looks
 
-It is read by a parent at the stove, a metre away, with wet hands. If a choice makes that harder, it loses.
+| | Studio | Ember |
+|---|---|---|
+| Idea | Product photographs on film, terracotta to cream, on a cream page | One warm light in a dark kitchen, seen through a doorway |
+| Shows by itself | While the phone is light | While the phone is dark |
+| Page | `#F6E8D1` | `#0B0403` |
+| What to press | Dark coffee, cream words | Amber, dark words |
+| Home | The name stands on the picture, above the cup | The name stands on the page, below the cup |
+| Drinks | Cut out, standing on a dark shelf | Each in a lit arch |
+| Lists | A small photograph, a thin line between rows | Light on the end of each row that is on |
+| Foot of a page | A warm sweep behind the buttons | The page itself |
+| Finish | Words under the picture | Words in the foam of the cup, when the drink has pale foam and there is room |
 
-## Signature: the rim
+The person chooses in Pantry > Settings: Automatic, Studio or Ember. Automatic follows the phone (`AUTO` in `src/look/looks.ts`). The choice has its own storage key, `coffee-ghor-look`. The saved progress knows nothing about looks. A setting that cannot be read is Automatic. The phone's own parts (status bar, keyboard, alerts, sheets, native bars) follow the look.
 
-The brown enamel rim is the only signature element, and it always counts something real.
+Both looks have the same screens, words, sizes and order. Only the traits below differ.
 
-- **On a plate it is progress.** The timer: how much time has gone. The XP plate: how close the next level is, with what you just earned shown in gold before it settles to brown.
-- **On a mug or glass it is history.** Pale: not made yet. Brown: made. Gold: someone gave it five stars.
+### What a look is made of
 
-Rules: at most one plate on a screen. A rim never appears without the words or number that say the same thing. Never use it on buttons, fields, rows, sheets, notices, or as decoration.
+`Look` in `src/look/types.ts`:
 
-## Colour rules
+| Trait | Values | Decides |
+|---|---|---|
+| `name`, `note` | words | The picker |
+| `scheme` | `light`, `dark` | What the phone's own parts wear |
+| `palette`, `strong` | colours | Every colour, and the set for Increase Contrast |
+| `bar` | colours for light and dark | The tab bar. iPhone's glass turns light or dark by what is behind it, so it needs both |
+| `words` | `above`, `below` | Where the name stands on Home |
+| `shelf` | `standing`, `arch` | How drinks are shown, and the shape and size of their pictures |
+| `rows` | `photo`, `light` | What a row in a list has |
+| `foot` | yes or no | The warm sweep behind the buttons |
+| `finish` | `under`, `inside` | Where the words stand on Finish |
 
-- `primary` espresso (caramel in the dark): actions, the chosen option, a filled rim.
-- `reward` gold: XP, stars, the five star rim. Nothing else, and never as text. The one other gold thing is the lit door in the mark.
-- `counter` walnut: shelves and counters. Never a button. Errors use `bad`, always with an icon and plain words.
-- `ok`, `warn`, `bad`: status text on `bg` or `surface` only.
-- Text pairs that are allowed are listed in `tests/contrast.test.mjs`. Do not invent others.
+A component asks for a trait, never for a look by name. `useLook().id` is only for finding pictures.
+
+### Adding a third look
+
+1. Write `src/look/<id>.ts`, shaped like `studio.ts`. Every colour, plus `strong`.
+2. Add it to `looks` in `src/look/looks.ts`. The picker shows it from there. With more than two, the choices slide sideways.
+3. Make `assets/art/<id>/` with every picture and a `grain.webp`. Without the grain, the next step stops with an error. `art.json` is needed only for the rising coffee and for crops.
+4. Run `node scripts/art.mjs`.
+5. Add the new file to `COLOURS` in `tests/design.test.mjs`. `tests/contrast.test.mjs` finds the look by itself.
+6. If Automatic should use it, change `AUTO`.
+
+The foot sweep, the shelf and the light beside lists are one picture each, tied to the trait and not to the look (`src/look/Backdrop.tsx`). A look that takes `foot: true` gets Studio's terracotta. Give it its own picture, or choose the other value. A new value for a trait needs code wherever that trait is read.
+
+## Light and grain
+
+- One warm key light in every picture. Shadows are brown, never grey or black.
+- A picture ends in the page. Its last 60 points fade into the page colour, and the page's grain comes up with it, so there is no edge.
+- Solid buttons are painted: lighter at the top, darker at the foot, with a grain over it (`Paint`).
+- The page has a fine grain behind the words (`Grain`). Pictures bring their own, painted in at 3 pixels to a point. Never lay page grain on a picture.
+- Cream words on a picture need a calm, dark place in it, or a veil. A round button on a picture always has the veil.
+
+## Colour roles
+
+Use `usePalette()`. It gives the stronger set by itself when the phone asks for more contrast. Colours are written in `src/look/<id>.ts` and `src/theme/`, nowhere else.
+
+| Role | For |
+|---|---|
+| `bg` | The page, and the foot of every picture |
+| `surface` | What lies on the page: sheets, the reward card, the tab bar on Android |
+| `ink`, `muted` | Words, and quieter words |
+| `dim` | Large words waiting to be chosen, such as Cold while Hot is open. Never small |
+| `off` | Words on something that is switched off |
+| `primary`, `primaryTop`, `primaryLow`, `onPrimary` | What to press |
+| `soft`, `softOver` | Quiet controls: on the page, and on the sweep at its foot |
+| `chosen`, `chosenTop`, `onChosen` | The chosen one of several |
+| `accent` | XP, a switch that is on, words not to miss. Safe as text |
+| `offFill`, `offKnob`, `onKnob` | Switches |
+| `hair`, `line` | Thin lines |
+| `rimOff` | Edges that must be seen: empty star, empty tick box, switch that is off |
+| `reward`, `rewardTop`, `onReward`, `starOff` | Stars. Never as small text |
+| `rimTrack`, `barLow`, `barHigh` | The line that fills |
+| `ok`, `warn`, `bad`, `okSoft`, `badSoft` | Right, careful, wrong. Always with an icon and words |
+| `onArt`, `onArtQuiet`, `veil` | Words and round buttons on a picture. Dark veil and cream in both looks |
+| `pressed`, `scrim`, `lift`, `lit` | A finger's mark, the shade behind a card, a shadow, the lit door in the mark |
+
+`src/theme/kitchen.ts` holds the paints for the drawn mark and the old badge shapes.
 
 ## Type
 
-Young Serif for titles, the timer and numbers, always with lining figures: its default old-style ones dip below the line. Anek Bangla 800 draws only ঘর, because Young Serif has no Bangla letters. Atkinson Hyperlegible Next for everything you read. Both SIL OFL. Numbers that change use tabular figures. Sentence case. No Latin letters styled to look Bangla. Text follows the phone's text size setting: display roles stop at 1.3x, reading roles at 2x, and layouts must survive that.
+Young Serif speaks: names, titles, amounts, times. Atkinson Hyperlegible Next explains: it keeps letters apart that look alike. Anek Bangla is only for ঘর in the wordmark. Banglish steps are in Latin letters.
 
-## Shape
+| Role | Size and line | For |
+|---|---|---|
+| `hero` | 50 / 60 | A page's name |
+| `figure` | 52 / 62 | XP, and a timer that is not the point of the page |
+| `amount` | 32 / 39 | A number to read across the counter |
+| `title` | 28 / 36 | A title on the page |
+| `section` | 23 / 30 | A part of a page |
+| `step` | 19.5 / 27.5 | What to do now |
+| `button` | 19 / 24 bold | Buttons |
+| `row` | 18.5 / 24 semibold | The name of a row |
+| `body`, `strong` | 17 / 24 | Reading |
+| `small`, `smallStrong` | 15 / 20 | Notes. Nothing in a page is smaller |
 
-- No shadows, no gradients, no pills, no outlined cards. Things stand on something or sit in a group.
-- **Group** (Pantry, Learn, options): `surface` fill, 12 radius, 2pt `line` dividers between rows, rows at least 56 high. This is the default container for dense screens. Never put a group inside a group.
-- **Plate**: `surface` fill, 18 radius, 6pt rim. Only for the timer and XP.
-- Buttons 60 high, 12 radius. Touch targets at least 48. Gutters 16. Content stops at 640 wide and centres on tablets.
+- Use `<Txt type>`. A name or a time that fills its width uses `<Display>` or `<Figure>`: they pick the size from the width (`fit()` in `src/theme/measure.ts`).
+- Every drink's name fits a 320 point phone at 34 or larger, in at most two lines. The timer is up to 112 points, and a time like 2:49 is at least 104 on a 390 point phone.
+- Young Serif needs a line height of at least 1.19 times its size, or iPhone cuts the top off some letters.
+- Numbers that change have digits of equal width, so nothing shakes.
 
-## Screens
+## Shape and space
 
-- **Make.** Name, streak in words, Today's Special, then Hot, Cold and Frappes as a three way choice, then drinks standing two to a walnut shelf in front of a wall panel, each with name, one line of description and its status in words. At large text sizes it becomes a list.
-- **Recipe.** What to choose, what you need, then one big Start button fixed at the bottom.
-- **A step.** The kitchen from the very top of the screen, the counter, then enamel with the words. The timer plate stands on the counter front, directly under the pot it belongs to and far from Next. The scene gives up height first, the words scroll second, and Back, Next and the timer never move. Safety text is never shortened.
-- **Finish.** The drink, the XP plate, then each person rates their own cup.
-- **Pantry and Learn.** Groups. No decoration.
+- Controls are capsules at one line: button radius 30, height 60. A button of two lines stays a rounded block.
+- There are no cards. Nothing around content has a corner, because nothing is around content. Things that float have one: a sheet, the reward card, a toast, a field.
+- A corner inside a corner is the outer one minus the gap.
+- Always `corner(radius.x)` from `src/theme/shape.ts`, never a bare `borderRadius`. It asks iPhone for the continuous curve. A sheet and an arch are the exceptions.
+- Gaps come from `space`: 2, 4, 8, 12, 16, 24, 36, 56. The page has 20 at each side and is at most 640 wide.
+- A row is at least 68 high. Anything to touch is at least 48.
 
-## Illustration
+## Movement
 
-Flat shapes, no outlines, light from the left, one darker sibling for shade. Dark only for solid parts: handle, knob, grate. White enamel always stands in front of a wall. The pot in a scene has the mark's proportions. Badges are simple Bengali motifs (lotus, sun, boat, kalka, fish) in flat enamel paint. Unearned badges are a visible outline and the words "Not yet", never a padlock.
+- One curve, `out`, in `src/theme/motion.ts`. Springs are critically damped. Nothing bounces.
+- Press 90 ms, a change 260, something arriving 420, one picture into another 520, a moment such as Finish 700.
+- A picture comes in only when it is decoded, so nothing flashes.
+- While brewing, the coffee in the pot rises with the timer in 24 levels. Other timed steps turn slowly into their end picture. The picture tells the truth about the time, and it is never the only thing that does.
+- When time is up, colour crosses the timer panel, and the light breathes until someone touches the phone.
+- Changing the look dissolves the whole app.
+- Reduce Motion: things change at once, or by colour. Read it with `useStill()`.
 
-## Motion
+## Timer, sound and touch
 
-Weighty and short, like putting enamel down on stone. Press 120 ms, change 260 ms, arrive 420 ms on `cubic-bezier(.22, 1, .36, 1)`. Nothing bounces. A running timer drives the scene and the rim from the same clock. One authored moment: the finish. With Reduce Motion nothing moves, and the scene, rim and numbers still show the current value.
+- A timer is the time it ends, not a count, so a locked phone or a closed app cannot make it wrong. There is one at a time. It is never stopped by the app: a person stops it, or it is forgotten ten minutes after it ended.
+- The ring is `assets/sounds/timer_ring.wav`, 11.4 seconds. In the open app it plays every 12 seconds, at most 5 times, until any touch. On a locked phone there is one alert, and one more 45 seconds later.
+- The ring in the open app plays with the iPhone's mute switch on, and turns other sound down. That is meant: the pot is on a flame.
+- Permission for alerts is asked the first time a timer starts, when the reason is plain. If alerts are off, the app says so.
+- Touch has names for what happened, in `src/lib/feel.ts`: `select`, `press`, `start`, `stop`, `success`, `warn`, `error`. Opening a page and going back are silent.
+- The screen stays on during steps.
+- One move between screens at a time, 450 ms apart. Finish waits a little longer, so a double tap on Next cannot end a recipe.
 
-## Voice
+## Words
 
-A calm relative standing next to you at the stove. Say what to do, then why. "Four days in a row", then after a gap "Start a new row today", never "You lost your streak". A pot on a flame cannot be paused, so the timer button says Stop. Drink names stay English in both languages. No em dashes, no emoji.
+- Calm, like a relative who makes good coffee. Say what to do, then why if it helps.
+- Sentence case. Short sentences. One thing to do at a time.
+- Recipe, step and advice words come from `src/core` and are never rewritten in a screen. Safety words are never shortened, hidden or put behind a tap.
+- An error says what happened and what to do next. Nobody is blamed.
+- A button says what it does: Start making, Finish, Reset settings.
+- No long dashes, no emoji. A test checks this in `src`.
+- Steps can be read in English or Banglish, with a switch on the picture.
 
-## Needs a human eye before release
+## What belongs to the phone
 
-- A native Bangla reader checks how ঘর is set, and the Banglish.
-- Someone who knows the motifs checks the badges.
-- The vertical position of Young Serif and ঘর on a real iPhone and a real Android phone.
+The rule: where the phone has its own part and people already know it with their hands, use that. Where the look carries the meaning, draw it. Every iPhone path has something that works on Android and in a browser.
+
+**iPhone**
+
+| Part | Why |
+|---|---|
+| Native tab bar, glass from iOS 26, never shrinking | A small bar is hard to hit from a metre away with wet hands |
+| Native bar with Back on plain pages: Settings, Equipment, a topic, a quiz (`NATIVE_BAR` in `src/ui/nativeHeader.ts`) | The way back is where it always is. Pages with a picture at the top have round buttons on it instead |
+| A cup grows into its recipe (`CUP_ZOOM` in `src/lib/nav.ts`) | Shows where you went. Off with Reduce Motion |
+| SF Symbols for common signs, the system's switch, form sheets with the system's corner | Known at a glance, and they follow the phone's settings |
+| The timer in the tab bar on iPhone with iOS 26 (`TIMER_IN_BAR` in `src/features/LiveTimer.tsx`) | Always in reach while you look around |
+| Time Sensitive alerts | They come through Focus when the person allows it |
+| No swipe back on a step, Finish or the first run | A wet thumb must not lose the recipe |
+
+**Android**
+
+| Part | Why |
+|---|---|
+| Native tab bar with Material icons | The same reason as above |
+| Exact alarms, and a channel that counts as an alarm (`timers-alarm`) | Rings on time and in silent mode |
+| The Back button and gesture go one step back in a recipe. A swipe between steps leaves the 24 points at each edge to it | Back must never throw a recipe away |
+| Ripple on rows, Android's own vibration words | What a finger expects there |
+| Our own header and sheet grabber | So that they wear the look |
+
+A browser is a preview for work and tests. It has no alerts and no vibration.
+
+## Pictures
+
+Every large picture is a 3D render, made on a computer beforehand (see [bake/README.md](bake/README.md)). The app only crops it, fades its foot and dissolves it.
+
+**They must be true.** A picture of a step shows what `src/core/steps.ts` tells people to do at that step. Read the step before you make or change its picture. People copy what they see:
+
+- Kettle: hot water, just before it boils.
+- Ground coffee: like table salt.
+- Water: just below the safety valve. The valve is never covered.
+- Basket: level and loose, with a clean rim. Never pressed.
+- On the heat: screwed tight, lid open.
+- Brewing: a slow stream the colour of honey.
+- Cooling: the base under cold water.
+- Milk: steaming with small bubbles at the edge, not boiling. Only Café au Lait boils it, once.
+- Whipping: thick enough to hold on a spoon turned upside down.
+- `serve` shows the drink's own recipe picture. Cups, foam, ice and toppings match the recipe.
+
+**Names, sizes and weights.** Files are `assets/art/<look>/<name>.webp`, sRGB, 3 pixels to a point.
+
+| Name | Points | At most |
+|---|---|---|
+| `home-<drink>` | 390 x 560 | 170 KB |
+| `recipe-<drink>` | 390 x 440 | 170 KB |
+| `finish-foam`, `-crema`, `-iced`, `-frappe` | 390 x 500 | 170 KB |
+| `scene-<step>`, and `-end` for the timed ones | 390 x 430 | 170 KB |
+| `brew-00` to `brew-23` | the rectangle in `art.json` | 50 KB |
+| `cup-<drink>` | 120 x 160 standing, 112 x 146 in an arch | 25 KB |
+| `ing-<thing>` | 56 x 56 | 25 KB |
+| `badge-<badge>` | 120 x 120 in Studio, 112 x 146 in Ember | 28 KB |
+| `pantry`, `learn`, `level`, `size-table` | 390 x 300 | 170 KB |
+| `size-pot`, `size-jug`, `size-cup` | 200 x 240, cut out | 60 KB |
+
+One look weighs at most 9 MB. `scripts/art.mjs` holds the exact list and checks it.
+
+**Room for words**
+
+- Step: what matters stays within 45 to 345 across and 110 to 400 down. Buttons stand on the top 100.
+- Home, `words: "above"`: the top 210 points are calm and dark enough for cream words, with the cup below. `words: "below"`: the cup stands between 75 and 430.
+- Finish: with `finish: "inside"` the words are dark and stand in the cup, so the foam there is pale and even.
+- Pantry and Learn: the words are at the left and low, so the things stand at the right.
+- Every large picture ends in the look's page colour.
+- Pictures are cropped on small phones and tablets. What must stay in view is `focus` in `art.json`, from 0 to 1.
+
+Until a picture is there, `scripts/art.mjs` borrows a neighbour from the same look. An end picture, a brew level and an ingredient are never borrowed: the wrong one would say something untrue.
+
+## What everyone can count on
+
+- Words reach 4.5 to 1 against what they lie on. Large words and shapes that mean something reach 3 to 1. With more contrast switched on, ink, quiet words and accent reach 7 to 1 on the page. `tests/contrast.test.mjs` checks every look.
+- Text grows with the phone's setting. Reading text and buttons grow to 2 times. Names, titles and numbers stop between 1.3 and 1.7, because it is large already. Layouts stack when words need the width.
+- On a step, the picture gives up its room first. Then the words scroll. The timer, Back and Next stay where they are.
+- Everything to touch is at least 48 points and has a name for a screen reader. Pictures are silent when the words beside them say the same.
+- Colour is never the only sign. There is a word, an icon or a shape too.
+- A bar that fills always has the number in words next to it.
+- The timer is spoken: started, one minute, ten seconds, time is up. With VoiceOver, a two finger double tap starts it and never stops it.
+- Bold Text (iPhone), Increase Contrast and Reduce Motion are followed while the app is open (`src/lib/access.ts`). Reduce Transparency is read there too, but nothing uses it yet, so it is not promised.
+
+## Never
+
+- Change `src/core`, or the shape of the saved data, for a design reason.
+- Shorten a safety word, or let a picture contradict a step.
+- Stop a timer without being asked.
+- A card around content. A bounce. A grey shadow.
+- A colour, a size of type or a gap typed into a component. `tests/design.test.mjs` fails on them.
+- `if (look is Ember)` in a component. Ask for the trait.
+- Small words on a bare picture.
+- A long dash or an emoji.

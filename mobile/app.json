@@ -25,7 +25,8 @@
     "android": {
       "package": "com.coffeeghor.app",
       "adaptiveIcon": {
-        "backgroundColor": "#3B2418",
+        "backgroundColor": "#BE5716",
+        "backgroundImage": "./assets/android-icon-background.png",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
@@ -52,7 +53,7 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",
-          "imageWidth": 180,
+          "imageWidth": 192,
           "backgroundColor": "#F6E8D1",
           "dark": {
             "image": "./assets/splash-icon-dark.png",

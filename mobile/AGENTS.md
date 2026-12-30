@@ -1,83 +1,51 @@
-This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
+# For the next agent
 
-## Expo has changed — do not trust your training data
+An Expo SDK 58 and React Native 0.88 app for iPhone and Android. Read [README.md](README.md) for the commands and [DESIGN.md](DESIGN.md) before you touch a screen. This page holds only what you would otherwise get wrong.
 
-Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo SDK, Expo Services, or React Native API:
+## Do not touch
 
-1. Run `npx @expo/agent-cli docs:search <query>`.
-2. If the CLI can't find docs for this SDK, use the major version of `expo` in `package.json` to fetch `https://docs.expo.dev/versions/v<major>.0.0/`.
-3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
+- `src/core` is a port of `../app.js`. Do not change it for this app. `tests/parity.test.mjs` compares the two. A recipe changes in both places or not at all, and only when the person asks.
+- `../app.js`, `../index.html` and everything else outside `mobile/`. That is the web app, and people use it.
+- The shape of the saved data (`coffee-ghor-v1`) and the progress code. Both work in the web app too.
+- Files a script writes: `src/look/art.gen.ts`, `src/look/tiles.gen.ts`, `src/look/tiles.gen.web.ts`, `assets/look/web`, `assets/brand`, the icons, `assets/tabs`, the ring. README.md names the script for each.
+- `ios/` and `android/`. They are generated. Native settings go in `app.json`.
 
-## Navigation & Routing
+## Safety
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
+This app stands next to an open flame.
 
-## Expo Services
+- Never shorten, hide or soften a safety word.
+- Never stop a timer unless the person does it. A timer is an end time, never a count (`src/timer/clock.ts`).
+- A picture of a step must show what `src/core/steps.ts` says at that step.
 
-- Use Expo Build (`eas build`, formerly EAS Build) to build and sign the app in the cloud without local Xcode or Android Studio.
-- Use Expo Submit (`eas submit`, formerly EAS Submit) to submit builds to the app stores.
-- Use Expo Update (`eas update`, formerly EAS Update) to ship over-the-air updates.
+## Code
 
-Run EAS CLI as `bunx eas-cli <command>` in Bun projects or `npx eas-cli@latest <command>` otherwise. Use that form wherever the docs show `eas <command>`.
-Docs: https://docs.expo.dev/eas/index.md
+- Look first: `src/ui` has the control, `src/theme` the number, `src/look` the colour and the picture.
+- Colours from `usePalette()`, corners from `corner(radius.x)`, type from `<Txt type>`, gaps from `space`, movement from `src/theme/motion.ts`, Reduce Motion from `useStill()`, vibration from `feel`. `npm test` fails on most shortcuts.
+- Ask a look for a trait, such as `useLook().rows`. Never ask which look it is, except to find a picture.
+- Put controls that lie on a picture or on the foot of a page inside `<On ground="art">` or `<On ground="foot">`. They then pick their own fill.
+- Open a page with `openPage()` and go back with `goBack()` from `src/lib/nav.ts`, or ask `mayMove()` in a `<Link>`. Without it a double tap opens two.
+- What only iPhone has needs something that works on Android and in a browser. `NATIVE_BAR`, `CUP_ZOOM` and `TIMER_IN_BAR` each switch one such thing off in one line.
+- No new dependency without asking. If one is needed: `npx expo install <package>`, never `npm install <package>`, so that the version fits the SDK.
+- No long dashes and no emoji, in code, comments or documents. English in sentence case.
+- Android keeps the sound of a notification channel for ever. A new ring needs a new channel name in `src/timer/alerts.ts`.
+- `expo-font`, `expo-router` and the rest change with every SDK. Do not write their API from memory: read the types in `node_modules`, or `npx @expo/agent-cli docs:search <words>`, which needs the network.
 
-## Rules
+## Pictures
 
-- If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. After adding a library, run `npx @expo/agent-cli status` to learn whether the app is compatible with Expo Go or needs a development build.
-- Install packages with `npx @expo/agent-cli install <package>`, never with npm, yarn, pnpm, or bun add. It resolves SDK-compatible versions.
-- Before you declare a task done, run `npx @expo/agent-cli typecheck` and `npx @expo/agent-cli lint`.
-- Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies.
+- To add or replace one, put the file in `assets/art/<look>/` and run `node scripts/art.mjs`. It lists what is missing, what is borrowed and what is too heavy.
+- Do not edit a finished picture. Render it again: [bake/README.md](bake/README.md).
+- A picture for one look only is not finished. Both looks have every picture.
 
-<!-- BEGIN EXPO AGENT CLI MANAGED BLOCK -->
-<!-- Generated by `npx @expo/agent-cli agents:setup`. Everything inside the markers is overwritten on the next run. -->
+## Before you say it is done
 
-## Commands
+```bash
+npm run typecheck
+npm test
+```
 
-For the operations listed below, use `@expo/agent-cli` in place of the equivalent commands elsewhere in this file or in loaded skills. Use `bunx` instead of `npx` when `bun.lock` is present.
+Then look at it. Export for the web and go through what you changed, in both looks, at 390 and 320 wide, and with text at 2 times. In the browser preview, `localStorage["coffee-ghor-text-scale"] = "2"` stands in for the phone's text size, and `localStorage["coffee-ghor-look"]` takes `auto`, `studio` or `ember`. If you changed how a screen behaves, run the flow for it in `tests/e2e/flows.js`.
 
-- `npx @expo/agent-cli status` — the SDK version, the native directories, whether Expo Go can run the app, and suggested next steps
-- `npx @expo/agent-cli install <pkg>` — install a package at the version this SDK wants, and report what it changes natively. `install --fix` repairs incompatible versions.
-- `npx @expo/agent-cli dev --ios` (or `--android` or `--web`) — get the app onto a device: it prints the plan, then runs it, and builds only when the project needs a build. Add `--plan` to print the steps without running them.
-- If Metro is running when you add a platform-specific file (such as `*.web.ts`) or add, edit, or remove Metro config, run `npx @expo/agent-cli dev:stop` and repeat the original dev or start command before checking the app.
-- `npx @expo/agent-cli smoke --ios` (or `--android`) — the gate before you are done: the dev server bundles, the app is up, and nothing threw. It also saves a screenshot of the app and prints its path; open it to check what the screen shows.
-
-For everything else, run `npx @expo/agent-cli help workflow`: the other commands in order, the exit codes, and the `--json` contract. `npx @expo/agent-cli help <command>` gives the options and examples of one command.
-
-## Expo docs
-
-- `npx @expo/agent-cli docs:search <query>` detects the project’s SDK, downloads missing docs, and returns ranked matches with local file paths and line numbers.
-- `npx @expo/agent-cli docs:sync` downloads or refreshes the docs without a search.
-
-Both commands print the docs root and the selected SDK’s API reference directory. Skip other SDKs under `versions/`. Prefer local files over web requests. For `https://docs.expo.dev/<path>.md`, open `<path>.md` under the docs root.
-
-## Devices
-
-Each worktree gets its own device: `dev` and `smoke` create or reuse a simulator or emulator bound to this worktree, and `navigate` and the `runtime:*` commands use that device. Agents in parallel worktrees do not share one.
-Run `npx @expo/agent-cli dev --ios` (or `--android`) before `navigate`, `runtime:reload` or `runtime:stop`, or they refuse with `NO_BOUND_DEVICE` and name the command. Never boot, shut down or delete a simulator named `agent-cli …` yourself, and never kill an emulator instance started with `-read-only`; it may be bound to another worktree.
-
-## Expo skills
-
-For work on Expo apps or Expo Services, start with the `expo-overview` skill. If unavailable, ask the user whether to run `npx @expo/agent-cli agents:setup` to install Expo skills for their user account. Then read any relevant package skills listed below.
-
-<!-- BEGIN EXPO PACKAGE SKILLS -->
-
-## Package skills
-
-No package skills are available.
-
-Run `npx @expo/agent-cli skills:sync` after changing dependencies to refresh this index. Run `npx @expo/agent-cli skills:list` to see available package skills.
-
-<!-- END EXPO PACKAGE SKILLS -->
-
-Commands end with a `Suggested next:` section — suggested follow-up commands, not required steps. Run one only when it serves your current goal.
-
-## Feedback
-
-If an Expo tool, skill, or doc leaves you guessing, forces a workaround, or gives incorrect guidance, offer to send feedback with `npx @expo/agent-cli feedback`.
-
-Never include secrets or personal data. Show the user the message and get their consent before sending. If they decline, do not ask again this session.
-
-<!-- END EXPO AGENT CLI MANAGED BLOCK -->
+- There is no linter. `npx @expo/agent-cli lint` tries to install one: do not run it.
+- A browser proves nothing about alerts, vibration, sound on a locked phone, glass, sheets, or the Back button. Say plainly that you could not try them. Nobody has yet: see README.md.
+- When a rule, a role, a trait or a size changes, change DESIGN.md in the same piece of work.
