@@ -43,8 +43,8 @@ export function ToastHost() {
   }, [t]);
   if (!t && !mounted) return null;
   const body = <ToastBody t={t} />;
-  // On iPhone a sheet covers the root view, so the toast needs its own window.
-  return Platform.OS === "ios" ? <FullWindowOverlay>{body}</FullWindowOverlay> : body;
+  // On iPhone a sheet covers the root view, so the toast needs its own window. It must not shut VoiceOver out of the screen behind.
+  return Platform.OS === "ios" ? <FullWindowOverlay unstable_accessibilityContainerViewIsModal={false}>{body}</FullWindowOverlay> : body;
 }
 
 function ToastBody({ t }: { t: Shown | null }) {
@@ -52,7 +52,8 @@ function ToastBody({ t }: { t: Shown | null }) {
   const inset = useSafeAreaInsets();
   const reduced = useReducedMotion();
   return (
-    <View pointerEvents="none" style={{ position: "absolute", top: inset.top + space.sm, left: size.gutter, right: size.gutter, alignItems: "center", zIndex: 10 }}>
+    // Already announced, so VoiceOver has nothing to find here.
+    <View pointerEvents="none" accessibilityElementsHidden style={{ position: "absolute", top: inset.top + space.sm, left: size.gutter, right: size.gutter, alignItems: "center", zIndex: 10 }}>
       {t && (
         <Animated.View
           key={t.id}

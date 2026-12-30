@@ -43,10 +43,10 @@ export const fonts = {
   bold: "AtkinsonHyperlegibleNext_700Bold",
 } as const;
 
-/** Type roles. Sizes are points at the default text size; everything scales with the phone's setting. */
+/** Type roles. iPhone cuts the top off a 5 in Young Serif when a line is under 1.19 times the size. Sizes are points at the default text size; everything scales with the phone's setting. */
 export const type = {
-  timer: { fontFamily: fonts.display, fontSize: 52, lineHeight: 58 },
-  xp: { fontFamily: fonts.display, fontSize: 52, lineHeight: 60 },
+  timer: { fontFamily: fonts.display, fontSize: 52, lineHeight: 62 },
+  xp: { fontFamily: fonts.display, fontSize: 52, lineHeight: 62 },
   title: { fontFamily: fonts.display, fontSize: 27, lineHeight: 35 },
   plate: { fontFamily: fonts.display, fontSize: 25, lineHeight: 32 },
   section: { fontFamily: fonts.display, fontSize: 21, lineHeight: 28 },

@@ -50,7 +50,8 @@ export function Screen({ children, header, hero, footer, scroll = true, sheet, b
   const above = hero ? 0 : header ? space.sm : inset.top + (sheet ? space.xl : space.lg);
   return (
     <OnSurface value={bg === "surface"}>
-      <View style={{ flex: 1, backgroundColor: p[bg] }}>
+      {/* Kept as a real view: flattened, an iPhone sheet finds the scroll view and stretches it over the header and footer. */}
+      <View collapsable={false} style={{ flex: 1, backgroundColor: p[bg] }}>
         {header && (
           <View style={[edges, { paddingTop: inset.top + (sheet ? space.md : 0) }]}>
             <View style={[column, { paddingHorizontal: size.gutter }]}>{header}</View>

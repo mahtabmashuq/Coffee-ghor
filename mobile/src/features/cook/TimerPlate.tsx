@@ -39,7 +39,7 @@ export function TimerPlate({ total, state, left, progress, lang, width, onStart,
   const under = state === "done" ? w.check : state === "running" ? `${w.left} ${of}` : w.timer;
   // At the largest text there is no room for the total beside the button. It is still read out.
   const short = fits(under, 15) ? under : state === "running" ? w.left : "";
-  const height = inLine ? size.button : (large ? type.timer : type.title).lineHeight * big + type.small.lineHeight * scale;
+  const height = inLine ? Math.max(size.button, type.timer.lineHeight * big) : (large ? type.timer : type.title).lineHeight * big + type.small.lineHeight * scale;
 
   const beside = inLine && state !== "done";
   const words = state === "done" ? `${w.up}. ${w.check}` : state === "running" ? `${spoken(left)} ${w.left}, ${w.of(spoken(total))}` : `Timer, ${spoken(total)}, not started`;
