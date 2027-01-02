@@ -1,6 +1,5 @@
 import { useKeepAwake } from "expo-keep-awake";
 import { router, useFocusEffect, useIsFocused, useNavigation } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { AccessibilityInfo, BackHandler, Platform, ScrollView, StyleSheet, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { GestureDetector, usePanGesture, type PanGestureActiveEvent } from "react-native-gesture-handler";
@@ -24,6 +23,7 @@ import { Bar, Button, Display, Icon, IconButton, On, Press, Segmented, Txt, toas
 import { leastPicture, pictureHeight, roomy, SHAPE, slideOf, twoPanes } from "./layout";
 import { Picture, type Shot } from "./Picture";
 import { nextPot, nextStop, titleIn, type Stop } from "./route";
+import { Clock } from "@/ui/clock";
 import { Slide } from "@/ui/Slide";
 import { KeyLine, StepText } from "./StepText";
 import { TimerPanel } from "./TimerPanel";
@@ -114,7 +114,6 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
   const inset = useScreenInsets();
   const scale = useTextScale();
   const reduced = useStill();
-  const focused = useIsFocused();
   const navigation = useNavigation();
   const frame = useWindowDimensions();
   const { timer, left, done, ringing, start, stop } = useTimer();
@@ -368,7 +367,7 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
       onMagicTap={timing ? () => { if (!mine || done) startTimer(); } : undefined}
       onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setBox((b) => (b.w === width && b.h === height ? b : { w: width, h: height })); }}
     >
-      {focused && <StatusBar style="light" animated />}
+      <Clock art />
       <GestureDetector gesture={pan} touchAction="pan-y">
         <View style={{ flex: 1 }} collapsable={false}>
           <View style={{ position: "absolute", left: 0, top: 0, width: picture.w, height: picture.h, overflow: "hidden" }}>
@@ -379,7 +378,7 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
 
           <Animated.View style={[{ position: "absolute", left: wide ? half : 0, right: 0, top: 0, height: tall }, panel]}>
             <View style={[StyleSheet.absoluteFill, { backgroundColor: p.bg }]}><Grain /></View>
-            {!look.foot && <Melt wide={wide} />}
+            {!look.foot && <Melt wide={wide} size={wide || !timing ? MELT : Math.max(16, MELT - (picture.h - shown - slide))} />}
             {!wide && line}
             {!yields && <View {...row.props}>{about ?? (wide && <View style={{ height: inset.top + space.md }} />)}</View>}
             {yields && wide && <View style={{ height: inset.top + space.md }} />}
@@ -431,11 +430,11 @@ function Steps({ id, S, onMove }: { id: DrinkId; S: State; onMove: () => void })
   );
 }
 
-/** The words go on under the buttons. It stands over them, and goes when they are moved. */
+/** The words go on under the buttons. It stands over them, and goes when they are moved. Counted from the top: a phone leaves padding out of a percentage, a browser does not. */
 function More({ onPress }: { onPress: () => void }) {
   const p = usePalette(), fill = p[useControlFill()];
   return (
-    <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: "100%", marginBottom: -space.sm, height: size.touch, alignItems: "center" }}>
+    <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, top: space.sm - size.touch, height: size.touch, alignItems: "center" }}>
       <Press haptic="none" feedback="dim" onPress={onPress} accessibilityLabel="Read the rest" style={{ width: size.touch, height: size.touch, alignItems: "center", justifyContent: "flex-end" }}>
         <View style={{ width: MORE, height: MORE, ...corner(MORE / 2), backgroundColor: p.bg }}>
           <View style={{ flex: 1, ...corner(MORE / 2), backgroundColor: fill, alignItems: "center", justifyContent: "center", transform: [{ rotate: "90deg" }] }}><Icon name="next" size={20} fixed /></View>
@@ -476,14 +475,17 @@ function Top({ drink, people, index, total, pot, lang, width, brief, onExit }: {
   );
 }
 
-/** In a look whose pictures end in the page's own colour, the last of the picture turns into it, grain and all. */
-function Melt({ wide }: { wide: boolean }) {
+/**
+ * In a look whose pictures end in the page's own colour, the last of the picture turns into it, grain and all.
+ * Short where a timed step cuts the picture low: the flame is down there, and a flame in the dark looks like it is out.
+ */
+function Melt({ wide, size: m }: { wide: boolean; size: number }) {
   const p = usePalette();
   if (wide) return <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: -MELT, width: MELT + 1, backgroundImage: `linear-gradient(to left, ${p.bg}, ${clear(p.bg)})` }} />;
   return (
-    <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: -MELT, height: MELT + 1 }}>
+    <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: -m, height: m + 1 }}>
       <View style={[StyleSheet.absoluteFill, { backgroundImage: `linear-gradient(to top, ${p.bg}, ${clear(p.bg)})` }]} />
-      {[0.3, 0.6, 0.9].map((opacity, i) => <Grain key={i} style={{ top: MELT / 2 + (MELT / 6) * i, height: MELT / 6, opacity }} />)}
+      {[0.3, 0.6, 0.9].map((opacity, i) => <Grain key={i} style={{ top: m / 2 + (m / 6) * i, height: m / 6, opacity }} />)}
     </View>
   );
 }

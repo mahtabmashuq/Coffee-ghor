@@ -23,6 +23,7 @@ import { dropCold, getState, openStore, useLoaded } from "@/store/store";
 import { radius, usePalette } from "@/theme";
 import { TimerProvider } from "@/timer/TimerProvider";
 import { Celebrations, ToastHost } from "@/ui";
+import { useUnderClock } from "@/ui/clock";
 import { useNativeHeader } from "@/ui/nativeHeader";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -159,10 +160,12 @@ function Screens() {
 
   const move = (animation: "default" | "fade" | "slide_from_bottom") => (opening !== "done" ? "none" : reduced ? "fade" : animation);
   const ios = Platform.OS === "ios";
+  // The look decides, not the phone: Ember can be on while the phone is light.
+  const under = useUnderClock(), { scheme } = useLook(), light = under === "art" || scheme === "dark";
   // iPhone rounds a sheet to match its own screen when it is not told how.
   const sheet = { presentation: "formSheet", sheetGrabberVisible: true, sheetCornerRadius: ios ? undefined : radius.sheet, animation: reduced && Platform.OS === "android" ? "fade" : "default" } as const;
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: p.bg }, animation: move("default") }}>
+    <Stack screenOptions={{ statusBarStyle: ios ? (light ? "light" : "dark") : undefined, headerShown: false, contentStyle: { backgroundColor: p.bg }, animation: move("default") }}>
       {/* The title is what the back button says to VoiceOver and in its long press list. */}
       <Stack.Screen name="(tabs)" options={{ title: "Coffee Ghor" }} />
       {/* A picture fills the top, so there is no bar: the way back floats on it. The title is for VoiceOver and the long press list. */}

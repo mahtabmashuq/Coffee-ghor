@@ -8,6 +8,7 @@ import { useStill } from "@/lib/access";
 import { useLook } from "@/look";
 import { ease, motion, space, widthOf } from "@/theme";
 import { Bar, Figure, figureSize, Icon, Txt, useTextScale } from "@/ui";
+import { sink } from "@/ui/Display";
 
 export type Win = { gained: number; from: Stats; up: boolean; badges: BadgeInfo[]; lines: { text: string; xp: number }[] };
 
@@ -41,7 +42,7 @@ export function Earned({ win, now, width }: { win: Win | null; now: Stats; width
           <View accessible accessibilityLabel={`${win.gained} XP earned`} style={{ flexDirection: "row", alignItems: "flex-end", gap: space.sm }}>
             <Figure width={figure} max={most} longest={longest} color={inside ? "ink" : "accent"}>{`+${count}`}</Figure>
             {/* On the same line as the figures, which stand a quarter of their size above the foot of their box. */}
-            <Txt type="title" heading={false} color="accent" style={{ marginBottom: Math.round(points * 0.23 - 7 * big) }} maxFontSizeMultiplier={1.3}>XP</Txt>
+            <Txt type="title" heading={false} color="accent" style={{ marginBottom: Math.round(points * 0.23 - 7 * big), transform: [{ translateY: sink(28 * big, 36 * big) }] }} maxFontSizeMultiplier={1.3}>XP</Txt>
           </View>
         )}
         <View style={{ flexShrink: 1, paddingBottom: beside && inside ? Math.round(points * 0.16) : 0 }}>

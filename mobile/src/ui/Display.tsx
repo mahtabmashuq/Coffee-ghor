@@ -1,5 +1,5 @@
 import { useState, type ComponentRef, type Ref } from "react";
-import { Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
+import { Platform, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { fit, fonts, size, tracking, usePalette, widthOf } from "@/theme";
 import type { ColorToken } from "./Icon";
@@ -8,6 +8,11 @@ import { useTextScale } from "./textScale";
 
 /** Young Serif needs this much line, or iPhone cuts the top off a 5. */
 const LINE = 1.2;
+/**
+ * Young Serif's own line is 1.412 times its size. In a lower one a browser and Android keep the letters in the middle, and an iPhone leaves them
+ * at the top: 10 points too high in the largest numbers. This moves them back. It changes nothing around them.
+ */
+export const sink = (points: number, line: number): number => (Platform.OS === "ios" ? Math.max(0, (1.412 * points - line) / 2) : 0);
 
 export type DisplayProps = {
   children: string;
@@ -52,6 +57,7 @@ export function Display({ children, max = 60, min, lines = 2, color = "ink", ali
             fontFamily: fonts.display, fontSize: f.size, lineHeight: Math.round(f.size * LINE), letterSpacing: f.size * tracking(f.size), color: p[tone], textAlign: align, includeFontPadding: false, fontVariant: ["lining-nums"],
             // Lines of big type belong together. The room above stays, or the tops would be cut.
             marginTop: i ? -Math.round(f.size * 0.16) : 0,
+            transform: [{ translateY: sink(f.size, Math.round(f.size * LINE)) }],
           }}
         >
           {line}
@@ -81,7 +87,7 @@ export function Figure({ children, max = 112, width: room, longest = children, c
   const points = figureSize(longest, room ?? width, max * scale);
   return (
     <View aria-hidden pointerEvents="none" onLayout={room === undefined ? (e) => setWidth(e.nativeEvent.layout.width) : undefined} style={[room === undefined ? { alignSelf: "stretch" } : { flexShrink: 0 }, style]}>
-      <Text numberOfLines={1} allowFontScaling={false} style={{ fontFamily: fonts.display, fontSize: points, lineHeight: Math.round(points * LINE), letterSpacing: points * tracking(points), color: p[tone], includeFontPadding: false, fontVariant: ["lining-nums", "tabular-nums"], transform: [{ translateX: -points * 0.03 }] }}>
+      <Text numberOfLines={1} allowFontScaling={false} style={{ fontFamily: fonts.display, fontSize: points, lineHeight: Math.round(points * LINE), letterSpacing: points * tracking(points), color: p[tone], includeFontPadding: false, fontVariant: ["lining-nums", "tabular-nums"], transform: [{ translateX: -points * 0.03 }, { translateY: sink(points, Math.round(points * LINE)) }] }}>
         {children}
       </Text>
     </View>

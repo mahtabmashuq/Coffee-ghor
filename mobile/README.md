@@ -8,15 +8,15 @@ It has two looks, Studio (light) and Ember (dark). They follow the phone, or you
 
 ## What has never been tried
 
-**This app has never run on a real phone, a simulator or an emulator.** What has been checked is the code, the recipes and the screens in a browser. An earlier version, before the two looks, was once built into an Android APK, and nobody has opened it. No iPhone build has ever been made.
+**This app has never run on a real phone.** The code and the recipes are tested, and the screens are walked through in a browser. GitHub also builds the iPhone app and walks through it in a simulator, an iPhone 17 Pro with iOS 26, each time the code changes ([`iphone.yml`](../.github/workflows/iphone.yml)). The pictures of each run lie under it in the repository's Actions tab for 14 days. Older versions of iOS, from 16.4 to 18, have not been tried, and nobody has reported opening the Android test file.
 
 So nobody has seen or felt any of this yet:
 
 - alerts and the ring on a locked phone, in silent mode, in Focus or Do Not Disturb, and the permission for them
 - exact alarms on Android with battery saving on
 - vibration, and the ring in the open app with the mute switch on
-- the glass tab bar, the timer in it, the cup that grows into its recipe, sheets, Android's Back gesture
-- VoiceOver, TalkBack, Bold Text and the phone's own text size
+- how the glass tab bar, the cup that grows into its recipe and the sheets move under a finger, and Android's Back gesture
+- VoiceOver, TalkBack and Bold Text
 - how fast pictures load, and how smooth the rising coffee is
 - reading it from a metre away, with wet hands
 

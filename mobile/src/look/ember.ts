@@ -25,7 +25,7 @@ export const ember: Look = {
   strong: { ...palette, muted: palette.ink, dim: palette.muted, off: palette.muted, line: palette.muted, hair: palette.dim, rimOff: palette.muted, soft: "#3A2114", softOver: "#3A2114", veil: "rgba(20, 9, 4, 0.88)", onArtQuiet: palette.onArt },
   bar: {
     light: { quiet: "#6B4630", chosen: "#86360A", fill: "#FFF5E2", spot: "rgba(140, 66, 16, 0.13)" },
-    dark: { quiet: "#DDB68B", chosen: "#F6A63E", fill: "#261108", spot: "rgba(255, 190, 120, 0.16)" },
+    dark: { quiet: "#DDB68B", chosen: "#FFE2A8", fill: "#261108", spot: "rgba(255, 190, 120, 0.16)" },
   },
   words: "below", shelf: "arch", rows: "light", foot: false, finish: "inside",
 };

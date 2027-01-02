@@ -217,8 +217,10 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     const old = setTimeout(forget, Math.max(0, timer.endAt + STALE - Date.now()) + 100);
     const sub = AppState.addEventListener("change", (s) => {
       // Locked or left while it was ringing, and nobody has touched it: the second alert takes over.
-      if (s === "background") { if (Platform.OS !== "web") hush(); return; }
+      // The system starts a sound again that it stopped itself, and does not ask us. At its end there is nothing left of it to hear.
+      if (s === "background") { if (Platform.OS !== "web") { hush(); void chime.seekTo(chime.duration).catch(() => {}); } return; }
       if (s !== "active") return;
+      if (Platform.OS !== "web" && !bell.current) { try { chime.pause(); } catch { /* the player is already gone */ } }
       if (!isFresh(timer, Date.now())) { forget(); return; }
       if (isDone(timer, Date.now()) && timer.alertId) { setNow(Date.now()); quiet(); return; }
       if (id !== undefined) tick();
@@ -228,7 +230,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
       if (!timer.alertId && !isDone(timer, Date.now())) void cannotRing().then((never) => { if (!never) void rearm(); });
     });
     return () => { clearInterval(id); clearTimeout(old); sub.remove(); };
-  }, [timer, ring, quiet, hush, rearm, forget, askAlarm]);
+  }, [timer, ring, quiet, hush, rearm, forget, askAlarm, chime]);
 
   // Its drink goes again from the top. That pot may still be on the flame, so its timer runs on, as one of an earlier try.
   useEffect(() => onStartOver((is) => {

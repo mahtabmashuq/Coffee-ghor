@@ -20,7 +20,7 @@ import { actOnDrink, useDrink } from "@/store/store";
 import { space } from "@/theme";
 import { isDone } from "@/timer/clock";
 import { useTimer } from "@/timer/TimerProvider";
-import { Button, ButtonRow, Display, Header, Notice, Row, Screen, Txt, useTextScale } from "@/ui";
+import { Button, ButtonRow, Display, Header, Notice, Row, Screen, Txt, useScreenInsets, useTextScale } from "@/ui";
 import type { ScreenScroll } from "@/ui/Screen";
 
 export default function Drink() {
@@ -38,7 +38,7 @@ function Setup({ recipe }: { recipe: Recipe }) {
   const { width, height: glass } = useWindowDimensions();
   const large = useTextScale() >= 1.4, tight = large || width < 360;
   // The picture is cut straight, or it melts into the page and the name stands on its last part. On a small phone it gives way to a running timer.
-  const live = !!useLiveTimer(), melts = !look.foot, height = useArtHeight(live && glass < 700 ? 200 : large ? 260 : melts ? 430 : 322);
+  const top = useScreenInsets().top, live = !!useLiveTimer(), melts = !look.foot, height = useArtHeight(live && glass < 700 ? 200 : large ? 260 : melts ? 430 : 322);
 
   // Opened choices come up to the top third of the glass.
   const scroll = useRef<ScreenScroll>(null), moved = useRef(0), still = useStill();
@@ -72,7 +72,7 @@ function Setup({ recipe }: { recipe: Recipe }) {
   const again = v.resumeStep !== null && <Button kind="soft" label="Start over" accessibilityHint="Goes back to step 1" onPress={() => cook("top")} />;
   return (
     <Screen
-      hero={<CupTarget><View collapsable={false}><HeroArt name={`recipe-${recipe.id}`} height={height} foot={melts ? 130 : 0} /></View></CupTarget>}
+      hero={<CupTarget><View collapsable={false}><HeroArt name={`recipe-${recipe.id}`} height={height} foot={melts ? 130 : 0} shade={top + 56} /></View></CupTarget>}
       header={<Header />}
       scrollRef={scroll}
       onScroll={(e) => { moved.current = e.nativeEvent.contentOffset.y; }}

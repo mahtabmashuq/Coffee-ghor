@@ -18,6 +18,8 @@ What a picture must show, its size, its weight and the room it leaves for words 
 | Ember `finish-*`, `ing-*`, `pantry`, `learn`, `level` | `ember-drinks/bake` | `still.py` | `final.py` |
 | Ember `grain` | `ember-drinks/bake` | none | `tile.py` |
 
+Ember's stove pictures get one more step at the very end, on the finished WebP files: `python ember-steps/bake/flame.py <folder>` gives the flames the colours of a flame. Without it they are cream points that look like teeth.
+
 The rest of each folder:
 
 - Studio: `lib.py` (Blender, camera, light), `color.py` and `film.py` (the film look and its grain), `objects.py` (pot, kettle, jug), `compose.py`. `latteart.py` draws the hearts and leaves in the foam as small images, which `kit.py` reads.

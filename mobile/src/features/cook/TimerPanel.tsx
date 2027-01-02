@@ -99,7 +99,7 @@ function Up({ ringing }: { ringing: boolean }) {
   const climb = useAnimatedStyle(() => ({ opacity: run.value * 0.35 + glow.value * 0.4 }));
   return (
     <>
-      <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, right: 0, bottom: "100%", height: 190, backgroundImage: `linear-gradient(to top, ${light}, ${clear(light)})` }, climb]} />
+      <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, right: 0, top: -190, height: 190, backgroundImage: `linear-gradient(to top, ${light}, ${clear(light)})` }, climb]} />
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: "hidden" }]}>
         <Animated.View style={[StyleSheet.absoluteFill, across]}><Paint radius={0} /></Animated.View>
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: p.barHigh }, breath]} />

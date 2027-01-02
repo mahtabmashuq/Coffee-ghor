@@ -110,28 +110,28 @@ jobs:
           ---
           - launchApp: { stopApp: true }
           - extendedWaitUntil: { visible: "Set up my kitchen", timeout: 60000 }
-          - waitForAnimationToEnd
+          - waitForAnimationToEnd: { timeout: 4000 }
           - takeScreenshot: 01-welcome
           - tapOn: "Set up my kitchen"
           - extendedWaitUntil: { visible: "Which moka pot do you have.*", timeout: 10000 }
-          - waitForAnimationToEnd
+          - waitForAnimationToEnd: { timeout: 4000 }
           - takeScreenshot: 02-which-pot
           - tapOn: "Next"
           - extendedWaitUntil: { visible: "How do you grind your coffee.*", timeout: 10000 }
           - tapOn: "Next"
           - extendedWaitUntil: { visible: "How should it look.*", timeout: 10000 }
-          - waitForAnimationToEnd
+          - waitForAnimationToEnd: { timeout: 4000 }
           - takeScreenshot: 03-which-look
           - tapOn: "Next"
           - extendedWaitUntil: { visible: "What shall we make first.*", timeout: 10000 }
           - scrollUntilVisible: { element: "Cappuccino.*", direction: DOWN, centerElement: true }
           - tapOn: "Cappuccino.*"
           - extendedWaitUntil: { visible: "Start making.*", timeout: 10000 }
-          - waitForAnimationToEnd
+          - waitForAnimationToEnd: { timeout: 4000 }
           - takeScreenshot: 04-recipe
           - tapOn: "Start making.*"
           - extendedWaitUntil: { visible: "Next", timeout: 10000 }
-          - waitForAnimationToEnd
+          - waitForAnimationToEnd: { timeout: 4000 }
           - takeScreenshot: 05-first-step
           WALK
 
@@ -140,24 +140,24 @@ jobs:
           ---
           - launchApp: { stopApp: true }
           - extendedWaitUntil: { visible: "Pantry", timeout: 60000 }
-          - waitForAnimationToEnd
+          - waitForAnimationToEnd: { timeout: 4000 }
           - takeScreenshot: 01-home
           - scrollUntilVisible: { element: "Cold", direction: DOWN, centerElement: true }
           - tapOn: "Cold"
-          - waitForAnimationToEnd
+          - waitForAnimationToEnd: { timeout: 4000 }
           - takeScreenshot: 02-home-cold
           - tapOn: "Learn"
           - extendedWaitUntil: { visible: "Lessons", timeout: 10000 }
-          - waitForAnimationToEnd
+          - waitForAnimationToEnd: { timeout: 4000 }
           - takeScreenshot: 03-learn
           - tapOn: "Pantry"
           - extendedWaitUntil: { visible: "You can make.*", timeout: 10000 }
-          - waitForAnimationToEnd
+          - waitForAnimationToEnd: { timeout: 4000 }
           - takeScreenshot: 04-pantry
           - scrollUntilVisible: { element: "Settings.*", direction: DOWN, timeout: 40000, centerElement: true }
           - tapOn: "Settings.*"
           - extendedWaitUntil: { visible: "Automatic.*", timeout: 10000 }
-          - waitForAnimationToEnd
+          - waitForAnimationToEnd: { timeout: 4000 }
           - takeScreenshot: 05-settings
           WALK
 
@@ -166,7 +166,7 @@ jobs:
           ---
           - launchApp: { stopApp: true }
           - extendedWaitUntil: { visible: "Start the timer", timeout: 60000 }
-          - waitForAnimationToEnd
+          - waitForAnimationToEnd: { timeout: 4000 }
           - takeScreenshot: 01-brew-step
           - tapOn: "Start the timer"
           - waitForAnimationToEnd: { timeout: 3000 }
@@ -199,7 +199,7 @@ jobs:
           - takeScreenshot: 01-last-step
           - tapOn: "Finish"
           - extendedWaitUntil: { visible: "Enjoy your.*", timeout: 10000 }
-          - waitForAnimationToEnd
+          - waitForAnimationToEnd: { timeout: 4000 }
           - takeScreenshot: 02-finish
           WALK
 
@@ -208,23 +208,58 @@ jobs:
           ---
           - launchApp: { stopApp: true }
           - extendedWaitUntil: { visible: "${SEES}", timeout: 60000 }
-          - waitForAnimationToEnd
+          - waitForAnimationToEnd: { timeout: 4000 }
           - takeScreenshot: 01-page
+          WALK
+
+          cat > time-up.yaml <<'WALK'
+          appId: com.coffeeghor.app
+          ---
+          - launchApp: { stopApp: true }
+          - extendedWaitUntil: { visible: "Time is up.*", timeout: 120000 }
+          - takeScreenshot: 01-time-up
+          - tapOn: "Next"
+          - waitForAnimationToEnd: { timeout: 2000 }
+          - takeScreenshot: 02-next-step
+          WALK
+
+          cat > learn.yaml <<'WALK'
+          appId: com.coffeeghor.app
+          ---
+          - launchApp: { stopApp: true }
+          - extendedWaitUntil: { visible: "Pantry", timeout: 60000 }
+          - tapOn: "Learn"
+          - extendedWaitUntil: { visible: "How XP works.*", timeout: 10000 }
+          - tapOn: "How XP works.*"
+          - waitForAnimationToEnd: { timeout: 4000 }
+          - takeScreenshot: 01-sheet
+          - launchApp: { stopApp: true }
+          - extendedWaitUntil: { visible: "Pantry", timeout: 60000 }
+          - tapOn: "Learn"
+          - scrollUntilVisible: { element: "The Drinks.*", direction: DOWN, centerElement: true }
+          - tapOn: "The Drinks.*"
+          - waitForAnimationToEnd: { timeout: 4000 }
+          - takeScreenshot: 02-topic
           WALK
 
           # Puts a saved state where the app keeps it on an iPhone.
           cat > seed.py <<'SEED'
-          import json, os, subprocess, sys
-          udid, app, kind = sys.argv[1:4]
+          import json, os, subprocess, sys, time
+          udid, app = sys.argv[1:3]; kind = sys.argv[3].split("+")
           things = "beans ground instant milk sugar cocoa ice condensed cinnamon vanilla butterscotch cookies cream kettle scale thermo flask blender".split()
           kitchen = {"setupDone": True, "appWelcomed": True, "seenLearn": True, "inv": {k: True for k in things}, "people": 2}
-          if kind == "brew": kitchen |= {"view": "cook", "drink": "cappuccino", "step": 5}
+          if "brew" in kind: kitchen |= {"view": "cook", "drink": "cappuccino", "step": 5}
           data = subprocess.check_output(["xcrun", "simctl", "get_app_container", udid, app, "data"], text=True).strip()
           folder = os.path.join(data, "Library", "Application Support", app, "RCTAsyncLocalStorage_V1")
           os.makedirs(folder, exist_ok=True)
           for f in os.listdir(folder): os.remove(os.path.join(folder, f))
           with open(os.path.join(folder, "manifest.json"), "w") as f:
-              json.dump({} if kind == "new" else {"coffee-ghor-v1": json.dumps(kitchen)}, f)
+              save = {} if "new" in kind else {"coffee-ghor-v1": json.dumps(kitchen)}
+              for look in ("studio", "ember"):
+                  if look in kind: save["coffee-ghor-look"] = look
+              # A brew timer with 40 seconds to go.
+              if "timer" in kind: save["coffee-ghor-timer"] = json.dumps({"drink": "cappuccino", "step": 5, "total": 300, "endAt": int(time.time() * 1000) + 40000, "alertId": None})
+              json.dump(save, f)
           SEED
 
       - name: Walk through the app
@@ -253,13 +288,18 @@ jobs:
           walk ember-timer  brew    dark  large timer
           walk finish       brew    light large finish
           walk big-home     kitchen light accessibility-extra-large one-page Pantry
-          walk big-brew     brew    dark  accessibility-extra-large one-page "Start the timer"
+          walk big-brew     brew    dark  accessibility-extra-large one-page "Read the rest"
+          # The look and the phone do not agree.
+          walk ember-in-light kitchen+ember light large learn
+          walk studio-in-dark kitchen+studio dark large tabs
+          walk studio-time-up brew+timer light large time-up
+          walk ember-time-up  brew+timer dark large time-up
 
           mkdir -p "$OUT/crashes"
           find "$HOME/Library/Logs/DiagnosticReports" -name 'CoffeeGhor*' -exec cp {} "$OUT/crashes/" \; 2>/dev/null || true
           n=$(ls "$OUT/crashes" | wc -l | tr -d ' ')
           if [ "$n" != 0 ]; then bad=1; echo "::error title=Crash::The app crashed $n times"; fi
-          [ "$bad" = 0 ] && echo "::notice title=Walks::All 8 walks passed, no crash"
+          [ "$bad" = 0 ] && echo "::notice title=Walks::All 12 walks passed, no crash"
           exit $bad
 
       - name: Keep the screenshots

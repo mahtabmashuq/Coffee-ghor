@@ -1,6 +1,4 @@
-import { useIsFocused } from "expo-router";
 import { HeaderHeightContext } from "expo-router/react-navigation";
-import { StatusBar } from "expo-status-bar";
 import { createContext, useContext, useEffect, useImperativeHandle, useRef, useState, type ComponentRef, type ReactNode, type Ref } from "react";
 import { Platform, ScrollView, View, type ScrollViewProps, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
@@ -9,6 +7,7 @@ import { useSafeAreaInsets, type EdgeInsets } from "react-native-safe-area-conte
 import { FootArt } from "@/look/Backdrop";
 import { Grain } from "@/look/Grain";
 import { corner, size, space, usePalette } from "@/theme";
+import { Clock } from "./clock";
 import { NATIVE_BAR } from "./nativeHeader";
 import { On, OnSurface } from "./tone";
 
@@ -73,7 +72,6 @@ export function Screen({ children, header, nativeHeader, hero, footer, scroll = 
   const [foot, setFoot] = useState(0);
   // How far the picture reaches, and whether the clock is still on it.
   const [seen, setSeen] = useState(0), [past, setPast] = useState(false);
-  const focused = useIsFocused();
   const side = gutters ? size.gutter : 0;
   const column: ViewStyle = { width: "100%", maxWidth: size.maxWidth, alignSelf: "center" };
   // An iPhone looks for the scroll view of a tab in the first view at every level, to go to the top on a second tap. So there the grain lies in the page.
@@ -109,7 +107,7 @@ export function Screen({ children, header, nativeHeader, hero, footer, scroll = 
 
   return (
     <OnSurface value={bg === "surface"}>
-      {hero && focused && <StatusBar style={past ? "auto" : "light"} animated />}
+      {!sheet && <Clock art={!!hero && !past} />}
       {/* Kept as a real view: flattened, an iPhone sheet finds the scroll view and stretches it over the header and footer. */}
       <View collapsable={false} style={{ flex: 1, backgroundColor: p[bg] }}>
         {bg === "bg" && !native && !grainInside && <Grain />}

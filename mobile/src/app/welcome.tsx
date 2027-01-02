@@ -159,7 +159,7 @@ export default function Welcome() {
   }
 
   const art = { height: low, foot: melts ? 90 : 0 };
-  const hero = page === "drink" || page === "ready" ? <HeroArt name={`recipe-${page === "drink" ? "moka" : recipe(S).id}`} {...art} />
+  const hero = page === "drink" || page === "ready" ? <HeroArt name={`recipe-${page === "drink" ? "moka" : recipe(S).id}`} {...art} shade={inset.top + 56} />
     : page === "pot" ? <PotSizeArt size={S.mokaSize} height={low} edge />
     : page === "pitcher" ? <JugSizeArt ml={S.pitcher} height={low} edge />
     : <SceneArt scene={GRIND[S.grinderType]} drink={S.drink} {...art} />;

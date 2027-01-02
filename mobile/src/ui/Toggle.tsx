@@ -11,10 +11,10 @@ const FORM = { photo: { w: 62, h: 30, knobW: 36, knobH: 26, pad: 2 }, light: { w
 
 type Props = { on: boolean; onChange: (on: boolean) => void; disabled?: boolean };
 
-/** The switch in <Row onToggle>, which is one switch for a screen reader. iPhone gets its own, with its own haptic. */
+/** The switch in <Row onToggle>, which is one switch for a screen reader. iPhone gets its own, with its own haptic. React Native pins that one to the top of its row, so it is told not to. */
 export function ToggleMark(props: Props) {
   const p = usePalette();
-  if (Platform.OS === "ios") return <Switch value={props.on} onValueChange={props.onChange} disabled={props.disabled} trackColor={{ true: p.accent, false: p.offFill }} ios_backgroundColor={p.offFill} />;
+  if (Platform.OS === "ios") return <Switch value={props.on} onValueChange={props.onChange} disabled={props.disabled} trackColor={{ true: p.accent, false: p.offFill }} ios_backgroundColor={p.offFill} style={{ alignSelf: "auto" }} />;
   return <Drawn {...props} />;
 }
 
