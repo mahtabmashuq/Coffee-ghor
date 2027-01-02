@@ -24,3 +24,19 @@ test("nothing is placed from the top or the bottom by a percentage", () => {
   }
   assert.deepEqual(bad, []);
 });
+
+/** An iPhone mixes the colours of a gradient without weighing them by how clear they are: dark to clear cream is a cream haze half way. */
+test("a gradient that fades away fades to its own colour", () => {
+  const root = new URL("../src/", import.meta.url), bad = [];
+  for (const f of readdirSync(root, { recursive: true })) {
+    if (!/\.tsx?$/.test(f)) continue;
+    readFileSync(new URL(f, root), "utf8").split("\n").forEach((line, i) => {
+      for (const [, body] of line.matchAll(/linear-gradient\((.*?)\)` ?[},;]/g)) {
+        const ends = [...body.matchAll(/\$\{clear\(([\w.]+)\)\}/g)].map((m) => m[1]);
+        const rest = body.replace(/\$\{clear\([\w.]+\)\}/g, "");
+        for (const c of ends) if (!rest.includes(`\${${c}}`) && !rest.includes(`clear(${c},`)) bad.push(`${f}:${i + 1} ${c}`);
+      }
+    });
+  }
+  assert.deepEqual(bad, []);
+});

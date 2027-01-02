@@ -201,6 +201,9 @@ jobs:
           - extendedWaitUntil: { visible: "Enjoy your.*", timeout: 10000 }
           - waitForAnimationToEnd: { timeout: 4000 }
           - takeScreenshot: 02-finish
+          - tapOn: "4 stars"
+          - waitForAnimationToEnd: { timeout: 4000 }
+          - takeScreenshot: 03-rated
           WALK
 
           cat > one-page.yaml <<'WALK'
@@ -229,8 +232,8 @@ jobs:
           - launchApp: { stopApp: true }
           - extendedWaitUntil: { visible: "Pantry", timeout: 60000 }
           - tapOn: "Learn"
-          - extendedWaitUntil: { visible: "How XP works.*", timeout: 10000 }
-          - tapOn: "How XP works.*"
+          - extendedWaitUntil: { visible: ".*How XP works", timeout: 10000 }
+          - tapOn: ".*How XP works"
           - waitForAnimationToEnd: { timeout: 4000 }
           - takeScreenshot: 01-sheet
           - launchApp: { stopApp: true }
@@ -287,6 +290,7 @@ jobs:
           walk studio-timer brew    light large timer
           walk ember-timer  brew    dark  large timer
           walk finish       brew    light large finish
+          walk ember-finish brew    dark  large finish
           walk big-home     kitchen light accessibility-extra-large one-page Pantry
           walk big-brew     brew    dark  accessibility-extra-large one-page "Read the rest"
           # The look and the phone do not agree.
@@ -299,7 +303,7 @@ jobs:
           find "$HOME/Library/Logs/DiagnosticReports" -name 'CoffeeGhor*' -exec cp {} "$OUT/crashes/" \; 2>/dev/null || true
           n=$(ls "$OUT/crashes" | wc -l | tr -d ' ')
           if [ "$n" != 0 ]; then bad=1; echo "::error title=Crash::The app crashed $n times"; fi
-          [ "$bad" = 0 ] && echo "::notice title=Walks::All 12 walks passed, no crash"
+          [ "$bad" = 0 ] && echo "::notice title=Walks::All 13 walks passed, no crash"
           exit $bad
 
       - name: Keep the screenshots

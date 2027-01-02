@@ -2,9 +2,11 @@ import { useEffect, useRef } from "react";
 import { Platform, View, type ViewProps } from "react-native";
 
 import { feel } from "@/lib/feel";
-import { space } from "@/theme";
+import { space, type as types } from "@/theme";
 import { IconButton } from "./Button";
+import { sink } from "./Display";
 import { Rolling } from "./Rolling";
+import { useTextScale } from "./textScale";
 
 export type StepperProps = {
   /** What is being counted: "People". Read out with the value. */
@@ -48,6 +50,8 @@ export function Stepper({ label, value, min, max, step = 1, onChange, format = S
       onPress={() => by(d)} onLongPress={() => { release(); hold.current = setInterval(() => by(d), 110); }} onPressOut={release}
     />
   );
+  // In the middle of the two buttons on an iPhone too.
+  const type = format === String ? "amount" : "section", big = Math.min(1.3, useTextScale()), { fontSize, lineHeight } = types[type];
   const said: ViewProps = IOS
     ? {
       accessible: true, accessibilityRole: "adjustable", accessibilityLabel: label, accessibilityValue: { min, max, now: value, text: format(value) },
@@ -58,7 +62,9 @@ export function Stepper({ label, value, min, max, step = 1, onChange, format = S
     <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
       <View accessibilityElementsHidden={IOS}>{button(-1)}</View>
       <View {...said} style={{ minWidth: 60, flexShrink: 1 }}>
-        <Rolling type={format === String ? "amount" : "section"} heading={false} maxFontSizeMultiplier={1.3} text={format(value)} value={value} />
+        <View style={{ transform: [{ translateY: sink(fontSize * big, lineHeight * big) }] }}>
+          <Rolling type={type} heading={false} maxFontSizeMultiplier={1.3} text={format(value)} value={value} />
+        </View>
       </View>
       <View accessibilityElementsHidden={IOS}>{button(1)}</View>
     </View>

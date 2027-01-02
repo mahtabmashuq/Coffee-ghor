@@ -70,7 +70,7 @@ function Film({ name, id, height, width: known, foot = 60, shade = 0, hold = 0, 
   const box = { w: width, h: height };
   return (
     <View
-      onLayout={known === undefined ? (e) => setWidth(e.nativeEvent.layout.width) : undefined} style={[{ height, width: known, overflow: "hidden", backgroundColor: page, backgroundImage: `linear-gradient(to bottom, ${under.veil}, ${under.veil} 45%, ${clear(page)})` }, style]}
+      onLayout={known === undefined ? (e) => setWidth(e.nativeEvent.layout.width) : undefined} style={[{ height, width: known, overflow: "hidden", backgroundColor: page, backgroundImage: `linear-gradient(to bottom, ${under.veil}, ${under.veil} 45%, ${gone(under.veil)})` }, style]}
       accessible={label ? true : undefined} accessibilityRole={label ? "image" : undefined} accessibilityLabel={label}
     >
       {layers.map((l, i) => (
@@ -78,7 +78,7 @@ function Film({ name, id, height, width: known, foot = 60, shade = 0, hold = 0, 
           {(ready) => (<><Still shot={{ ...shot(l.look, l.name), ...(focus && { focus }), scale, left, sides }} box={box} onReady={() => { ready(); onReady?.(); }} />{over?.(l.name, l.look, box)}</>)}
         </Layer>
       ))}
-      {shade > 0 && <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, height: shade, backgroundImage: `linear-gradient(to bottom, ${p.veil}, ${hold > 0 ? `${p.veil} ${Math.round((100 * hold) / shade)}%, ` : ""}${clear(p.onPrimary)})` }} />}
+      {shade > 0 && <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, height: shade, backgroundImage: `linear-gradient(to bottom, ${p.veil}, ${hold > 0 ? `${p.veil} ${Math.round((100 * hold) / shade)}%, ` : ""}${gone(p.veil)})` }} />}
       {foot > 0 && <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: -1, height: foot + 1, backgroundImage: `linear-gradient(to top, ${page}, ${clear(page)})` }} />}
       {/* The page's grain comes up with its colour, or it would start on a line. */}
       {foot > 0 && !other && FOOT_GRAIN.map((opacity, i) => <Grain key={i} style={{ top: height - (foot * (3 - i)) / 6, height: foot / 6, opacity }} />)}
@@ -86,6 +86,12 @@ function Film({ name, id, height, width: known, foot = 60, shade = 0, hold = 0, 
     </View>
   );
 }
+
+/**
+ * The same rgba() colour with nothing left of it. An iPhone mixes the colours of a gradient without weighing them by how clear they are, so a dark
+ * veil that ends in clear cream is a cream haze on its way there. A gradient must fade to its own colour.
+ */
+const gone = (rgba: string): string => rgba.replace(/[\d.]+\)$/, "0)");
 
 /** Comes in when its picture is decoded, so nothing flashes, or after a moment if that is never said. */
 function Layer({ first, still, onIn, children }: { first: boolean; still: boolean; onIn: () => void; children: (ready: () => void) => ReactNode }) {

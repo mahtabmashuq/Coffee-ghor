@@ -17,6 +17,7 @@ import { EARLIER, mmss, type RunningTimer } from "@/timer/clock";
 import { stepOf, titleOf } from "@/timer/names";
 import { showsTimer, useFreshTimer, useTimer } from "@/timer/TimerProvider";
 import { Bar, Icon, InTabs, Press, Txt, useTextScale } from "@/ui";
+import { sink } from "@/ui/Display";
 
 /** iPhones from iOS 26 have a place above the tab bar for something that is going on: TimerAccessory. Elsewhere the timer is in the screen. */
 export const TIMER_IN_BAR = Platform.OS === "ios" && !Platform.isPad && parseInt(String(Platform.Version), 10) >= 26;
@@ -94,7 +95,8 @@ function Pot({ timer, sheet }: { timer: RunningTimer; sheet?: boolean }) {
 }
 
 /** Between a heading and the timer of a step: it can be read in passing. */
-const TIME = { fontSize: type.hero.fontSize * 0.8, lineHeight: type.hero.lineHeight * 0.8 };
+const POINTS = type.hero.fontSize * 0.8, LINE = type.hero.lineHeight * 0.8;
+const TIME = { fontSize: POINTS, lineHeight: LINE, transform: [{ translateY: sink(POINTS, LINE) }] };
 
 /** Time is up: the colour of what to press runs across, and glows for as long as the phone rings. Seen from the other side of the kitchen. */
 function Up({ glow }: { glow: boolean }) {

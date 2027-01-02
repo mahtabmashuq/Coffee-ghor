@@ -54,7 +54,9 @@ The foot sweep, the shelf and the light beside lists are one picture each, tied 
 ## Light and grain
 
 - One warm key light in every picture. Shadows are brown, never grey or black.
-- A picture ends in the page. Its last 60 points fade into the page colour, and the page's grain comes up with it, so there is no edge.
+- A picture ends in the page. Its last 60 points fade into the page colour, and the page's grain comes up with it, so there is no edge. In Studio the recipe and the steps are the exception: there the photograph ends in a straight edge, like a print on paper.
+- A gradient fades to its own colour, never to another clear one. An iPhone would mix a haze in between.
+- On Finish the cup gives up height to a new badge, so the stars always stand above the button.
 - Solid buttons are painted: lighter at the top, darker at the foot, with a grain over it (`Paint`).
 - The page has a fine grain behind the words (`Grain`). Pictures bring their own, painted in at 3 pixels to a point. Never lay page grain on a picture.
 - Cream words on a picture need a calm, dark place in it, or a veil. A round button on a picture always has the veil.

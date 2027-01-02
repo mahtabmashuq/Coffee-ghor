@@ -1111,6 +1111,25 @@ for (const id of IDS) {
   }
 }
 
+/* A first drink always brings a badge. The stars must still stand above the button, with room for the bar at the foot of an iPhone. */
+for (const dark of [false, true]) {
+  flows[`a new badge leaves room for the stars, ${dark ? "Ember" : "Studio"}`] = async () => {
+    for (const [width, height] of [[390, 844], [402, 874], [440, 956]]) {
+      const a = await open(cooking("cappuccino", 99), "/cook/cappuccino", { width, height, dark });
+      // Finish does not listen at once: a double tap on Next must not end a recipe.
+      await a.wait(800);
+      await a.tap("Finish");
+      await a.sees("New badge: First Cup");
+      await a.wait(1200);
+      const star = await a.page.getByRole("radio", { name: "4 stars" }).boundingBox(), low = await a.button("Rate it later").boundingBox();
+      check(star.y + star.height + 20 <= low.y, `${width} x ${height}: the stars end at ${Math.round(star.y + star.height)}, the button begins at ${Math.round(low.y)}`);
+      await a.clean(`finish at ${width}`);
+      await a.shot(`badge-${dark ? "dark" : "light"}-${width}`);
+      await a.close();
+    }
+  };
+}
+
 /* ---------- Run ---------- */
 (async () => {
   await new Promise((r) => { server.listen(0, "127.0.0.1", r); });

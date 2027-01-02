@@ -22,13 +22,13 @@ export function DoneScreen({ entry }: { entry: LogEntry }) {
   const inset = useScreenInsets(), still = useStill();
   const { width, height } = useWindowDimensions();
   const recipe = recipeById(entry.d);
-  const { inside, height: picture } = useFinish(recipe);
+  const [win] = useState(() => winFor(entry.t));
+  const badge = !!win?.reward.badges.length, { inside, height: picture } = useFinish(recipe, badge);
   // Another pot can still be on the heat.
   const timer = useLiveTimer();
   const rating = useRating(entry, { shown: true });
   const { saved, done, cur } = rating.draft;
 
-  const [win] = useState(() => winFor(entry.t));
   const now = useMemo(() => stats(S), [S]);
   // A rating earns XP for the same drink, so it joins the list.
   const rated = win ? entryXP(entry) - entryXP(win.entry) : 0;
@@ -80,7 +80,7 @@ export function DoneScreen({ entry }: { entry: LogEntry }) {
   return (
     <Screen
       scrollRef={scroll} onScroll={(e) => { from.current = e.nativeEvent.contentOffset.y; }}
-      hero={<FinishArt recipe={recipe} people={entry.n} fresh={!!win} onClose={home} />}
+      hero={<FinishArt recipe={recipe} people={entry.n} fresh={!!win} badge={badge} onClose={home} />}
       footer={(
         <View onLayout={(e) => { foot.current = e.nativeEvent.layout.height; }}>
           {saved ? (
