@@ -1,0 +1,272 @@
+# Builds the iPhone app on one of GitHub's Macs, walks through it in a simulator and keeps the screenshots.
+# It signs nothing, uploads nothing to Apple and needs no secrets.
+# The pictures: open a run on the Actions page, then "iphone-screenshots" at the bottom.
+name: iPhone
+
+on:
+  push:
+    branches: [main, claude/zen-feynman-ci4qpw]
+    paths: ["mobile/**", ".github/workflows/iphone.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  iphone:
+    name: Build and walk through
+    runs-on: macos-26
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      APP_ID: com.coffeeghor.app
+      OUT: ${{ github.workspace }}/out
+      EXPO_NO_TELEMETRY: "1"
+      MAESTRO_CLI_NO_ANALYTICS: "1"
+      MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true"
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: "240000"
+      MAESTRO_VERSION: 2.14.0
+      MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install
+        run: |
+          mkdir -p "$OUT"
+          node --version; xcodebuild -version
+          npm ci --no-audit --no-fund
+
+      - name: Make the Xcode project
+        run: |
+          set -o pipefail
+          npx expo prebuild --platform ios --no-install 2>&1 | tee "$OUT/prebuild.log"
+          cd ios
+          if ! pod install > "$OUT/pods.log" 2>&1; then
+            tail -60 "$OUT/pods.log"
+            grep -E "^\[!\]|[Ee]rror" "$OUT/pods.log" | head -6 | while IFS= read -r l; do echo "::error title=pod install::$l"; done
+            exit 1
+          fi
+          tail -5 "$OUT/pods.log"
+
+      - name: Build for the simulator
+        run: |
+          cd ios
+          scheme=$(basename "$(ls -d ./*.xcworkspace | head -1)" .xcworkspace)
+          if ! xcodebuild -workspace "$scheme.xcworkspace" -scheme "$scheme" -configuration Release \
+              -sdk iphonesimulator -destination "generic/platform=iOS Simulator" -derivedDataPath build \
+              ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > "$OUT/build.log" 2>&1; then
+            tail -80 "$OUT/build.log"
+            grep -E "(^|[: ])(fatal )?error:" "$OUT/build.log" | sort -u | head -8 | while IFS= read -r l; do echo "::error title=xcodebuild::$l"; done
+            exit 1
+          fi
+          app=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)
+          test -f "$app/main.jsbundle"
+          echo "APP=$PWD/$app" >> "$GITHUB_ENV"
+          echo "::notice title=Build::The iPhone app compiles: $(basename "$app"), $(du -sh "$app" | cut -f1 | tr -d ' ')"
+
+      - name: Get the tool that taps
+        run: |
+          curl -sfL --retry 3 -o "$RUNNER_TEMP/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+          echo "$MAESTRO_SHA256  $RUNNER_TEMP/maestro.zip" | shasum -a 256 -c
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Start an iPhone
+        run: |
+          cat > "$RUNNER_TEMP/pick.py" <<'PICK'
+          import json, subprocess, sys
+          found = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"]))["devices"]
+          ios = sorted((k for k in found if "SimRuntime.iOS-" in k), key=lambda k: [int(x) for x in k.split("iOS-")[1].split("-")])
+          for runtime in reversed(ios):
+              for d in found[runtime]:
+                  if d["name"] == "iPhone 17 Pro":
+                      print(d["udid"], "iPhone_17_Pro", runtime.split(".")[-1])
+                      sys.exit()
+          sys.exit("No iPhone 17 Pro on this Mac")
+          PICK
+          python3 "$RUNNER_TEMP/pick.py" > "$RUNNER_TEMP/picked"
+          read -r udid name < "$RUNNER_TEMP/picked"
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl status_bar "$udid" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3
+          xcrun simctl install "$udid" "$APP"
+          echo "::notice title=Simulator::$name"
+
+      - name: Write the walks
+        run: |
+          mkdir -p "$RUNNER_TEMP/walks"; cd "$RUNNER_TEMP/walks"
+
+          cat > first-run.yaml <<'WALK'
+          appId: com.coffeeghor.app
+          ---
+          - launchApp: { stopApp: true }
+          - extendedWaitUntil: { visible: "Set up my kitchen", timeout: 60000 }
+          - waitForAnimationToEnd
+          - takeScreenshot: 01-welcome
+          - tapOn: "Set up my kitchen"
+          - extendedWaitUntil: { visible: "Which moka pot do you have.*", timeout: 10000 }
+          - waitForAnimationToEnd
+          - takeScreenshot: 02-which-pot
+          - tapOn: "Next"
+          - extendedWaitUntil: { visible: "How do you grind your coffee.*", timeout: 10000 }
+          - tapOn: "Next"
+          - extendedWaitUntil: { visible: "How should it look.*", timeout: 10000 }
+          - waitForAnimationToEnd
+          - takeScreenshot: 03-which-look
+          - tapOn: "Next"
+          - extendedWaitUntil: { visible: "What shall we make first.*", timeout: 10000 }
+          - scrollUntilVisible: { element: "Cappuccino.*", direction: DOWN, centerElement: true }
+          - tapOn: "Cappuccino.*"
+          - extendedWaitUntil: { visible: "Start making.*", timeout: 10000 }
+          - waitForAnimationToEnd
+          - takeScreenshot: 04-recipe
+          - tapOn: "Start making.*"
+          - extendedWaitUntil: { visible: "Next", timeout: 10000 }
+          - waitForAnimationToEnd
+          - takeScreenshot: 05-first-step
+          WALK
+
+          cat > tabs.yaml <<'WALK'
+          appId: com.coffeeghor.app
+          ---
+          - launchApp: { stopApp: true }
+          - extendedWaitUntil: { visible: "Pantry", timeout: 60000 }
+          - waitForAnimationToEnd
+          - takeScreenshot: 01-home
+          - scrollUntilVisible: { element: "Cold", direction: DOWN, centerElement: true }
+          - tapOn: "Cold"
+          - waitForAnimationToEnd
+          - takeScreenshot: 02-home-cold
+          - tapOn: "Learn"
+          - extendedWaitUntil: { visible: "Lessons", timeout: 10000 }
+          - waitForAnimationToEnd
+          - takeScreenshot: 03-learn
+          - tapOn: "Pantry"
+          - extendedWaitUntil: { visible: "You can make.*", timeout: 10000 }
+          - waitForAnimationToEnd
+          - takeScreenshot: 04-pantry
+          - scrollUntilVisible: { element: "Settings.*", direction: DOWN, timeout: 40000, centerElement: true }
+          - tapOn: "Settings.*"
+          - extendedWaitUntil: { visible: "Automatic.*", timeout: 10000 }
+          - waitForAnimationToEnd
+          - takeScreenshot: 05-settings
+          WALK
+
+          cat > timer.yaml <<'WALK'
+          appId: com.coffeeghor.app
+          ---
+          - launchApp: { stopApp: true }
+          - extendedWaitUntil: { visible: "Start the timer", timeout: 60000 }
+          - waitForAnimationToEnd
+          - takeScreenshot: 01-brew-step
+          - tapOn: "Start the timer"
+          - waitForAnimationToEnd: { timeout: 3000 }
+          - takeScreenshot: 02-asks-for-alerts
+          - tapOn: { text: "Allow", optional: true }
+          - extendedWaitUntil: { visible: "Stop the timer", timeout: 15000 }
+          - waitForAnimationToEnd: { timeout: 3000 }
+          - takeScreenshot: 03-timer-runs
+          - tapOn: "Exit"
+          - extendedWaitUntil: { visible: "Back", timeout: 10000 }
+          - waitForAnimationToEnd: { timeout: 3000 }
+          - takeScreenshot: 04-recipe-with-timer
+          - tapOn: "Back"
+          - extendedWaitUntil: { visible: "Pantry", timeout: 10000 }
+          - waitForAnimationToEnd: { timeout: 3000 }
+          - takeScreenshot: 05-home-with-timer
+          WALK
+
+          cat > finish.yaml <<'WALK'
+          appId: com.coffeeghor.app
+          ---
+          - launchApp: { stopApp: true }
+          - extendedWaitUntil: { visible: "Next", timeout: 60000 }
+          - repeat:
+              times: 20
+              while: { notVisible: "Finish" }
+              commands:
+                - tapOn: "Next"
+                - waitForAnimationToEnd: { timeout: 2000 }
+          - takeScreenshot: 01-last-step
+          - tapOn: "Finish"
+          - extendedWaitUntil: { visible: "Enjoy your.*", timeout: 10000 }
+          - waitForAnimationToEnd
+          - takeScreenshot: 02-finish
+          WALK
+
+          cat > one-page.yaml <<'WALK'
+          appId: com.coffeeghor.app
+          ---
+          - launchApp: { stopApp: true }
+          - extendedWaitUntil: { visible: "${SEES}", timeout: 60000 }
+          - waitForAnimationToEnd
+          - takeScreenshot: 01-page
+          WALK
+
+          # Puts a saved state where the app keeps it on an iPhone.
+          cat > seed.py <<'SEED'
+          import json, os, subprocess, sys
+          udid, app, kind = sys.argv[1:4]
+          things = "beans ground instant milk sugar cocoa ice condensed cinnamon vanilla butterscotch cookies cream kettle scale thermo flask blender".split()
+          kitchen = {"setupDone": True, "appWelcomed": True, "seenLearn": True, "inv": {k: True for k in things}, "people": 2}
+          if kind == "brew": kitchen |= {"view": "cook", "drink": "cappuccino", "step": 5}
+          data = subprocess.check_output(["xcrun", "simctl", "get_app_container", udid, app, "data"], text=True).strip()
+          folder = os.path.join(data, "Library", "Application Support", app, "RCTAsyncLocalStorage_V1")
+          os.makedirs(folder, exist_ok=True)
+          for f in os.listdir(folder): os.remove(os.path.join(folder, f))
+          with open(os.path.join(folder, "manifest.json"), "w") as f:
+              json.dump({} if kind == "new" else {"coffee-ghor-v1": json.dumps(kitchen)}, f)
+          SEED
+
+      - name: Walk through the app
+        run: |
+          bad=0
+          # walk <name> <saved state> <light|dark> <text size> <flow> [what the page shows]
+          walk() {
+            xcrun simctl terminate "$UDID" "$APP_ID" 2>/dev/null || true
+            xcrun simctl ui "$UDID" appearance "$3"
+            xcrun simctl ui "$UDID" content_size "$4"
+            python3 "$RUNNER_TEMP/walks/seed.py" "$UDID" "$APP_ID" "$2"
+            mkdir -p "$OUT/shots/$1"; cd "$OUT/shots/$1"
+            if maestro --device "$UDID" test --test-output-dir "$OUT/details/$1" -e SEES="${6:-}" "$RUNNER_TEMP/walks/$5.yaml" > "$OUT/$1.log" 2>&1; then
+              echo "ok    $1"
+            else
+              bad=1; echo "FAIL  $1"; cat "$OUT/$1.log"
+              why=$(grep -aE "FAILED|not visible|not found|Exception|rror" "$OUT/$1.log" | tail -3 | tr '\n' ' ' | cut -c1-600)
+              echo "::error title=Walk $1::${why:-see $1.log}"
+            fi
+            xcrun simctl io "$UDID" screenshot "$OUT/shots/$1/99-end.png" > /dev/null 2>&1 || true
+          }
+          walk first-run    new     light large first-run
+          walk studio-tabs  kitchen light large tabs
+          walk ember-tabs   kitchen dark  large tabs
+          walk studio-timer brew    light large timer
+          walk ember-timer  brew    dark  large timer
+          walk finish       brew    light large finish
+          walk big-home     kitchen light accessibility-extra-large one-page Pantry
+          walk big-brew     brew    dark  accessibility-extra-large one-page "Start the timer"
+
+          mkdir -p "$OUT/crashes"
+          find "$HOME/Library/Logs/DiagnosticReports" -name 'CoffeeGhor*' -exec cp {} "$OUT/crashes/" \; 2>/dev/null || true
+          n=$(ls "$OUT/crashes" | wc -l | tr -d ' ')
+          if [ "$n" != 0 ]; then bad=1; echo "::error title=Crash::The app crashed $n times"; fi
+          [ "$bad" = 0 ] && echo "::notice title=Walks::All 8 walks passed, no crash"
+          exit $bad
+
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: iphone-screenshots
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
