@@ -18,7 +18,7 @@ const EARN: { title: string; note: string; xp: string }[] = [
 export default function HowXpWorks() {
   const s = stats(useAppState());
   return (
-    <Screen sheet header={<Header title="How XP works" backIcon="x" />} contentStyle={{ gap: space.xl }}>
+    <Screen sheet bg="surface" header={<Header title="How XP works" backIcon="x" />} contentStyle={{ gap: space.xl }}>
       <LiveTimer sheet />
       <View style={{ gap: space.md }}>
         <View accessible accessibilityLabel={`${s.xp} XP. ${s.level}. ${toNextLevel(s)}`}>

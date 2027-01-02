@@ -27,7 +27,7 @@ export default function Transfer() {
     return () => cancelAnimationFrame(id);
   }, [keyboard]);
   return (
-    <Screen sheet header={<Header title={first ? "Bring your progress" : "Move your progress"} backIcon="x" />} scrollRef={scroll} contentStyle={{ gap: space.xl, paddingBottom: keyboard }}>
+    <Screen sheet bg="surface" header={<Header title={first ? "Bring your progress" : "Move your progress"} backIcon="x" />} scrollRef={scroll} contentStyle={{ gap: space.xl, paddingBottom: keyboard }}>
       {!first && !done && (
         <Segmented
           label="What do you want to do?" hideLabel value={way} onChange={setWay}

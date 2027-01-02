@@ -110,7 +110,7 @@ export function Screen({ children, header, nativeHeader, hero, footer, scroll = 
       {!sheet && <Clock art={!!hero && !past} />}
       {/* Kept as a real view: flattened, an iPhone sheet finds the scroll view and stretches it over the header and footer. */}
       <View collapsable={false} style={{ flex: 1, backgroundColor: p[bg] }}>
-        {bg === "bg" && !native && !grainInside && <Grain />}
+        {!native && !grainInside && <Grain kind={bg === "bg" ? "page" : "surface"} />}
         {/* With a native bar nothing may come before the scroll view: the large title and a second tap on the tab both look for it here. */}
         {top && !hero && (
           <View style={[edges, { paddingTop: over + (sheet && !grabber ? space.md : 0) }]}>

@@ -4,6 +4,7 @@ import Animated, { isSharedValue, useAnimatedStyle, useSharedValue, type SharedV
 
 import { useStill } from "@/lib/access";
 import { corner, ease, motion, size, usePalette } from "@/theme";
+import { useGround } from "./tone";
 
 export type Amount = number | SharedValue<number>;
 export type BarProps = {
@@ -34,14 +35,14 @@ export function useAmount(amount: Amount): SharedValue<number> {
  * so the words next to it must say that number. Screen readers get the words and not the line.
  */
 export function Bar({ progress, earned = 0, height = size.bar, flush, over = "page", style }: BarProps) {
-  const p = usePalette();
+  const p = usePalette(), ground = useGround();
   const all = useAmount(progress), fresh = useAmount(earned);
   const round = flush ? {} : corner(height / 2);
   // The whole line slides in from the left, so its bright end is always the leading one.
   const fill = useAnimatedStyle(() => ({ transform: [{ translateX: `${(Math.min(1, Math.max(0, all.value)) - 1) * 100}%` }] }));
   const glow = useAnimatedStyle(() => ({ opacity: Math.min(1, fresh.value * 12), width: `${Math.min(1, Math.max(0, fresh.value)) * 100}%` }));
   return (
-    <View aria-hidden pointerEvents="none" style={[{ height, overflow: "hidden", backgroundColor: over === "art" ? p.veil : p.rimTrack, ...round }, style]}>
+    <View aria-hidden pointerEvents="none" style={[{ height, overflow: "hidden", backgroundColor: over === "art" ? p.veil : ground === "surface" ? p.offFill : p.rimTrack, ...round }, style]}>
       <Animated.View style={[{ width: "100%", height: "100%", ...round, overflow: "hidden", backgroundColor: p.accent, backgroundImage: `linear-gradient(to right, ${over === "art" ? p.accent : p.barLow}, ${over === "art" ? p.barHigh : p.accent} 78%, ${p.barHigh})` }, fill]}>
         <Animated.View style={[{ position: "absolute", right: 0, top: 0, bottom: 0, backgroundColor: p.barHigh }, glow]} />
       </Animated.View>

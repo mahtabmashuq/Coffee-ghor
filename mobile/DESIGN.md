@@ -113,6 +113,7 @@ Young Serif speaks: names, titles, amounts, times. Atkinson Hyperlegible Next ex
 ## Shape and space
 
 - Controls are capsules at one line: button radius 30, height 60. A button of two lines stays a rounded block.
+- A sheet is `surface`, one shade lighter than the page. In Ember the page behind it is so dark that a sheet of the same colour has no edge.
 - There are no cards. Nothing around content has a corner, because nothing is around content. Things that float have one: a sheet, the reward card, a toast, a field.
 - A corner inside a corner is the outer one minus the gap.
 - Always `corner(radius.x)` from `src/theme/shape.ts`, never a bare `borderRadius`. It asks iPhone for the continuous curve. A sheet and an arch are the exceptions.

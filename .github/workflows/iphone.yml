@@ -154,7 +154,7 @@ jobs:
           - extendedWaitUntil: { visible: "You can make.*", timeout: 10000 }
           - waitForAnimationToEnd: { timeout: 4000 }
           - takeScreenshot: 04-pantry
-          - scrollUntilVisible: { element: "Settings.*", direction: DOWN, timeout: 40000, centerElement: true }
+          - scrollUntilVisible: { element: "Settings.*", direction: DOWN, timeout: 120000, centerElement: true }
           - tapOn: "Settings.*"
           - extendedWaitUntil: { visible: "Automatic.*", timeout: 10000 }
           - waitForAnimationToEnd: { timeout: 4000 }

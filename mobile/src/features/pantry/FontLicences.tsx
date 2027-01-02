@@ -15,7 +15,7 @@ export function FontLicences({ open, onClose }: { open: boolean; onClose: () => 
     >
       {/* This covers the tab bar, so the insets must not count on it. On iPhone it is a card below the status bar. */}
       <InTabs value={false}>
-        <Screen sheet={Platform.OS === "ios"} header={<Header title="Font licences" backIcon="x" onBack={onClose} />} contentStyle={{ gap: space.xl }}>
+        <Screen sheet={Platform.OS === "ios"} bg={Platform.OS === "ios" ? "surface" : "bg"} header={<Header title="Font licences" backIcon="x" onBack={onClose} />} contentStyle={{ gap: space.xl }}>
           {FONTS.map((f) => (
             <View key={f.name} style={{ gap: space.xs }}>
               <Txt type="title">{f.name}</Txt>
