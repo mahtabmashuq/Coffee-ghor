@@ -70,6 +70,16 @@ The last line runs only the flows whose name has those words. `--shots <folder>`
 
 On your own computer, `npx expo run:android` needs Android Studio, and `npx expo run:ios` needs a Mac with Xcode. Both make an `android` or `ios` folder. Those folders are generated and not kept in git: change `app.json` instead.
 
+### On your own iPhone, free
+
+On a Mac with Xcode, Node and CocoaPods, and an Apple account added in Xcode's settings. The iPhone is connected, unlocked, trusts the Mac and has Developer Mode on. The folder must not have a space in its path.
+
+```bash
+IPHONE_TEAM=<team id> IPHONE_APP_ID=com.yourname.coffeeghor bash scripts/iphone.sh
+```
+
+A free team's signature lasts 7 days. Run it again to renew it: what is saved in the app stays. `app.config.js` takes out push messages and time-sensitive alerts for this build, because a free team cannot sign them. So the timer's alert stays quiet while a Focus is on.
+
 Before the first store upload:
 
 - Check `com.coffeeghor.app` in `app.json`, in two places. It can never change afterwards.
